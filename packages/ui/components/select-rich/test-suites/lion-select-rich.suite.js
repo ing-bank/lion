@@ -332,6 +332,30 @@ export function runSelectRichSuite({
         expect(firstChild.textContent).to.equal('30');
       });
 
+      it('keeps the invoker and the dropdown on the same width: content width plus arrow width', async () => {
+        const el = await fixture(html`
+          <${hostTag}>
+            <${tagOption} .choiceValue=${optionValue(10)}>Item 1</${tagOption}>
+            <${tagOption} .choiceValue=${optionValue(20)}>Item 2 with long label</${tagOption}>
+          </${hostTag}>
+        `);
+        el.opened = true;
+        const { _invokerNode, _overlayCtrl } = getSelectRichMembers(el);
+        await el.updateComplete;
+        await new Promise((/** @type {(value?: void) => void} */ resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
+
+        const contentWidth = _overlayCtrl.contentWrapperNode.getBoundingClientRect().width;
+        const naturalContentWidth = /** @type {any} */ (_overlayCtrl)._measureContentWrapperWidth();
+        const arrowWidth = /** @type {any} */ (el)._arrowWidth;
+        expect(contentWidth).to.be.above(0);
+        // the dropdown and the invoker are the same width...
+        expect(parseFloat(_invokerNode.style.width)).to.be.closeTo(contentWidth, 0.1);
+        // ...and that width is the content width plus the room the invoker needs for its arrow
+        expect(contentWidth).to.be.closeTo(naturalContentWidth + arrowWidth, 0.1);
+      });
+
       // FIXME: wrong values in safari/webkit even though this passes in the "real" debug browsers
       it.skip('inherits the content width including arrow width', async () => {
         const el = await fixture(html`
@@ -494,7 +518,7 @@ export function runSelectRichSuite({
         expect(elSingleOption.opened).to.be.false;
       });
 
-      it('sets inheritsReferenceWidth to min by default', async () => {
+      it('sets inheritsReferenceWidth to full with content source by default', async () => {
         const el = await fixture(html`
           <${hostTag} name="favoriteColor" label="Favorite color">
             <${tagOption} .choiceValue=${optionValue('red')}>Red</${tagOption}>
@@ -503,10 +527,13 @@ export function runSelectRichSuite({
           </${hostTag}>
         `);
         const { _overlayCtrl } = getSelectRichMembers(el);
-        expect(_overlayCtrl.inheritsReferenceWidth).to.equal(modalOverlay ? 'none' : 'min');
+        const expectedInheritsReferenceWidth = modalOverlay
+          ? 'none'
+          : { mode: 'full', source: 'content', widthOffset: 28 };
+        expect(_overlayCtrl.inheritsReferenceWidth).to.deep.equal(expectedInheritsReferenceWidth);
         el.opened = true;
         await el.updateComplete;
-        expect(_overlayCtrl.inheritsReferenceWidth).to.equal(modalOverlay ? 'none' : 'min');
+        expect(_overlayCtrl.inheritsReferenceWidth).to.deep.equal(expectedInheritsReferenceWidth);
       });
 
       it('should override the inheritsWidth prop when no default selected feature is used', async () => {
