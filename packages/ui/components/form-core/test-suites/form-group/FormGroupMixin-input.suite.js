@@ -1,3 +1,5 @@
+/* oxlint-disable lion/camelcase -- the eslint disables in this suite do not match the oxlint rule id */
+
 import { LitElement } from 'lit';
 import { LionInput } from '@lion/ui/input.js';
 import { localizeTearDown } from '@lion/ui/localize-test-helpers.js';
