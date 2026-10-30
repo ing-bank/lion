@@ -25,7 +25,6 @@ export class IsNumber extends Validator {
   /**
    * @param {any} modelValue
    */
-  // eslint-disable-next-line class-methods-use-this
   execute(modelValue) {
     const value = getAmount(modelValue);
     let isEnabled = false;
