@@ -3,7 +3,6 @@ import { LionCombobox } from '@lion/ui/combobox.js';
 import { LionOption } from '@lion/ui/listbox.js';
 import { defineCE, expect } from '@open-wc/testing';
 import { runComboboxSuite } from '../test-suites/lion-combobox.suite.js';
-
 runComboboxSuite();
 
 class ShowAllCombobox extends LionCombobox {

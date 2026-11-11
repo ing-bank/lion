@@ -2,7 +2,6 @@ import { html } from 'lit';
 import { expect } from '@open-wc/testing';
 import { LionSelectInvoker } from '@lion/ui/select-rich.js';
 import { runSelectInvokerSuite } from '../test-suites/lion-select-invoker.suite.js';
-
 runSelectInvokerSuite();
 
 class CustomSelectInvoker extends LionSelectInvoker {

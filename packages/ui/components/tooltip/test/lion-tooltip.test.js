@@ -1,7 +1,6 @@
 import { css } from 'lit';
 import { LionTooltip } from '@lion/ui/tooltip.js';
 import { runTooltipSuite } from '../test-suites/lion-tooltip.suite.js';
-
 runTooltipSuite();
 
 class CustomTooltip extends LionTooltip {
