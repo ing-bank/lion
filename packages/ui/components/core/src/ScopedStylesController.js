@@ -39,11 +39,15 @@ export class ScopedStylesController {
 
   __setupStyleTag() {
     const highSpecificityScope = `${this.scopedClass}.${this.scopedClass}.${this.scopedClass}`;
-    this.__styleTag.textContent = /** @type {typeof ScopedStylesController} */ (
-      this.host.constructor
-    )
-      .scopedStyles(unsafeCSS(highSpecificityScope), unsafeCSS(CSS.escape(this.host.id)))
-      .toString();
+    const hostCtor = /** @type {Partial<typeof ScopedStylesController>} */ (this.host.constructor);
+    // Hosts without their own static scopedStyles get the (empty) default of the controller.
+    const scopedStyles =
+      hostCtor.scopedStyles ||
+      /** @type {typeof ScopedStylesController} */ (this.constructor).scopedStyles;
+    this.__styleTag.textContent = scopedStyles(
+      unsafeCSS(highSpecificityScope),
+      unsafeCSS(CSS.escape(this.host.id)),
+    ).toString();
     this.host.insertBefore(this.__styleTag, this.host.childNodes[0]);
   }
 }
