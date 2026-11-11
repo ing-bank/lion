@@ -1,5 +1,6 @@
 import { LionInputRange } from '@lion/ui/input-range.js';
 import { runInputRangeSuite } from '../test-suites/lion-input-range.suite.js';
+
 runInputRangeSuite();
 
 class LabelsOptInRange extends LionInputRange {

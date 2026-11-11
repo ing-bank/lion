@@ -1,5 +1,6 @@
 import { expect } from '@open-wc/testing';
 import { runPaginationSuite } from '../test-suites/LionPagination.suite.js';
+
 runPaginationSuite();
 
 describe('custom disabled assertion', () => {

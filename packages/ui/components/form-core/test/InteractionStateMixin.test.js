@@ -1,6 +1,7 @@
 import { LitElement } from 'lit';
 import { InteractionStateMixin, ValidateMixin } from '@lion/ui/form-core.js';
 import { runInteractionStateMixinSuite } from '../test-suites/InteractionStateMixin.suite.js';
+
 runInteractionStateMixinSuite();
 
 class CustomFeedbackState extends InteractionStateMixin(ValidateMixin(LitElement)) {

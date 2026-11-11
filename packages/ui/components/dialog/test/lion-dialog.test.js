@@ -1,6 +1,7 @@
 import { expect } from '@open-wc/testing';
 import { LionDialog } from '@lion/ui/dialog.js';
 import { runDialogSuite } from '../test-suites/lion-dialog.suite.js';
+
 runDialogSuite();
 
 describe('dialog with a header name', () => {
