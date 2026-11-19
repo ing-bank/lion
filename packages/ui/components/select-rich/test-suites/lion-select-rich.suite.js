@@ -10,6 +10,7 @@ import {
   defineCE,
   expect,
   nextFrame,
+  oneEvent,
   unsafeStatic,
   waitUntil,
 } from '@open-wc/testing';
@@ -394,7 +395,7 @@ export function runSelectRichSuite({
 
         el.opened = false;
         await el.updateComplete;
-        await el.updateComplete; // safari takes a little longer
+        await _overlayCtrl._hideComplete;
         expect(_overlayCtrl.isShown).to.be.false;
       });
 
@@ -426,7 +427,7 @@ export function runSelectRichSuite({
 
         el.opened = false;
         await el.updateComplete;
-        await el.updateComplete; // safari takes a little longer
+        await _overlayCtrl._hideComplete;
         expect(isActiveElement(_listboxNode)).to.be.false;
         expect(isActiveElement(_invokerNode)).to.be.true;
       });
@@ -551,12 +552,11 @@ export function runSelectRichSuite({
         // Emulate selecting hotpink, it closing, and opening it again
         el.modelValue = optionValue('hotpink');
         el.opened = false;
-        await el.updateComplete; // necessary for overlay controller to actually close and re-open
-        await el.updateComplete; // safari takes a little longer
-        el.opened = true;
         await el.updateComplete;
-        await el.updateComplete; // safari takes a little longer
-        await _overlayCtrl._showComplete;
+        await _overlayCtrl._hideComplete;
+        const shown = oneEvent(_overlayCtrl, 'show');
+        el.opened = true;
+        await shown;
 
         // noDefaultSelected will now flip the override back to what was the initial reference width
         expect(_overlayCtrl.inheritsReferenceWidth).to.equal(selectedReferenceWidth);
@@ -617,7 +617,7 @@ export function runSelectRichSuite({
 
         el.opened = false;
         await el.updateComplete;
-        await el.updateComplete; // safari takes a little longer
+        await getSelectRichMembers(el)._overlayCtrl._hideComplete;
         expect(_listboxNode.hasAttribute('autofocus')).to.be.false;
       });
 
@@ -634,7 +634,7 @@ export function runSelectRichSuite({
 
         el.opened = false;
         await el.updateComplete;
-        await el.updateComplete; // safari takes a little longer
+        await getSelectRichMembers(el)._overlayCtrl._hideComplete;
         expect(isActiveElement(_listboxNode)).to.be.false;
       });
     });
