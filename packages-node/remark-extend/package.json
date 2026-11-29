@@ -12,6 +12,7 @@
   },
   "exports": {
     ".": "./index.js",
+    "./dedupe": "./src/dedupePageImports.js",
     "./docs/*": "./docs/*"
   },
   "main": "index.js",
