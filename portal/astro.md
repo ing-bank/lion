@@ -85,7 +85,7 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
 
 ### remark-extend
 
-`remark-extend` is setup by `src/utils/remark-plugins/wrapper-for-rocket-preset-extend-lion-docs/wrapper.js`
+`remark-extend` runs in the portal's ordered remark pipeline, `createPortalRemarkPlugins` in `@lion/portal` (`packages-node/portal`). Its extend pass comes first, followed by the dedupe pass that gives each page one declaration per import. See `packages-node/portal/README.md`.
 
 ### babel-plugin-extend-docs
 
