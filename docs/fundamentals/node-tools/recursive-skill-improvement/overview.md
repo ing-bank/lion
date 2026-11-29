@@ -124,8 +124,11 @@ Every correction landed in the **source doc**, never in the generated skill:
 
 ```bash
 npx recursive-skill-improvement sweep --models <model> --samples 3 --behaviour
-npx recursive-skill-improvement improve --models <model> --samples 3
+npx recursive-skill-improvement propose-doc-improvements --models <model> --samples 3
 ```
+
+`propose-doc-improvements` measures, then attributes every failure to its exact check and `file:line`. It
+proposes the correction; a human or agent makes it. `improve` is the old name and still works.
 
 Installed globally (`npm i -g recursive-skill-improvement`) the same tasks answer to `rsi`. Results per
 scenario and model: [quality](/fundamentals/node-tools/recursive-skill-improvement/quality/) ·

@@ -346,7 +346,8 @@ test('the CLI: --help documents the scenarios task under its honest flag name', 
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^ {2}scenarios {15}Derive one scenario per documented use case/m);
+  // The task column is 26 wide (the longest name, `propose-doc-improvements`, is 24), so descriptions start at column 28.
+  assert.match(result.stdout, /^ {2}scenarios {17}Derive one scenario per documented use case/m);
   assert.match(result.stdout, /^ {2}--docs-globs <globs> {4}scenarios task only/m);
   assert.match(result.stdout, /^ {2}--headings <pattern> {4}scenarios task only/m);
   assert.match(result.stdout, /node src\/cli\.ts scenarios --docs-globs/);
