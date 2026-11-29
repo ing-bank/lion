@@ -55,12 +55,19 @@ const repoRoot = path.resolve(__dirname, '../../..');
  * (`recursive-skill-improvement <task> [flags]`). The four names are separate things:
  *
  * - the SYSTEM is `recursive-skill-improvement` (this package, docs and CLI together);
- * - the TASK `improve` is one of these — it runs the loop and reports the failing set, attributed;
+ * - the TASK `propose-doc-improvements` is one of these — it runs the loop and reports the failing set,
+ *   attributed, and proposes the correction (a human or agent makes it);
  * - the PROTOCOL is the hand-written skill `recursive-skill-improver`, which describes that loop.
  *
  * `retire` is deliberately NOT a task: a retired model is data (`RATES[…].retired`), not an action.
  */
-export type TaskName = 'eval' | 'sweep' | 'improve' | 'report' | 'scenarios';
+export type TaskName = 'eval' | 'sweep' | 'propose-doc-improvements' | 'report' | 'scenarios';
+
+/**
+ * Task names that are no longer primary but still work. Each maps to the name it now resolves to, and
+ * the CLI prints a note pointing at the new name (the same idiom as `--docs` → `--docs-globs`).
+ */
+const TASK_ALIASES = new Map<string, TaskName>([['improve', 'propose-doc-improvements']]);
 
 type CliOptions = {
   /** The named task to run (default `eval`, so existing invocations stay valid). */
@@ -221,7 +228,7 @@ function parseArgs(argv: string[]): CliOptions {
     }
   }
 
-  // A leading positional argument is the task: `node src/cli.ts improve --models …`. It must come
+  // A leading positional argument is the task: `node src/cli.ts propose-doc-improvements --models …`. It must come
   // before any flag, so `--models foo` is never mistaken for a task.
   if (positional.length > 0) {
     if (!argv[0] || argv[0].startsWith('-')) {
@@ -245,9 +252,17 @@ function parseArgs(argv: string[]): CliOptions {
   return options;
 }
 
-/** Resolve a task name, rejecting anything that is not one of the documented tasks. */
+/**
+ * Resolve a task name, rejecting anything that is not one of the documented tasks. An alias resolves
+ * to its new name and prints a note, so existing invocations keep working and learn the new name.
+ */
 function parseTaskName(value: string | undefined): TaskName {
-  const tasks: TaskName[] = ['eval', 'sweep', 'improve', 'report', 'scenarios'];
+  const tasks: TaskName[] = ['eval', 'sweep', 'propose-doc-improvements', 'report', 'scenarios'];
+  if (value && TASK_ALIASES.has(value)) {
+    const name = TASK_ALIASES.get(value)!;
+    console.error(gray(`note: ${value} is an alias of ${name}; prefer the new name.`));
+    return name;
+  }
   if (value && (tasks as string[]).includes(value)) return value as TaskName;
   throw new Error(`Unknown task "${value}". Known tasks: ${tasks.join(', ')}.`);
 }
@@ -258,26 +273,27 @@ function printHelp(): void {
 Usage: node src/cli.ts [task] [options]
 
 Tasks (the FIRST positional argument; no task defaults to eval):
-  eval                    The atom: one scenario × model, scored. This is the default.
-  sweep                   The whole round: measure, then publish the ledger and the results page
-                          (equivalent to eval --docs).
-  improve                 The failing set, attributed: measure, then classify every failure and
-                          report the exact check and its file:line. It reports; it does NOT edit
-                          docs — that is human/agent work. It sets the correction up.
-  report                  Render/print the ledger as the results page; no runs, no model needed.
-  scenarios               Derive one scenario per documented use case from the docs (--docs-globs,
-                          --headings). It prints them and lints them; no runs, no model, no files.
+  eval                      The atom: one scenario × model, scored. This is the default.
+  sweep                     The whole round: measure, then publish the ledger and the results page
+                            (equivalent to eval --docs).
+  propose-doc-improvements  The failing set, attributed: measure, then classify every failure and
+                            report the exact check and its file:line. It proposes; it does NOT edit
+                            docs — that is human/agent work. It sets the correction up.
+  report                    Render/print the ledger as the results page; no runs, no model needed.
+  scenarios                 Derive one scenario per documented use case from the docs (--docs-globs,
+                            --headings). It prints them and lints them; no runs, no model, no files.
 
-  sweep = the whole round; improve = the failing set, attributed.
+  sweep = the whole round; propose-doc-improvements = the failing set, attributed.
 
   The system is \`recursive-skill-improvement\` (this package, its docs and this CLI);
-  the task \`improve\` runs the loop (measure -> attribute -> correct -> regenerate -> rerun);
+  the task \`propose-doc-improvements\` runs the loop (measure -> attribute -> correct -> regenerate -> gate -> rerun);
   the protocol is the skill \`recursive-skill-improver\`, which describes that loop.
 
-  \`improve\` cannot edit docs. It runs, attributes each failure to one of
+  \`propose-doc-improvements\` cannot edit docs. It runs, attributes each failure to one of
   {docs-gap | harness-defect | model-behaviour}, prints the exact check + file:line, and names the
   coupled scenario(s) that must be re-run at n>=3. Correcting the doc, regenerating and gating
   (\`npm run skills:generate\`, \`npm run skills:check\`) stay in the human/agent loop.
+  \`improve\` is the old name of \`propose-doc-improvements\`; it still works and prints a note.
 
 Options:
   --provider <p>          "openai-compatible" (default), "copilot" or "claude-code"
@@ -385,8 +401,13 @@ type Attribution = 'docs-gap' | 'harness-defect' | 'model-behaviour';
  * entrypoint the model guessed, a placeholder it copied, a binding the entrypoint does not export)
  * is a **docs gap**; a syntax error or a behaviour assertion is **model behaviour**; anything the
  * harness cannot see a model fault in is a **harness defect**. This is a classifying default, not a
- * verdict — `improve` reports, it does not edit.
+ * verdict — `propose-doc-improvements` proposes, it does not edit.
+ *
+ * A CHECK is bucketed by keyword on its description (`CHECK_DOCS_GAP_KEYWORDS`), which is a guess, not
+ * a diagnosis: the output says so (see `checkBasis`), rather than presenting the bucket as a finding.
  */
+const CHECK_DOCS_GAP_KEYWORDS = /entrypoint|placeholder|export|import|documented/i;
+
 function attribute(kind: 'gate' | 'check' | 'behaviour' | 'similarity', name: string): Attribution {
   if (kind === 'gate') {
     if (name === 'import-policy') return 'docs-gap';
@@ -394,11 +415,16 @@ function attribute(kind: 'gate' | 'check' | 'behaviour' | 'similarity', name: st
     return 'harness-defect';
   }
   if (kind === 'check') {
-    return /entrypoint|placeholder|export|import|documented/i.test(name)
-      ? 'docs-gap'
-      : 'model-behaviour';
+    return CHECK_DOCS_GAP_KEYWORDS.test(name) ? 'docs-gap' : 'model-behaviour';
   }
   return 'model-behaviour';
+}
+
+/** Why a check landed in its bucket: a keyword matched, or nothing matched and the default was used. */
+function checkBasis(description: string): string {
+  return CHECK_DOCS_GAP_KEYWORDS.test(description)
+    ? 'keyword match, not a diagnosis'
+    : 'no keyword match, so the default bucket; not a diagnosis';
 }
 
 /** The docs each scenario derives from (`scenario-docs.json`), so a docs gap names its file. */
@@ -412,9 +438,9 @@ function loadCoupledDocs(): Record<string, string[]> {
 }
 
 /**
- * The attribution half of the `improve` task: for every cell below the pass threshold, name each
- * failing check and its file:line, attribute it to {docs-gap | harness-defect | model-behaviour},
- * and name the coupled scenario(s) that must be re-run at n>=3. It reports the correction; it does
+ * The attribution half of the `propose-doc-improvements` task: for every cell below the pass threshold,
+ * name each failing check and its file:line, attribute it to {docs-gap | harness-defect | model-behaviour},
+ * and name the coupled scenario(s) that must be re-run at n>=3. It proposes the correction; it does
  * not make it — editing docs, regenerating and gating stay in the human/agent loop.
  */
 function printImprovementFindings(
@@ -427,10 +453,12 @@ function printImprovementFindings(
     .sort((a, b) => a.stats.mean - b.stats.mean);
 
   console.log(
-    yellow(`\nimprove — the failing set, attributed (${below.length} cell(s) below ${passThreshold}%)`),
+    yellow(
+      `\npropose-doc-improvements — the failing set, attributed (${below.length} cell(s) below ${passThreshold}%)`,
+    ),
   );
   console.log(
-    gray('  improve reports; it does not edit docs. Correct, regenerate (npm run skills:generate),\n  gate (npm run skills:check) and re-run stay in the human/agent loop.'),
+    gray('  this proposes; it does not edit docs. Correct, regenerate (npm run skills:generate),\n  gate (npm run skills:check) and re-run stay in the human/agent loop.'),
   );
 
   if (report.redoable.length > 0) {
@@ -474,7 +502,10 @@ function printImprovementFindings(
         }
       }
       for (const check of run.score.checks.filter(check => !check.passed)) {
-        record(attribute('check', check.description), `check "${check.description}"`);
+        record(
+          attribute('check', check.description),
+          `check "${check.description}" — ${checkBasis(check.description)}`,
+        );
       }
       if (run.behaviour?.ran && !run.behaviour.passed) {
         for (const failure of run.behaviour.failures) {
@@ -679,7 +710,7 @@ async function main(): Promise<void> {
     );
   }
 
-  if (options.task === 'improve') {
+  if (options.task === 'propose-doc-improvements') {
     printImprovementFindings(report, options.passThreshold);
   }
 

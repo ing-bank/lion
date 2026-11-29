@@ -48,8 +48,9 @@ See [`examples/`](examples/README.md) for ready-made presets (`openai`, `runware
 `copilot`) and a worked example of the library API.
 
 Five tasks, as the first positional argument (no task defaults to `eval`): `eval` (one scenario ×
-model, scored), `sweep` (the whole round, then publish the ledger and the results page), `improve`
-(measure, then attribute every failure to the exact check and its `file:line`), `report` (render the
+model, scored), `sweep` (the whole round, then publish the ledger and the results page),
+`propose-doc-improvements` (measure, then attribute every failure to the exact check and its `file:line`;
+it proposes the correction, a human or agent makes it; `improve` still works as an alias), `report` (render the
 ledger; no runs, no model needed) and `scenarios` (derive one scenario per documented use case from
 `--docs` globs, read under the `--headings` pattern; it lints them and prints them, no model needed).
 
