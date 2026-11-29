@@ -8,6 +8,16 @@
 
 ## Overview
 
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
+
 A combobox is a widget made up of the combination of two distinct elements:
 
 - a single-line textbox
@@ -19,16 +29,6 @@ Optionally, the combobox contains a graphical button adjacent to the textbox, in
 availability of the pop-up.
 
 > Fore more information, consult [Combobox wai-aria design pattern](https://www.w3.org/TR/wai-aria-practices/#combobox)
-
-```js script
-import { html } from 'lit';
-
-import { LionCombobox } from '@lion/ui/combobox.js';
-// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
-// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
-```
 
 ```js preview-story
 export const main = () => html`
@@ -75,23 +75,17 @@ import { LionCombobox } from '@lion/ui/combobox.js';
 
 ## Use Cases
 
+### Require option match
+
 ```js script
-import { LitElement, html } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
+import { html } from 'lit';
 
 import { LionCombobox } from '@lion/ui/combobox.js';
-import { Required } from '@lion/ui/form-core.js';
-import { LionButton } from '@lion/ui/button.js';
-// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 
-import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
-loadDefaultFeedbackMessages();
 ```
-
-### Require option match
 
 By default `requireOptionMatch` is set to true, which means that the listbox is leading. The textbox is a helping aid to quickly select an option/options. Unmatching input values become Unparseable, with the `MatchesOption` set as a default validator.
 
@@ -108,6 +102,16 @@ export const optionMatch = () => html`
 ```
 
 ### Autocomplete
+
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
 
 Below you will find an overview of all possible `autocomplete` behaviors and how they correspond
 to the configurable values `none`, `list`, `inline` and `both`.
@@ -179,6 +183,16 @@ export const autocompleteBoth = () => html`
 
 ### Match Mode
 
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
+
 When `match-mode="begin"` is applied, the entered text in the textbox only filters
 options whose values begin with the entered text. For instance, the entered text 'ch' will match
 with value 'Chard', but not with 'Artichoke'.
@@ -211,6 +225,18 @@ letter as the typed text and differs from it by only a few spelling mistakes, so
 `Aple` still finds `Apple`.
 
 ### Disabled option
+
+```js script
+import { LitElement, html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+import { LionButton } from '@lion/ui/button.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
 
 ```js preview-story
 class DemoDisabledState extends LitElement {
@@ -256,6 +282,18 @@ export const disabledState = () => html`<demo-disabled-state></demo-disabled-sta
 
 ### Readonly option
 
+```js script
+import { LitElement, html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+import { LionButton } from '@lion/ui/button.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
+
 ```js preview-story
 class DemoReadonlyState extends LitElement {
   static get properties() {
@@ -300,6 +338,16 @@ export const readonlyState = () => html`<demo-readonly-state></demo-readonly-sta
 
 ### Options
 
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
+
 ```js preview-story
 export const showAllOnEmpty = () => html`
   <lion-combobox
@@ -316,6 +364,16 @@ export const showAllOnEmpty = () => html`
 ```
 
 #### Changing defaults
+
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
 
 By default `selection-follows-focus` will be true (aligned with the
 wai-aria examples and the native `<datalist>`).
@@ -354,6 +412,16 @@ export const noRotateKeyboardNavigation = () => html`
 ```
 
 ### Multiple choice
+
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
 
 Add `multiple-choice` flag to allow multiple values to be selected.
 This will:
@@ -410,6 +478,20 @@ export const multipleCustomizableChoice = () => html`
 
 ### Validation
 
+```js script
+import { html } from 'lit';
+
+import { Required } from '@lion/ui/form-core.js';
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
+
+loadDefaultFeedbackMessages();
+```
+
 The combobox works with a `Required` validator to check if it is empty.
 
 By default the a check is made which makes sure the value matches an option. This only works if `requireOptionMatch` is set to true.
@@ -425,6 +507,16 @@ export const validation = () => html`
 ```
 
 ### Invoker button
+
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
 
 ```js preview-story
 export const invokerButton = () => html`
@@ -446,6 +538,16 @@ export const invokerButton = () => html`
 ```
 
 ### Server interaction
+
+```js script
+import { LitElement, html } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+```
 
 It's possible to fetch data from server side. When options are rerendered into the combobox,
 the autocompletion (highlighting/selecting etc.) functionality of the combobox is triggered.
@@ -522,6 +624,15 @@ export const serverSideCompletion = () => html`<demo-server-side></demo-server-s
 ```
 
 ### Complex options
+
+```js script
+import { html } from 'lit';
+
+import { LionCombobox } from '@lion/ui/combobox.js';
+// <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
+// Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+
+```
 
 For performance reasons a complex object in the choiceValue property is unwanted. But it is possible to create more complex options.
 
