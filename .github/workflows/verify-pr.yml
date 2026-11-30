@@ -33,6 +33,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Deterministic and model-free: regenerating the use-cases pages from the @useCase annotations has
+      # to reproduce the committed machine files and docs byte for byte.
+      - name: Use-case docs consistency
+        run: npm run use-cases:check
+
   browser-tests:
     name: Browser tests
     runs-on: ubuntu-latest
