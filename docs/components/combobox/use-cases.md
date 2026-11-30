@@ -10,6 +10,12 @@ eleventyNavigation:
   title: Use Cases
 ---
 
+<!--
+Generated file - do not edit by hand.
+Source: packages/ui/components/combobox/docs/use-cases.template.md (narrative) and packages/ui/components/combobox/use-cases.json (@useCase annotations in the unit tests).
+Regenerate: npm run use-cases:generate
+-->
+
 # Use Cases
 
 A combobox is a widget made up of the combination of two distinct elements:
@@ -390,6 +396,17 @@ export const validation = () => html`
   </lion-combobox>
 `;
 ```
+
+## MatchesOption validation
+
+A value that does not match an option is flagged, and the empty value is not: with
+`requireOptionMatch` on (the default), the listbox leads and an unmatched textbox value becomes
+unparseable.
+
+Unit tests asserting this use case, in `packages/ui/components/combobox/test/validators.test.js`:
+
+- `is enabled when an invalid value is set`
+- `is not enabled when empty is set`
 
 ## Invoker button
 

@@ -86,6 +86,8 @@
     "vscode.html-custom-data.json",
     "web-types.json",
     "!custom-elements-manifest.config.js",
+    "!components/*/use-cases.json",
+    "!components/*/docs/use-cases.template.md",
     "!dist-types/scripts",
     "!scripts"
   ],
@@ -101,10 +103,12 @@
     "prepublishOnly": "npm run types && npm run create-npm-publish-docs && npm run publish-docs && npm run custom-elements-manifest && npm run generate-lion-exports",
     "publish-docs": "node ../../packages-node/publish-docs/src/cli.js --github-url https://github.com/ing-bank/lion/ --git-root-dir ../../",
     "test": "cd ../../ && npm run test:browser",
-    "test:node": "node --test test-node/phone-packaging.test.js test-node/prepack.test.js test-node/declarations.test.js",
+    "test:node": "node --test test-node/phone-packaging.test.js test-node/prepack.test.js test-node/declarations.test.js test-node/use-cases-collector.test.js",
     "types": "wireit",
     "types-check-consumer": "node ./scripts/check-consumer-types.js",
-    "types-check-only": "tsc --project tsconfig-check-only.json"
+    "types-check-only": "tsc --project tsconfig-check-only.json",
+    "use-cases:collect": "node ./scripts/use-cases/collect-use-cases.mjs",
+    "use-cases:generate": "npm run use-cases:collect && node ./scripts/use-cases/generate-use-cases-docs.mjs"
   },
   "sideEffects": [
     "exports/define/**/*.js",

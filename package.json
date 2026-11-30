@@ -43,7 +43,9 @@
     "test:node": "npm run test:node --workspaces --if-present",
     "test:sr": "web-test-runner --config web-test-runner-sr.config.mjs",
     "types": "npm run types --workspaces --if-present",
-    "types-check-only": "npm run types-check-only --workspaces --if-present"
+    "types-check-only": "npm run types-check-only --workspaces --if-present",
+    "use-cases:generate": "npm run use-cases:generate -w @lion/ui",
+    "use-cases:check": "npm run use-cases:generate && git diff --exit-code -- 'packages/ui/components/*/use-cases.json' 'docs/components/*/use-cases.md'"
   },
   "workspaces": [
     "packages/*",
