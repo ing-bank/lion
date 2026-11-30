@@ -8,6 +8,13 @@ import { expect, fixture, html } from '@open-wc/testing';
  * @typedef {import('@lion/ui/combobox.js').LionCombobox} LionCombobox
  */
 
+/**
+ * A value that does not match an option is flagged, and the empty value is not: with
+ * `requireOptionMatch` on (the default), the listbox leads and an unmatched textbox value becomes
+ * unparseable.
+ *
+ * @useCase "MatchesOption validation"
+ */
 describe('MatchesOption validation', () => {
   it('is enabled when an invalid value is set', async () => {
     let isEnabled;

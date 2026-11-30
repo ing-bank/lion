@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "component": "combobox",
+  "generatedBy": "packages/ui/scripts/use-cases/collect-use-cases.mjs",
+  "sources": [
+    "packages/ui/components/combobox/test/validators.test.js"
+  ],
+  "useCases": [
+    {
+      "title": "MatchesOption validation",
+      "description": "A value that does not match an option is flagged, and the empty value is not: with\n`requireOptionMatch` on (the default), the listbox leads and an unmatched textbox value becomes\nunparseable.",
+      "tests": [
+        {
+          "source": "packages/ui/components/combobox/test/validators.test.js",
+          "describe": "MatchesOption validation",
+          "name": "is enabled when an invalid value is set",
+          "line": 19
+        },
+        {
+          "source": "packages/ui/components/combobox/test/validators.test.js",
+          "describe": "MatchesOption validation",
+          "name": "is not enabled when empty is set",
+          "line": 48
+        }
+      ]
+    }
+  ]
+}
