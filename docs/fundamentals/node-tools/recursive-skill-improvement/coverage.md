@@ -18,9 +18,9 @@ eleventyNavigation:
 > The script is `packages-node/recursive-skill-improvement/scripts/report-use-case-coverage.mjs`. It reads the
 > `docs/components/*/use-cases.md` files, the scenario registry and `scenario-docs.json`.
 
-Totals: **34** components with documented use cases, **170** documented
+Totals: **34** components with documented use cases, **169** documented
 use cases, **34** components with a scenario, **34** with a behaviour
-test, **170** documented use cases reachable from a scenario.
+test, **169** documented use cases reachable from a scenario.
 
 "Reachable" means the scenario declares the use-case file, so a docs change re-runs it. It does not
 mean a use case is asserted: scenarios are one per component, so this page is the gap list.
@@ -40,7 +40,7 @@ mean a use case is asserted: scenarios are one per component, so this page is th
 | `icon` | 3 | `system/icon` | yes | 3 |
 | `input` | 6 | `component/input` | yes | 6 |
 | `input-amount` | 7 | `component/input-amount` | yes | 7 |
-| `input-amount-dropdown` | 4 | `component/input-amount-dropdown` | yes | 4 |
+| `input-amount-dropdown` | 3 | `component/input-amount-dropdown` | yes | 3 |
 | `input-date` | 5 | `component/input-date` | yes | 5 |
 | `input-datepicker` | 7 | `component/input-datepicker` | yes | 7 |
 | `input-email` | 2 | `component/input-email` | yes | 2 |
