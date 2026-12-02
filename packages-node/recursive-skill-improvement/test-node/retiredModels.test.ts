@@ -38,7 +38,7 @@ function reportWith(model: string, scenario: string): SkillTesterReport {
 }
 
 const scenario = { name: 'component/demo', kind: 'component' } as TestScenario;
-const emptyLedger: Ledger = { version: 1, updatedAt: '', entries: [] };
+const emptyLedger: Ledger = { version: 2, updatedAt: '', entries: [] };
 
 test('the retired flag is declared once, on the rate', () => {
   assert.equal(RATES['deepseek-v4-flash']?.retired, true);
@@ -118,7 +118,7 @@ test('the results page excludes retired cells from the headline and marks them a
     ranAt: '2026-01-01T00:00:00.000Z',
   });
   const page = renderQualityPage({
-    version: 1,
+    version: 2,
     updatedAt: '',
     entries: [
       entry('deepseek-v4-flash', 'component/at-100', 1, true),

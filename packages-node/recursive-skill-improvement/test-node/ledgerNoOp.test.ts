@@ -9,7 +9,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateLedger, ledgerKey } from '../src/report/ledger.ts';
+import { updateLedger, ledgerKey, scenarioHash } from '../src/report/ledger.ts';
 import type { Ledger } from '../src/report/ledger.ts';
 import type { SkillTesterReport } from '../src/skillTester.ts';
 import type { TestScenario } from '../src/scenarios/types.ts';
@@ -37,7 +37,7 @@ function reportWith(runs: FakeRun[]): SkillTesterReport {
 }
 
 const scenario = { name: 'component/demo', kind: 'component' } as TestScenario;
-const emptyLedger: Ledger = { version: 1, updatedAt: '', entries: [] };
+const emptyLedger: Ledger = { version: 2, updatedAt: '', entries: [] };
 
 function run(attempted: boolean, score: number): FakeRun {
   return {
@@ -121,13 +121,16 @@ test('the ledger key is revision-scoped, so a re-run replaces a row and a new sk
   // find the entry by revision instead of trusting a position.
   const rev2Entry = newRevision.entries.find(entry => entry.skillRevision === 'rev2');
   assert.ok(rev2Entry, 'the new revision has an entry of its own');
-  assert.equal(ledgerKey(rev2Entry), 'rev2|test-model|component/demo|openai-compatible');
+  assert.equal(
+    ledgerKey(rev2Entry),
+    `rev2|test-model|component/demo|openai-compatible|${scenarioHash(scenario)}`,
+  );
   // The provider is part of the identity: the same model run through an agent runtime is a different cell,
   // so it can neither overwrite the API row nor be averaged with it. Rows from before the field existed
   // default to `openai`, which is what they were.
   assert.equal(
     ledgerKey({ ...rev2Entry, provider: 'claude-code' }),
-    'rev2|test-model|component/demo|claude-code',
+    `rev2|test-model|component/demo|claude-code|${scenarioHash(scenario)}`,
   );
   assert.notEqual(ledgerKey({ ...rev2Entry, provider: 'claude-code' }), ledgerKey(rev2Entry));
 });

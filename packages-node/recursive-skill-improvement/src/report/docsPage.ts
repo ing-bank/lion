@@ -12,7 +12,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Ledger, LedgerEntry } from './ledger.ts';
+import { liveCells, upgradeEntry, UNVERSIONED } from './ledger.ts';
+import type { Ledger, LedgerEntry, LiveCell } from './ledger.ts';
 import { RATES, formatUsd } from '../pricing/models.ts';
 
 /** Below this, cross-run variance is not meaningful. */
@@ -59,25 +60,14 @@ function costCell(entry: LedgerEntry): string {
   return 'n/a — recorded before the token split';
 }
 
-/**
- * The cells the live picture is made of: the newest *measured* row (n>0) per (model, scenario,
- * provider). Rows with no comparable run are skipped, so a placeholder a later run wrote for another
- * model cannot shadow a real measurement, and re-running a scenario replaces its earlier rows.
- */
-function liveCells(entries: LedgerEntry[]): LedgerEntry[] {
-  const newest = new Map<string, LedgerEntry>();
-  for (const entry of entries) {
-    if (entry.samples === 0) continue;
-    const key = `${entry.provider ?? 'openai-compatible'}|${entry.model}|${entry.scenario}`;
-    const current = newest.get(key);
-    if (!current || (entry.ranAt ?? '') > (current.ranAt ?? '')) newest.set(key, entry);
-  }
-  return [...newest.values()];
-}
-
 /** True when the provider has withdrawn the model, so this cell is history. */
 function isRetired(entry: LedgerEntry): boolean {
   return entry.retired === true;
+}
+
+/** The prompt version as shown on the page: the short hash, or `unversioned` for a pre-versioning row. */
+function promptCell(entry: LedgerEntry): string {
+  return entry.scenarioHash === UNVERSIONED ? UNVERSIONED : `\`${entry.scenarioHash.slice(0, 7)}\``;
 }
 
 /**
@@ -87,16 +77,19 @@ function isRetired(entry: LedgerEntry): boolean {
  * a withdrawn model id is history, so counting it beside a current measurement would inflate the "all
  * at 100%" picture. The number reported is exact and reproducible from this function.
  */
-function liveSummary(entries: LedgerEntry[]): string {
-  const live = liveCells(entries);
-  const retired = live.filter(isRetired);
-  const active = live.filter(entry => !isRetired(entry));
-  const at100 = active.filter(entry => entry.mean === 1);
-  const below = active.filter(entry => entry.mean < 1);
-  const retiredModels = [...new Set(retired.map(entry => entry.model))].sort();
+function liveSummary(live: LiveCell[]): string {
+  const retired = live.filter(cell => isRetired(cell.entry));
+  const active = live.filter(cell => !isRetired(cell.entry));
+  const at100 = active.filter(cell => cell.entry.mean === 1);
+  const below = active.filter(cell => cell.entry.mean < 1);
+  const superseding = active.filter(cell => cell.olderRows > 0);
+  const retiredModels = [...new Set(retired.map(cell => cell.entry.model))].sort();
   return [
     `${active.length} live cell(s) — newest measured (n>0) row per model × scenario × provider, retired models excluded:`,
     `**${at100.length} at 100%**, ${below.length} below 100%.`,
+    superseding.length > 0
+      ? `${superseding.length} live cell(s) also have older measured rows for an earlier prompt version or skill revision; those rows are kept, marked \`superseded\` in their scenario table, and counted in the \`History\` column.`
+      : '',
     retired.length > 0
       ? `${retired.length} further cell(s) belong to a withdrawn model (${retiredModels
           .map(model => `\`${model}\``)
@@ -109,8 +102,13 @@ function liveSummary(entries: LedgerEntry[]): string {
 
 export function renderQualityPage(ledger: Ledger): string {
   const lines: string[] = [];
-  const scenarios = [...new Set(ledger.entries.map(entry => entry.scenario))].sort();
-  const hasIndicative = ledger.entries.some(
+  // Rows from disk are upgraded here too, so a caller that hands in an older shape still renders honestly.
+  const entries = ledger.entries.map(upgradeEntry);
+  const live = liveCells(entries);
+  const liveRows = new Set(live.map(cell => cell.entry));
+  const olderRowsOf = new Map(live.map(cell => [cell.entry, cell.olderRows]));
+  const scenarios = [...new Set(entries.map(entry => entry.scenario))].sort();
+  const hasIndicative = entries.some(
     entry => entry.samples > 0 && entry.samples < INDICATIVE_BELOW,
   );
 
@@ -145,29 +143,45 @@ export function renderQualityPage(ledger: Ledger): string {
       'rows on the same revision are comparable.',
   );
   lines.push('');
+  lines.push(
+    '`Prompt` is the prompt version: a short hash of what the scenario is scored against (its prompt, ' +
+      'starting files, golden, checks and behaviour test). Changing any of them is a new measurement, so it ' +
+      'is a new row, and the row it replaces stays on this page. `unversioned` marks a row measured before ' +
+      'prompt versions were recorded. The `History` column marks the current row of each cell and counts ' +
+      'the older measured rows it supersedes.',
+  );
+  lines.push('');
   lines.push(`Ledger updated: ${ledger.updatedAt || 'n/a'}`);
   lines.push('');
   lines.push('## Live picture');
   lines.push('');
-  lines.push(liveSummary(ledger.entries));
+  lines.push(liveSummary(live));
   lines.push('');
 
   for (const scenario of scenarios) {
-    const rows = ledger.entries
+    const rows = entries
       .filter(entry => entry.scenario === scenario)
       .sort((a, b) => (b.ranAt ?? '').localeCompare(a.ranAt ?? ''));
     const kind = rows[0]?.kind ?? 'unknown';
     lines.push(`## ${scenario} (${kind})`);
     lines.push('');
     lines.push(
-      '| Model | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev |',
+      '| Model | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |',
     );
-    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    lines.push(
+      '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    );
     for (const entry of rows) {
       // A retired model's row is history: mark it so it is never read as a current measurement.
       const model = isRetired(entry) ? `\`${entry.model}\` †` : `\`${entry.model}\``;
+      const history = liveRows.has(entry)
+        ? `**current**${olderRowsOf.get(entry) ? ` · ${olderRowsOf.get(entry)} older` : ''}`
+        : entry.samples === 0
+          ? '—'
+          : 'superseded';
       lines.push(
         `| ${model} ` +
+          `| ${promptCell(entry)} ` +
           `| ${meanCell(entry)} ` +
           `| ${cell(entry, e => percent(e.min))} ` +
           `| ${cell(entry, e => percent(e.max))} ` +
@@ -178,7 +192,8 @@ export function renderQualityPage(ledger: Ledger): string {
           `| ${entry.samples === 0 ? 'n/a' : entry.redoable} ` +
           `| ${tokensPerRun(entry)} ` +
           `| ${costCell(entry)} ` +
-          `| \`${entry.skillRevision.slice(0, 7)}\` |`,
+          `| \`${entry.skillRevision.slice(0, 7)}\` ` +
+          `| ${history} |`,
       );
     }
     lines.push('');
@@ -188,11 +203,11 @@ export function renderQualityPage(ledger: Ledger): string {
     lines.push(`¹ fewer than ${INDICATIVE_BELOW} samples: indicative only.`);
     lines.push('');
   }
-  if (ledger.entries.some(entry => entry.attempts > 0 && entry.attempts < entry.samples)) {
+  if (entries.some(entry => entry.attempts > 0 && entry.attempts < entry.samples)) {
     lines.push('² the mean covers only the runs that modified the deliverable — see Attempts.');
     lines.push('');
   }
-  if (ledger.entries.some(entry => entry.samples > 0 && entry.attempts === 0)) {
+  if (entries.some(entry => entry.samples > 0 && entry.attempts === 0)) {
     lines.push(
       'A row also prints `n/a` when no run modified the deliverable: an untouched file is ' +
         '*not attempted*, which says nothing about the skill and must not read as a score of zero.',
@@ -206,7 +221,7 @@ export function renderQualityPage(ledger: Ledger): string {
       'anything is recorded as *not attempted* rather than as a wrong answer.',
   );
   lines.push('');
-  if (ledger.entries.some(isRetired)) {
+  if (entries.some(isRetired)) {
     lines.push(
       '† a withdrawn model id (`retired` on its rate): its rows are history and are excluded from the ' +
         '"Live picture" above, so a retired model can never be counted beside a current measurement. The ' +
@@ -223,7 +238,7 @@ export function renderQualityPage(ledger: Ledger): string {
   lines.push('');
   lines.push('| Model | Input /1M | Output /1M | Source | Confidence | Read |');
   lines.push('| --- | --- | --- | --- | --- | --- |');
-  for (const model of [...new Set(ledger.entries.map(entry => entry.model))].sort()) {
+  for (const model of [...new Set(entries.map(entry => entry.model))].sort()) {
     const rate = RATES[model];
     lines.push(
       rate
@@ -232,7 +247,7 @@ export function renderQualityPage(ledger: Ledger): string {
     );
   }
   lines.push('');
-  for (const model of [...new Set(ledger.entries.map(entry => entry.model))].sort()) {
+  for (const model of [...new Set(entries.map(entry => entry.model))].sort()) {
     const note = RATES[model]?.note;
     if (note) lines.push(`- \`${model}\`: ${note}`);
   }
