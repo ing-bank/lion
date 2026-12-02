@@ -72,7 +72,6 @@ test('only the use cases whose own section subclasses a Lion class get an allowa
     .sort();
   assert.deepEqual(allowed, [
     'use-case/combobox--complex-options',
-    'use-case/input-amount-dropdown--suffix-or-prefix',
     'use-case/select-rich--custom-invoker',
     'use-case/switch--validation',
   ]);

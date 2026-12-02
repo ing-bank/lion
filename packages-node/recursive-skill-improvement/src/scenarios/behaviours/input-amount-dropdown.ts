@@ -64,37 +64,4 @@ export const inputAmountDropdownBehaviours: Record<string, UseCaseBehaviour> = {
     },
   },
 
-  // docs: "## Suffix or prefix" (use-cases.md:78). The prose says "Subclassers can decide the dropdown location
-  // via _dropdownSlot, this can be set to either suffix or prefix". The prompt establishes that mechanism, so
-  // two things are demanded of the file:
-  //   - static: the file writes _dropdownSlot to suffix or prefix (`checks` below), so doing nothing fails;
-  //   - behaviour: every dropdown it renders sits in the slot its own _dropdownSlot names. A value assigned
-  //     after connect, or one the slot mixin ignores, sets the property and renders nowhere else, so it fails.
-  // The prompt does not say WHICH slot, so the behaviour check does not demand suffix over prefix.
-  'use-case/input-amount-dropdown--suffix-or-prefix': {
-    kind: 'behaviour',
-    documented: 'every dropdown the component renders sits in the slot that its _dropdownSlot names',
-    check: async ({ documentedAll, settle, expect }) => {
-      await settle();
-      expect(documentedAll.length, 'the produced component renders a dropdown').to.be.above(0);
-      for (const dropdown of documentedAll) {
-        await dropdown.updateComplete;
-        const named = dropdown._dropdownSlot;
-        // renderAsDirectHostChild: the dropdown's root <select> is appended to the host and carries the slot.
-        const select = [...dropdown.children].find(child => child.localName === 'select');
-        expect(select, 'the dropdown renders its <select> as a direct child').to.not.equal(undefined);
-        expect(select.getAttribute('slot'), 'the dropdown sits in the slot _dropdownSlot names').to.equal(
-          named,
-        );
-      }
-    },
-    checks: target => [
-      {
-        type: 'matches',
-        file: target,
-        pattern: "_dropdownSlot\\s*=\\s*['\"](?:suffix|prefix)['\"]",
-        description: 'sets _dropdownSlot to suffix or prefix',
-      },
-    ],
-  },
 };

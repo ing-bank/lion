@@ -15,8 +15,10 @@ import { loadLionUiScenarios } from '../src/scenarios/index.ts';
 /**
  * Registered scenarios (every family) that carry a `behaviour` spec. It equals the registry total, so from now on
  * every new scenario must ship with one. Measured 2026-12-02, when the 8 scenarios without one were given theirs.
+ * Lowered 228 -> 227 on 2026-12-02: the suffix-placement scenario left the registry with its section's move to
+ * extensions.md. Its behaviour spec went with it; no other scenario lost one.
  */
-const MIN_SCENARIOS_WITH_BEHAVIOUR = 228;
+const MIN_SCENARIOS_WITH_BEHAVIOUR = 227;
 
 const scenarios = loadLionUiScenarios({ repoRoot: defaultRepoRoot() });
 const withBehaviour = scenarios.filter(scenario => scenario.behaviour);

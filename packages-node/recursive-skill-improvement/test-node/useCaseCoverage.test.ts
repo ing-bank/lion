@@ -13,14 +13,19 @@ import { loadLionUiScenarios } from '../src/scenarios/index.ts';
 
 /** Components with a scenario (`component/<name>` or `system/<name>`), measured 2026-11-23. */
 const MIN_COMPONENTS_WITH_SCENARIO = 34;
-/** Documented use-case sections reachable from a scenario, measured 2026-11-23 (was 167 before the derived use cases). */
-const MIN_REACHABLE_SECTIONS = 170;
+/**
+ * Documented use-case sections reachable from a scenario, measured 2026-11-23 (was 167 before the derived use cases).
+ * Lowered 170 -> 169 on 2026-12-02: the `## Suffix or prefix` section moved from use-cases.md to extensions.md, so
+ * it is no longer a consumer use case. A removed section, not a lost one: every remaining section is still reachable.
+ */
+const MIN_REACHABLE_SECTIONS = 169;
 /**
  * `use-case/*` scenarios, derived or hand-authored, that carry a behaviour test (a real browser mount of the
  * produced class). Every one has a registry entry, so the count is the number of use cases; a use case with a
  * MINIMUM counts too, and is reported separately below. Measured 2026-12-02, when the rescue was integrated.
+ * Lowered 184 -> 183 on 2026-12-02 for the same reason as MIN_REACHABLE_SECTIONS: the moved section is no longer a use case.
  */
-const MIN_USE_CASES_WITH_BEHAVIOUR = 184;
+const MIN_USE_CASES_WITH_BEHAVIOUR = 183;
 
 const report = (await measureUseCaseCoverage(defaultRepoRoot())) as {
   totals: {
