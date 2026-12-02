@@ -40,7 +40,9 @@ function isFocusableElement(potentialFocusable) {
   return (
     potentialFocusable &&
     (potentialFocusable.hasAttribute('tabindex') ||
-      ['BUTTON', 'A'].includes(potentialFocusable.tagName))
+      ['BUTTON', 'A'].includes(potentialFocusable.tagName) ||
+      // @ts-ignore - HTMLElement with FocusMixin applied
+      potentialFocusable._focusableNode)
   );
 }
 
