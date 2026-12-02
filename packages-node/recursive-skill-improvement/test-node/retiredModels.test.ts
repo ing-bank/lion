@@ -102,6 +102,8 @@ test('the results page excludes retired cells from the headline and marks them a
     model,
     scenario: scenarioName,
     kind: 'component',
+    provider: 'openai-compatible',
+    subject: 'model',
     samples: 3,
     mean,
     min: mean,

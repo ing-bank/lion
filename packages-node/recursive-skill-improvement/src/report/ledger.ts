@@ -12,6 +12,9 @@
  * A cell is `(skillRevision, model, scenario, provider, subject, scenarioHash)`. The scenario hash is
  * the prompt version: a change to a scenario's prompt does not change the skill, so without it a new
  * measurement would land on the old key and silently replace the baseline it is compared against.
+ *
+ * Routes are never averaged together. An aggregate is always taken over one route (provider + subject),
+ * so a number on the page can never blend an API run with an agent run or a subscription run.
  */
 
 import { createHash } from 'node:crypto';
@@ -22,16 +25,26 @@ import type { TestScenario } from '../scenarios/types.ts';
 import { costOf, isRetiredModel } from '../pricing/models.ts';
 
 /**
- * Version 2 adds the prompt version (`scenarioHash`) to the cell. Version 1 files are upgraded on read:
- * their rows are kept, and marked `unversioned` because their prompt was never recorded.
+ * Version 3 makes the route explicit: `provider` and `subject` are always present, and a row written
+ * before the route was recorded is `unknown`. Version 2 added the prompt version (`scenarioHash`).
+ * Older files are upgraded on read, and nothing is guessed.
  */
-export const LEDGER_VERSION = 2;
+export const LEDGER_VERSION = 3;
 
 /**
  * The prompt version of a row written before prompt versions were recorded. Its prompt is unknown, so
  * it is never matched to a current prompt. It stays in the ledger as history.
  */
 export const UNVERSIONED = 'unversioned';
+
+/**
+ * The route of a row written before the route was recorded. It is never assigned a real route: the row
+ * is kept as history and left out of every aggregate, and the page reports it separately.
+ */
+export const UNKNOWN_ROUTE = 'unknown';
+
+export type LedgerProvider = 'openai-compatible' | 'copilot' | 'claude-code' | typeof UNKNOWN_ROUTE;
+export type LedgerSubject = 'model' | 'agent' | typeof UNKNOWN_ROUTE;
 
 export type LedgerEntry = {
   skillRevision: string;
@@ -59,19 +72,22 @@ export type LedgerEntry = {
   /** Reads of dependencies (node_modules) in this cell - a failure signal, not neutral. */
   dependencyFilesRead?: number;
   dependencyBytesRead?: number;
-  /** USD for the whole cell, or undefined when the model has no published rate. */
+  /**
+   * USD for the whole cell. Present only on the metered route (`openai-compatible`) and only when the model
+   * has a published rate. Absent means "not priced", never zero: see `costTotal`.
+   */
   cost?: number;
   /**
    * Which route produced the cell: an OpenAI-compatible endpoint, the Copilot SDK, or the Claude Code CLI.
-   * Part of the cell identity, so an agent run can never silently overwrite a model run that happens to use
-   * the same model name.
+   * `unknown` marks a row written before the route was recorded. Part of the cell identity, so an agent
+   * run can never silently overwrite a model run that happens to use the same model name.
    */
-  provider?: 'openai-compatible' | 'copilot' | 'claude-code';
+  provider: LedgerProvider;
   /**
    * Derived from the provider: `model` for the raw API route, `agent` for a runtime that brings its own
    * system prompt and plan. The reporting rule is that the two are never averaged together.
    */
-  subject?: 'model' | 'agent';
+  subject: LedgerSubject;
   /**
    * The model id was withdrawn by its provider, so this cell is history. Stamped from `RATES` (the
    * single source of truth) on both read and write, so it cannot drift from the rate sheet, and the
@@ -83,7 +99,7 @@ export type LedgerEntry = {
   ranAt: string;
 };
 
-/** `version` is a number, not the literal: a version 1 file is read and upgraded, so the type must admit it. */
+/** `version` is a number, not the literal: a version 1 or 2 file is read and upgraded, so the type must admit it. */
 export type Ledger = { version: number; updatedAt: string; entries: LedgerEntry[] };
 
 /** What a scenario is measured against: everything here can move a score, so everything here is versioned. */
@@ -134,30 +150,69 @@ export function scenarioHash(scenario: ScenarioDefinition): string {
     .slice(0, 12);
 }
 
+/** The subject a route produces. Only the raw API route is a model; every other route is an agent. */
+export function subjectOf(provider: LedgerProvider): LedgerSubject {
+  if (provider === UNKNOWN_ROUTE) return UNKNOWN_ROUTE;
+  return provider === 'openai-compatible' ? 'model' : 'agent';
+}
+
+/**
+ * True when the route is billed per token at a published rate, so a cost can be stated. Every other
+ * route is a subscription (Claude Code, Copilot), whose CLI cost is notional, so no cost is stored.
+ */
+export function isMetered(provider: LedgerProvider): boolean {
+  return provider === 'openai-compatible';
+}
+
+/** The route as shown on the page, e.g. `openai-compatible · model`. */
+export function routeOf(entry: Pick<LedgerEntry, 'provider' | 'subject'>): string {
+  return `${entry.provider} · ${entry.subject}`;
+}
+
 /**
  * The cell identity. Every part that changes what a number means is in it: the revision (the skill),
- * the provider (the route), and the prompt version (the task). Only the newest row of a cell is shown
- * as current; older rows of the same cell stay in the ledger.
+ * the route (provider and subject), and the prompt version (the task). Only the newest row of a cell is
+ * shown as current; older rows of the same cell stay in the ledger.
  */
 export function ledgerKey(
-  entry: Pick<LedgerEntry, 'skillRevision' | 'model' | 'scenario' | 'provider' | 'scenarioHash'>,
+  entry: Pick<
+    LedgerEntry,
+    'skillRevision' | 'model' | 'scenario' | 'provider' | 'subject' | 'scenarioHash'
+  >,
 ): string {
   return [
     entry.skillRevision,
     entry.model,
     entry.scenario,
-    entry.provider ?? 'openai-compatible',
+    entry.provider,
+    entry.subject,
     entry.scenarioHash,
   ].join('|');
 }
 
 /**
+ * The aggregation key: one route, one model, one scenario. Rows that share it are the same live cell, and
+ * rows on different routes never share it, so no aggregate built on it can blend routes.
+ */
+export function routeCellKey(
+  entry: Pick<LedgerEntry, 'provider' | 'subject' | 'model' | 'scenario'>,
+): string {
+  return [entry.provider, entry.subject, entry.model, entry.scenario].join('|');
+}
+
+/**
  * Bring a row read from disk up to the current shape. Nothing is guessed: a field the row never had is
- * stamped with the value that describes it honestly (`unversioned`), and the retirement flag is derived
- * from the model's status, not from the row.
+ * stamped with the value that describes it honestly (`unversioned` for the prompt, `unknown` for the
+ * route), and the retirement flag is derived from the model's status, not from the row.
  */
 export function upgradeEntry(entry: LedgerEntry): LedgerEntry {
-  return withRetirement({ ...entry, scenarioHash: entry.scenarioHash ?? UNVERSIONED });
+  const provider = entry.provider ?? UNKNOWN_ROUTE;
+  return withRetirement({
+    ...entry,
+    provider,
+    subject: entry.subject ?? subjectOf(provider),
+    scenarioHash: entry.scenarioHash ?? UNVERSIONED,
+  });
 }
 
 export function loadLedger(file: string): Ledger {
@@ -216,7 +271,19 @@ export function updateLedger(
   // A scenario missing from the list has no definition to version against: it is stamped as unversioned
   // rather than given a hash of something else.
   const hashOf = (name: string) => hashes.get(name) ?? UNVERSIONED;
-  const byKey = new Map(ledger.entries.map(entry => [ledgerKey(entry), upgradeEntry(entry)]));
+  // Every row this report writes carries the route of the run that produced it. A placeholder written
+  // without one would be read as a legacy row, which is exactly the ambiguity this field removes.
+  // A report that does not say which route produced it is `unknown`, never a guessed route.
+  const provider: LedgerProvider = report.provider ?? UNKNOWN_ROUTE;
+  const subject = subjectOf(provider);
+  // Every row is upgraded before it is keyed, so a row written without a route and the same row read back
+  // with `unknown` are the same cell.
+  const byKey = new Map<string, LedgerEntry>();
+  const put = (row: LedgerEntry) => {
+    const upgraded = upgradeEntry(row);
+    byKey.set(ledgerKey(upgraded), upgraded);
+  };
+  ledger.entries.forEach(put);
 
   for (const summary of report.perModelScenario) {
     const runs = report.runs.filter(
@@ -230,6 +297,15 @@ export function updateLedger(
     // silently dropping the scenario.
     const attempted = runs.filter(run => run.agentRun.attempted);
     const withBehaviour = attempted.filter(run => run.behaviour);
+    // Only the metered route is priced. A subscription run has a notional CLI cost that is not what the
+    // user pays, so it is left unpriced rather than stored as a number.
+    const cost = isMetered(provider)
+      ? costOf(
+          summary.model,
+          runs.reduce((sum, run) => sum + (run.agentRun.promptTokens ?? 0), 0),
+          runs.reduce((sum, run) => sum + (run.agentRun.completionTokens ?? 0), 0),
+        )
+      : undefined;
     const entry: LedgerEntry = {
       skillRevision,
       model: summary.model,
@@ -237,8 +313,8 @@ export function updateLedger(
       kind: kinds.get(summary.scenario) ?? 'unknown',
       scenarioHash: hashOf(summary.scenario),
       // Recorded per cell so an agent run can never be read as a model run, nor averaged with one.
-      provider: report.provider,
-      subject: report.provider === 'openai-compatible' ? 'model' : 'agent',
+      provider,
+      subject,
       samples: runs.length,
       ...statsOf(attempted.map(run => run.score.score)),
       behaviourPassed: withBehaviour.filter(run => run.behaviour?.passed).length,
@@ -261,17 +337,10 @@ export function updateLedger(
           sum + ((run.agentRun as { dependencyBytesRead?: number }).dependencyBytesRead ?? 0),
         0,
       ),
-      ...(() => {
-        const cost = costOf(
-          summary.model,
-          runs.reduce((sum, run) => sum + (run.agentRun.promptTokens ?? 0), 0),
-          runs.reduce((sum, run) => sum + (run.agentRun.completionTokens ?? 0), 0),
-        );
-        return cost === undefined ? {} : { cost };
-      })(),
+      ...(cost === undefined ? {} : { cost }),
       ranAt: report.finishedAt,
     };
-    byKey.set(ledgerKey(entry), upgradeEntry(entry));
+    put(entry);
   }
 
   // A scenario that ends with no comparable run is a real absence, not a non-scenario: record a
@@ -286,37 +355,38 @@ export function updateLedger(
         skillRevision,
         model,
         scenario: scenario.name,
+        provider,
+        subject,
         scenarioHash: hashOf(scenario.name),
       });
       if (byKey.has(key)) continue;
-      byKey.set(
-        key,
-        upgradeEntry({
-          skillRevision,
-          model,
-          scenario: scenario.name,
-          kind: kinds.get(scenario.name) ?? 'unknown',
-          scenarioHash: hashOf(scenario.name),
-          samples: 0,
-          mean: 0,
-          min: 0,
-          max: 0,
-          stdDev: 0,
-          behaviourPassed: 0,
-          behaviourTotal: 0,
-          attempts: 0,
-          // A scenario with no comparable run has no reads to report; keep the entry shape uniform.
-          dependencyFilesRead: 0,
-          dependencyBytesRead: 0,
-          redoable: report.redoable.filter(
-            run => run.model === model && run.scenario === scenario.name,
-          ).length,
-          tokens: 0,
-          promptTokens: 0,
-          completionTokens: 0,
-          ranAt: report.finishedAt,
-        }),
-      );
+      put({
+        skillRevision,
+        model,
+        scenario: scenario.name,
+        kind: kinds.get(scenario.name) ?? 'unknown',
+        scenarioHash: hashOf(scenario.name),
+        provider,
+        subject,
+        samples: 0,
+        mean: 0,
+        min: 0,
+        max: 0,
+        stdDev: 0,
+        behaviourPassed: 0,
+        behaviourTotal: 0,
+        attempts: 0,
+        // A scenario with no comparable run has no reads to report; keep the entry shape uniform.
+        dependencyFilesRead: 0,
+        dependencyBytesRead: 0,
+        redoable: report.redoable.filter(
+          run => run.model === model && run.scenario === scenario.name,
+        ).length,
+        tokens: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        ranAt: report.finishedAt,
+      });
     }
   }
 
@@ -335,20 +405,45 @@ export function updateLedger(
 export type LiveCell = { entry: LedgerEntry; olderRows: number };
 
 /**
- * The live picture: per (route, model, scenario), the newest *measured* row (n>0). A row with no
- * comparable run is skipped, so a placeholder cannot shadow a measurement. Older prompt versions and
- * older skill revisions of the same cell are not shown as current, but they are counted, so the page can
- * say they exist.
+ * The live picture: per (route, model, scenario), the newest *measured* row (n>0).
+ *
+ * - A row with no comparable run is skipped, so a placeholder cannot shadow a measurement.
+ * - A legacy row (`unknown` route) is skipped: it has no route to aggregate under. `legacyRows` reports it.
+ * - Older prompt versions and older skill revisions of the same cell are not shown as current, but they are
+ *   counted, so the page can say they exist.
  */
 export function liveCells(entries: LedgerEntry[]): LiveCell[] {
   const groups = new Map<string, LedgerEntry[]>();
   for (const entry of entries) {
-    if (entry.samples === 0) continue;
-    const key = `${entry.provider ?? 'openai-compatible'}|${entry.model}|${entry.scenario}`;
+    if (entry.samples === 0 || !entry.provider || entry.provider === UNKNOWN_ROUTE) continue;
+    const key = routeCellKey(entry);
     groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
   return [...groups.values()].map(rows => {
     const newest = [...rows].sort((a, b) => (b.ranAt ?? '').localeCompare(a.ranAt ?? ''))[0];
     return { entry: newest, olderRows: rows.length - 1 };
   });
+}
+
+/** Measured rows with no recorded route. They are real measurements, reported apart from every aggregate. */
+export function legacyRows(entries: LedgerEntry[]): LedgerEntry[] {
+  return entries.filter(entry => entry.samples > 0 && entry.provider === UNKNOWN_ROUTE);
+}
+
+/**
+ * The total cost of a set of cells. A cell with no cost (not priced: a subscription route, a model with
+ * no published rate, or a row from before the token split) is counted as unpriced, and is never added as
+ * zero. `usd` is undefined when no cell in the set is priced, so "nothing priced" cannot read as "$0".
+ */
+export function costTotal(cells: LedgerEntry[]): {
+  usd: number | undefined;
+  priced: number;
+  unpriced: number;
+} {
+  const priced = cells.filter(cell => typeof cell.cost === 'number');
+  return {
+    usd: priced.length === 0 ? undefined : priced.reduce((sum, cell) => sum + (cell.cost ?? 0), 0),
+    priced: priced.length,
+    unpriced: cells.length - priced.length,
+  };
 }

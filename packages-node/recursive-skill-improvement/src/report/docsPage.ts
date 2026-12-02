@@ -12,7 +12,16 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { liveCells, upgradeEntry, UNVERSIONED } from './ledger.ts';
+import {
+  costTotal,
+  isMetered,
+  legacyRows,
+  liveCells,
+  routeOf,
+  upgradeEntry,
+  UNKNOWN_ROUTE,
+  UNVERSIONED,
+} from './ledger.ts';
 import type { Ledger, LedgerEntry, LiveCell } from './ledger.ts';
 import { RATES, formatUsd } from '../pricing/models.ts';
 
@@ -52,12 +61,24 @@ function tokensPerRun(entry: LedgerEntry): string {
     : Math.round(entry.tokens / entry.samples).toLocaleString('en-US');
 }
 
-/** Cost for the whole cell, or an explicit absence — never a guessed number. */
+/**
+ * Cost for the whole cell, or an explicit absence — never a guessed number. Only the metered route has a
+ * cost; a subscription run's CLI cost is notional, and a legacy row's route is unknown, so its stored cost
+ * (if any) is not shown.
+ */
 function costCell(entry: LedgerEntry): string {
+  if (entry.provider === UNKNOWN_ROUTE) return 'unknown route — not priced';
+  if (!isMetered(entry.provider)) return 'subscription — not priced';
   if (entry.cost !== undefined) return formatUsd(entry.cost);
   if (!RATES[entry.model]) return 'no published rate';
   // The model has a rate but the row predates input/output tracking; $0.00 would be a lie.
   return 'n/a — recorded before the token split';
+}
+
+function routeCell(entry: LedgerEntry): string {
+  return entry.provider === UNKNOWN_ROUTE
+    ? `\`${UNKNOWN_ROUTE}\` (legacy)`
+    : `\`${routeOf(entry)}\``;
 }
 
 /** True when the provider has withdrawn the model, so this cell is history. */
@@ -71,33 +92,69 @@ function promptCell(entry: LedgerEntry): string {
 }
 
 /**
- * The headline the ledger page exists to support: how many *live* cells sit at 100%.
+ * One line of the live picture, for one route. Each route is its own group: its numbers are never mixed
+ * with another route's, and a subscription route has no cost to sum.
+ */
+function routeLine(route: string, cells: LiveCell[]): string {
+  const at100 = cells.filter(cell => cell.entry.mean === 1).length;
+  const below = cells.filter(cell => cell.entry.mean < 1).length;
+  const head = `- **${route}**: ${cells.length} live cell(s) — **${at100} at 100%**, ${below} below 100%.`;
+  const rows = cells.map(cell => cell.entry);
+  if (!isMetered(rows[0].provider)) {
+    return `${head} Subscription route, not priced: the CLI's notional cost is not recorded, so no cost is shown or summed.`;
+  }
+  const total = costTotal(rows);
+  const priced =
+    total.usd === undefined
+      ? 'no cell has a published rate, so none is priced'
+      : `${formatUsd(total.usd)} over ${total.priced} priced cell(s)`;
+  const unpriced =
+    total.unpriced > 0 ? `; ${total.unpriced} unpriced cell(s) are not counted as $0` : '';
+  return `${head} Cost: ${priced}${unpriced}.`;
+}
+
+/**
+ * The headline the ledger page exists to support: how many *live* cells sit at 100%, per route.
  *
  * Retired models are deliberately excluded here, not silently dropped from the tables: a cell row for
  * a withdrawn model id is history, so counting it beside a current measurement would inflate the "all
- * at 100%" picture. The number reported is exact and reproducible from this function.
+ * at 100%" picture. Legacy rows (no recorded route) are reported as a count, never folded into a route.
  */
-function liveSummary(live: LiveCell[]): string {
+function liveSummary(live: LiveCell[], legacy: LedgerEntry[]): string {
   const retired = live.filter(cell => isRetired(cell.entry));
   const active = live.filter(cell => !isRetired(cell.entry));
-  const at100 = active.filter(cell => cell.entry.mean === 1);
-  const below = active.filter(cell => cell.entry.mean < 1);
+  const routes = [...new Set(active.map(cell => routeOf(cell.entry)))].sort();
   const superseding = active.filter(cell => cell.olderRows > 0);
   const retiredModels = [...new Set(retired.map(cell => cell.entry.model))].sort();
-  return [
-    `${active.length} live cell(s) — newest measured (n>0) row per model × scenario × provider, retired models excluded:`,
-    `**${at100.length} at 100%**, ${below.length} below 100%.`,
-    superseding.length > 0
-      ? `${superseding.length} live cell(s) also have older measured rows for an earlier prompt version or skill revision; those rows are kept, marked \`superseded\` in their scenario table, and counted in the \`History\` column.`
-      : '',
-    retired.length > 0
-      ? `${retired.length} further cell(s) belong to a withdrawn model (${retiredModels
-          .map(model => `\`${model}\``)
-          .join(', ')}) and are marked † as history below; they do not count in the headline.`
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const legacyCells = new Set(legacy.map(entry => `${entry.model}|${entry.scenario}`)).size;
+  const lines = [
+    'Each route is its own group: nothing is averaged or summed across routes. Newest measured (n>0) row per route × model × scenario, retired models excluded.',
+    '',
+    ...routes.map(route =>
+      routeLine(
+        route,
+        active.filter(cell => routeOf(cell.entry) === route),
+      ),
+    ),
+  ];
+  if (legacy.length > 0) {
+    lines.push(
+      `- **\`${UNKNOWN_ROUTE}\` (legacy)**: ${legacy.length} measured row(s) across ${legacyCells} cell(s), written before the route was recorded. They are kept and shown in the tables marked \`${UNKNOWN_ROUTE}\`, and are left out of every route above; they are not assigned a route.`,
+    );
+  }
+  if (superseding.length > 0) {
+    lines.push(
+      `\n${superseding.length} live cell(s) also have older measured rows for an earlier prompt version or skill revision; those rows are kept, marked \`superseded\` in their scenario table, and counted in the \`History\` column.`,
+    );
+  }
+  if (retired.length > 0) {
+    lines.push(
+      `\n${retired.length} further cell(s) belong to a withdrawn model (${retiredModels
+        .map(model => `\`${model}\``)
+        .join(', ')}) and are marked † as history below; they do not count in the headline.`,
+    );
+  }
+  return lines.join('\n');
 }
 
 export function renderQualityPage(ledger: Ledger): string {
@@ -151,11 +208,19 @@ export function renderQualityPage(ledger: Ledger): string {
       'the older measured rows it supersedes.',
   );
   lines.push('');
+  lines.push(
+    '`Route` is the provider and the subject. `openai-compatible` is a raw model call through an ' +
+      'OpenAI-compatible endpoint (`model`); `copilot` and `claude-code` are agent runtimes that bring their ' +
+      'own prompt and plan (`agent`). A number is only ever read against its own route. `unknown` marks a ' +
+      'row written before the route was recorded: it is kept, it is never assigned a route, and it is ' +
+      'left out of the live picture. Only the metered route is priced; a subscription route shows no cost.',
+  );
+  lines.push('');
   lines.push(`Ledger updated: ${ledger.updatedAt || 'n/a'}`);
   lines.push('');
   lines.push('## Live picture');
   lines.push('');
-  lines.push(liveSummary(live));
+  lines.push(liveSummary(live, legacyRows(entries)));
   lines.push('');
 
   for (const scenario of scenarios) {
@@ -166,21 +231,27 @@ export function renderQualityPage(ledger: Ledger): string {
     lines.push(`## ${scenario} (${kind})`);
     lines.push('');
     lines.push(
-      '| Model | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |',
+      '| Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |',
     );
     lines.push(
-      '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     );
     for (const entry of rows) {
       // A retired model's row is history: mark it so it is never read as a current measurement.
       const model = isRetired(entry) ? `\`${entry.model}\` †` : `\`${entry.model}\``;
-      const history = liveRows.has(entry)
-        ? `**current**${olderRowsOf.get(entry) ? ` · ${olderRowsOf.get(entry)} older` : ''}`
-        : entry.samples === 0
-          ? '—'
-          : 'superseded';
+      const history =
+        entry.provider === UNKNOWN_ROUTE
+          ? entry.samples === 0
+            ? '—'
+            : 'legacy · not aggregated'
+          : liveRows.has(entry)
+            ? `**current**${olderRowsOf.get(entry) ? ` · ${olderRowsOf.get(entry)} older` : ''}`
+            : entry.samples === 0
+              ? '—'
+              : 'superseded';
       lines.push(
         `| ${model} ` +
+          `| ${routeCell(entry)} ` +
           `| ${promptCell(entry)} ` +
           `| ${meanCell(entry)} ` +
           `| ${cell(entry, e => percent(e.min))} ` +

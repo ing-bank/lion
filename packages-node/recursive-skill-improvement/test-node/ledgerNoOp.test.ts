@@ -32,12 +32,14 @@ function reportWith(runs: FakeRun[]): SkillTesterReport {
     runs,
     redoable: [],
     finishedAt: '2026-01-01T00:00:00.000Z',
+    // Every real report says which route produced it; the fixture is a model-route run.
+    provider: 'openai-compatible',
     perModelScenario: runs.map(run => ({ model: run.model, scenario: run.scenario })),
   } as unknown as SkillTesterReport;
 }
 
 const scenario = { name: 'component/demo', kind: 'component' } as TestScenario;
-const emptyLedger: Ledger = { version: 2, updatedAt: '', entries: [] };
+const emptyLedger: Ledger = { version: 3, updatedAt: '', entries: [] };
 
 function run(attempted: boolean, score: number): FakeRun {
   return {
@@ -123,14 +125,14 @@ test('the ledger key is revision-scoped, so a re-run replaces a row and a new sk
   assert.ok(rev2Entry, 'the new revision has an entry of its own');
   assert.equal(
     ledgerKey(rev2Entry),
-    `rev2|test-model|component/demo|openai-compatible|${scenarioHash(scenario)}`,
+    `rev2|test-model|component/demo|openai-compatible|model|${scenarioHash(scenario)}`,
   );
   // The provider is part of the identity: the same model run through an agent runtime is a different cell,
   // so it can neither overwrite the API row nor be averaged with it. Rows from before the field existed
   // default to `openai`, which is what they were.
   assert.equal(
-    ledgerKey({ ...rev2Entry, provider: 'claude-code' }),
-    `rev2|test-model|component/demo|claude-code|${scenarioHash(scenario)}`,
+    ledgerKey({ ...rev2Entry, provider: 'claude-code', subject: 'agent' }),
+    `rev2|test-model|component/demo|claude-code|agent|${scenarioHash(scenario)}`,
   );
   assert.notEqual(ledgerKey({ ...rev2Entry, provider: 'claude-code' }), ledgerKey(rev2Entry));
 });
