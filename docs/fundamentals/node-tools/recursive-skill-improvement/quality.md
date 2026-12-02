@@ -17,7 +17,7 @@ Scores are the recursive-skill-improvement convention checks plus behaviour in a
 
 `Rev` is the skill revision the row was measured against — the git tree hash of the skill directory, so it changes when the skill does and not when an unrelated commit lands. A scenario can hold rows from more than one revision; they are listed newest first, and only rows on the same revision are comparable.
 
-Ledger updated: 2026-12-02T14:58:00.329Z
+Ledger updated: 2026-12-02T20:49:48.698Z
 
 ## Live picture
 
@@ -1925,7 +1925,7 @@ Ledger updated: 2026-12-02T14:58:00.329Z
 
 | Model | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | **94.9%** | 92.3% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 75,092 | $0.03 | `8f10d69` |
+| `anthropic-claude-haiku-5-5` | **94.9%** | 92.3% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 67,005 | $0.02 | `8f10d69` |
 | `anthropic-claude-haiku-5-5` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `868a313` |
 | `anthropic-claude-haiku-5-5` | **94.4%** | 91.7% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 69,502 | $0.03 | `0958d28` |
 
@@ -2309,7 +2309,7 @@ Ledger updated: 2026-12-02T14:58:00.329Z
 
 | Model | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 46,977 | $0.02 | `8f10d69` |
+| `anthropic-claude-haiku-5-5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 55,069 | $0.02 | `8f10d69` |
 | `anthropic-claude-haiku-5-5` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `868a313` |
 | `anthropic-claude-haiku-5-5` | **91.7%** | 91.7% | 91.7% | 0.0 | 3 | — | 3/3 | 0 | 28,430 | $0.0097 | `0958d28` |
 
@@ -2597,7 +2597,7 @@ Ledger updated: 2026-12-02T14:58:00.329Z
 
 | Model | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `8f10d69` |
+| `anthropic-claude-haiku-5-5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 46,489 | $0.02 | `8f10d69` |
 | `anthropic-claude-haiku-5-5` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `868a313` |
 | `anthropic-claude-haiku-5-5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 45,218 | $0.02 | `0958d28` |
 
@@ -2621,7 +2621,7 @@ Ledger updated: 2026-12-02T14:58:00.329Z
 
 | Model | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 192,688 | $0.06 | `8f10d69` |
+| `anthropic-claude-haiku-5-5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 133,146 | $0.04 | `8f10d69` |
 | `anthropic-claude-haiku-5-5` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `868a313` |
 | `anthropic-claude-haiku-5-5` | **88.9%** | 83.3% | 91.7% | 0.0 | 3 | — | 3/3 | 0 | 248,615 | $0.08 | `0958d28` |
 
