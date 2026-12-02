@@ -137,6 +137,48 @@ function firstProseSentence(body: ScannedLine[]): string {
   return text.split(/(?<=[.!?])\s+(?=[A-Z])/)[0].trim();
 }
 
+/**
+ * The Lion classes this section's own example extends (`class X extends LionY`), in its code blocks only.
+ *
+ * A section whose example subclasses a Lion class documents the extension as a route to the behaviour (the
+ * switch's info validation, the dropdown's `_dropdownSlot`). That is the one place a use case may subclass,
+ * so the subclass check (`subclassCheck`) allows exactly these classes and no other.
+ */
+function documentedExtensions(body: ScannedLine[]): string[] {
+  const code = body
+    .filter(entry => entry.fenced)
+    .map(entry => entry.text)
+    .join('\n');
+  const names = new Set<string>();
+  for (const match of code.matchAll(/\bextends\s+(Lion[A-Za-z]*)\b/g)) names.add(match[1]);
+  return [...names].sort();
+}
+
+/**
+ * The subclass rule for a use case. Consumers compose Lion components (the lion-ui skill teaches
+ * ScopedElementsMixin), so a use case may not subclass one, with one exception: the Lion classes its own
+ * section's example extends, because that section documents the extension as the route. With no such class
+ * the pattern is the original blanket rule, byte-for-byte, so the ~180 use cases whose sections do not
+ * subclass keep exactly the check they always had. The description avoids the docs-gap keywords
+ * (cli.ts `CHECK_DOCS_GAP_KEYWORDS`), so a subclass failure stays a model-behaviour attribution.
+ */
+export function subclassCheck(file: string, documented: string[]): ScenarioCheck {
+  if (documented.length === 0) {
+    return {
+      type: 'notMatches',
+      file,
+      pattern: 'extends\\s+Lion[A-Za-z]*',
+      description: 'consumes lion rather than subclassing it',
+    };
+  }
+  return {
+    type: 'notMatches',
+    file,
+    pattern: `extends\\s+(?!(?:${documented.join('|')})\\b)Lion[A-Za-z]*`,
+    description: `consumes lion rather than subclassing it, except ${documented.join(', ')}, which this section's example extends`,
+  };
+}
+
 /** Token patterns a prompt must never contain: a component's tag or class is the answer. */
 function forbiddenPatterns(
   knownTags: string[],
@@ -307,12 +349,7 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
           pattern: '@lion/ui/define/',
           description: 'does not use a global define entrypoint',
         },
-        {
-          type: 'notMatches',
-          file: target,
-          pattern: 'extends\\s+Lion[A-Za-z]*',
-          description: 'consumes lion rather than subclassing it',
-        },
+        subclassCheck(target, documentedExtensions(body)),
         {
           type: 'noExtraFiles',
           file: target,
