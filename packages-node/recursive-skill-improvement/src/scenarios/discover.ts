@@ -25,17 +25,53 @@ export function discoverSystemNames(repoRoot: string): string[] {
     .sort();
 }
 
-/** Custom-element tag names declared in the custom elements manifest (used for tag assertions). */
-export function discoverKnownTags(repoRoot: string): string[] {
+type ManifestDeclaration = { customElement?: boolean; tagName?: string; name?: string };
+
+type CustomElementsManifest = {
+  modules?: {
+    declarations?: ManifestDeclaration[];
+    exports?: { kind?: string; name?: string; declaration?: { name?: string } }[];
+  }[];
+};
+
+function readManifest(repoRoot: string): CustomElementsManifest | undefined {
   const manifestPath = path.join(repoRoot, 'packages/ui/custom-elements.json');
-  if (!fs.existsSync(manifestPath)) return [];
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as {
-    modules?: { declarations?: { customElement?: boolean; tagName?: string }[] }[];
-  };
-  const tags = new Set<string>();
+  if (!fs.existsSync(manifestPath)) return undefined;
+  return JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as CustomElementsManifest;
+}
+
+/**
+ * Tag -> class pairs from the manifest, in two places. A class declaration carries a `tagName` taken from
+ * its JSDoc `@customElement`, which can be stale: `LionSelectRich` says `lion-field-with-select` there while
+ * `exports/define/lion-select-rich.js` binds `lion-select-rich` to it. The `custom-element-definition`
+ * export is the binding the package ships, so it is read too, for `lion-*` tags. A declaration wins over a
+ * definition for the same tag. (Other tags in that section are not components, so they are not read.)
+ */
+function tagClassMap(manifest: CustomElementsManifest): Record<string, string> {
+  const map: Record<string, string> = {};
   for (const module of manifest.modules ?? []) {
     for (const declaration of module.declarations ?? []) {
       // Some entries carry a backtick/quoted tag (e.g. "`lion-input-range`"), so normalize.
+      const tagName = (declaration.tagName ?? '').replace(/^[`'"]+|[`'"]+$/g, '').trim();
+      if (tagName && declaration.name) map[tagName] = declaration.name;
+    }
+  }
+  for (const module of manifest.modules ?? []) {
+    for (const entry of module.exports ?? []) {
+      if (entry.kind !== 'custom-element-definition' || !entry.name?.startsWith('lion-')) continue;
+      if (entry.declaration?.name && !(entry.name in map)) map[entry.name] = entry.declaration.name;
+    }
+  }
+  return map;
+}
+
+/** Custom-element tag names declared in the custom elements manifest (used for tag assertions). */
+export function discoverKnownTags(repoRoot: string): string[] {
+  const manifest = readManifest(repoRoot);
+  if (!manifest) return [];
+  const tags = new Set<string>(Object.keys(tagClassMap(manifest)));
+  for (const module of manifest.modules ?? []) {
+    for (const declaration of module.declarations ?? []) {
       const tagName = (declaration.tagName ?? '').replace(/^[`'"]+|[`'"]+$/g, '').trim();
       if (tagName) tags.add(tagName);
     }
@@ -48,20 +84,7 @@ export function discoverKnownTags(repoRoot: string): string[] {
  * the host's `scopedElements` mapping, so it needs the class name, not just the tag.
  */
 export function discoverTagClasses(repoRoot: string): Record<string, string> {
-  const manifestPath = path.join(repoRoot, 'packages/ui/custom-elements.json');
-  if (!fs.existsSync(manifestPath)) return {};
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as {
-    modules?: {
-      declarations?: { customElement?: boolean; tagName?: string; name?: string }[];
-    }[];
-  };
-  const map: Record<string, string> = {};
-  for (const module of manifest.modules ?? []) {
-    for (const declaration of module.declarations ?? []) {
-      // Some entries carry a backtick/quoted tag (e.g. "`lion-input-range`"), so normalize.
-      const tagName = (declaration.tagName ?? '').replace(/^[`'"]+|[`'"]+$/g, '').trim();
-      if (tagName && declaration.name) map[tagName] = declaration.name;
-    }
-  }
-  return map;
+  const manifest = readManifest(repoRoot);
+  if (!manifest) return {};
+  return tagClassMap(manifest);
 }

@@ -1,0 +1,53 @@
+/**
+ * Behaviour is mandatory for every registered scenario. A convention-only scenario lets a sample score 100%
+ * without implementing the feature, which is what the diagnosis showed, so the behaviour tier must run for
+ * all of them. This is the ratchet: the same idiom as `MIN_COMPONENTS_WITH_SCENARIO` in
+ * `useCaseCoverage.test.ts`, a measured baseline that only moves up.
+ *
+ * Raising coverage is the point. A scenario added without a `behaviour` spec fails here, and so does a
+ * scenario whose spec is a bare convention with no `expect` and no labelled MINIMUM.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultRepoRoot } from '../src/behaviour/runner.ts';
+import { loadLionUiScenarios } from '../src/scenarios/index.ts';
+
+/**
+ * Registered scenarios (every family) that carry a `behaviour` spec. It equals the registry total, so from now on
+ * every new scenario must ship with one. Measured 2026-12-02, when the 8 scenarios without one were given theirs.
+ */
+const MIN_SCENARIOS_WITH_BEHAVIOUR = 228;
+
+const scenarios = loadLionUiScenarios({ repoRoot: defaultRepoRoot() });
+const withBehaviour = scenarios.filter(scenario => scenario.behaviour);
+const withoutBehaviour = scenarios
+  .filter(scenario => !scenario.behaviour)
+  .map(scenario => scenario.name)
+  .sort();
+const minimums = withBehaviour.filter(scenario => scenario.behaviour?.minimum);
+
+test('every registered scenario carries a behaviour spec', t => {
+  t.diagnostic(
+    `scenarios with a behaviour spec: ${withBehaviour.length} of ${scenarios.length} ` +
+      `(baseline ${MIN_SCENARIOS_WITH_BEHAVIOUR}; ${minimums.length} of them a MINIMUM, not an assertion)`,
+  );
+  assert.deepEqual(withoutBehaviour, [], 'these scenarios have no behaviour spec');
+});
+
+test('behaviour coverage has not dropped below its baseline (ratchet)', () => {
+  assert.ok(
+    withBehaviour.length >= MIN_SCENARIOS_WITH_BEHAVIOUR,
+    `scenarios with a behaviour spec dropped to ${withBehaviour.length} (baseline ${MIN_SCENARIOS_WITH_BEHAVIOUR})`,
+  );
+});
+
+test('every behaviour spec is a real assertion or a labelled MINIMUM', () => {
+  for (const scenario of withBehaviour) {
+    const source = scenario.behaviour!.testSource;
+    if (scenario.behaviour!.minimum) {
+      assert.match(source, /MINIMUM/, `${scenario.name} is a minimum but is not labelled MINIMUM`);
+    } else {
+      assert.match(source, /\bexpect\(/, `${scenario.name} asserts nothing: its behaviour test never calls expect`);
+    }
+  }
+});

@@ -42,8 +42,9 @@
  *   - the harness supplies no host, so the scoped registry in play is the one the produced code
  *     created. `customElements.get('<tag>')` must therefore not be used as a probe.
  *
- * System scenarios keep the earlier render-function contract: they carry no behaviour test, so
- * nothing depended on the host.
+ * System scenarios ask for an example module, not a component, so they carry a MINIMUM behaviour test
+ * (`systemMinimumBehaviour`): the example loads and upgrades what it renders. Each system's documented
+ * behaviour is asserted by its own use-case scenarios, which run it on a concrete example.
  *
  * The accepted entrypoints and the tag/class facts are derived from the repository
  * (`packages/ui/exports/*`, `custom-elements.json`), so the checks assert what this codebase
@@ -505,6 +506,40 @@ export function createComponentScenario(
 }
 
 /**
+ * The behaviour test of a system scenario: a MINIMUM, labelled as such in the source and the report.
+ *
+ * The produced file is an example module, and its shape (what it exports, what it renders) is the
+ * model's choice, so the system's documented behaviour cannot be asserted from the outside. What can be:
+ * the example loads in a real browser without throwing, and every `lion-*` element it leaves in the page
+ * is upgraded, so it does not render a component that was never registered.
+ */
+function systemMinimumBehaviour(systemName: string): NonNullable<TestScenario['behaviour']> {
+  return {
+    description: 'MINIMUM: the example loads and every lion element it renders is upgraded',
+    minimum: true,
+    testSource: [
+      "import { expect } from '@open-wc/testing';",
+      `import * as example from './${SYSTEM_TARGET_FILE}';`,
+      '',
+      '// MINIMUM: the example is a module whose shape is the model\'s choice, so only the documented',
+      '// minimum is asserted here (it loads, and what it renders is upgraded), not the system\'s behaviour.',
+      `describe('system/${systemName}', () => {`,
+      "  it('MINIMUM: loads the example without throwing and upgrades every lion element it renders', async () => {",
+      // `typeof`, not chai's `an('object')`: chai reads a module namespace as type "Module" and hangs the browser.
+      "    expect(typeof example, 'the example module loads').to.equal('object');",
+      '    await new Promise(resolve => setTimeout(resolve, 0));',
+      "    const pending = [...document.querySelectorAll(':not(:defined)')]",
+      "      .filter(node => node.localName.startsWith('lion-'))",
+      '      .map(node => node.localName);',
+      "    expect(pending, 'every lion element on the page is defined and upgraded').to.deep.equal([]);",
+      '  });',
+      '});',
+      '',
+    ].join('\n'),
+  };
+}
+
+/**
  * @param systemName one of `SYSTEM_NAMES`, e.g. `form`
  * @param context repository facts (available define entrypoints)
  */
@@ -526,6 +561,7 @@ export function createSystemScenario(
     files: {
       [SYSTEM_TARGET_FILE]: starterFile(`add an example that uses the "${systemName}" system.`),
     },
+    behaviour: systemMinimumBehaviour(systemName),
     checks: [
       exists,
       ...entrypointChecks(SYSTEM_TARGET_FILE, systemName, {
