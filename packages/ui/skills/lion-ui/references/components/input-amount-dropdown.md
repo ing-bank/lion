@@ -67,33 +67,6 @@ export const preferredCurrencies = () => {
 };
 ```
 
-### Suffix or prefix
-
-Subclassers can decide the dropdown location via `_dropdownSlot`, this can be set to either `suffix` or `prefix`.
-
-```js preview-story
-class DemoAmountDropdown extends LionInputAmountDropdown {
-  constructor() {
-    super();
-
-    this._dropdownSlot = 'suffix';
-  }
-}
-
-customElements.define('demo-amount-dropdown', DemoAmountDropdown);
-
-export const suffixSlot = () => {
-  loadDefaultFeedbackMessages();
-  return html`
-    <demo-amount-dropdown
-      label="Select region via dropdown"
-      help-text="the dropdown shows in the suffix slot"
-      name="amount"
-    ></demo-amount-dropdown>
-  `;
-};
-```
-
 ## API Reference
 
 ### class: `LionInputAmountDropdown`, `lion-input-amount-dropdown`
