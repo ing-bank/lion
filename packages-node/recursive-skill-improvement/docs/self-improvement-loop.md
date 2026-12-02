@@ -39,6 +39,28 @@ wrote anything, or the endpoint died, the run says nothing about the skill; if t
 something the prompt never asked for, the fault is in the harness and the fix belongs there. Getting
 this wrong produces confident, well-written improvements to a skill that was never at fault.
 
+## Two families, two questions
+
+The same docs feed two scenario families, and they must not be read as one measurement:
+
+- **`component/<unit>` tests ROUTING.** Does the model know which component the user means? The
+  prompt describes the component and never names it (for `button`: `Goal: a clickable button.`), so the
+  model has to find the unit. Its prompt must not change, or the routing question changes with it.
+- **`use-case/<unit>--<slug>` tests IMPLEMENTATION.** Can the model build the documented use case with
+  the named component? The goal names the unit, taken from the docs folder, so a failed check is a
+  failure to build, not a guess at which component was meant:
+
+  ```
+  Goal: build the documented accordion use case (Multiline header) - A header can be multiline.
+  ```
+
+  A use case whose prose names a tag or class falls back to `Goal: build the documented <unit> use case (<heading>).`
+
+Before this split, the use-case prompt named neither unit nor component, so a model that built the wrong
+component failed the entrypoint check for a reason the prompt never gave it. That was a measurement gap
+in the harness (the third branch of the diagram), not a skill gap, and the fix is in the prompt, not in
+the check.
+
 ## Worked example: the entrypoint that did not exist
 
 A full sweep — 42 scenarios x 3 samples, one model, behaviour enabled — scored a 92.8% mean. The

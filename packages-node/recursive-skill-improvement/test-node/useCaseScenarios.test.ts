@@ -123,6 +123,18 @@ test('the prompt of every derived scenario names no component tag or class (the 
   assert.deepEqual(leaks, []);
 });
 
+test('the goal of every derived scenario names its unit, from the docs folder (the implementation twin)', async () => {
+  // use-case/<unit>--<slug> is IMPLEMENTATION: the unit is named, so a failed check is the build, not a
+  // guess at which component was meant. component/<unit> is ROUTING and stays unnamed (lionUi.ts).
+  const { derived } = await deriveUseCaseScenarios({ repoRoot });
+  const missing: string[] = [];
+  for (const { scenario, source } of derived) {
+    const expected = `Goal: build the documented ${source.unit} use case (`;
+    if (!scenario.prompt.includes(expected)) missing.push(`${scenario.name} (${source.file})`);
+  }
+  assert.deepEqual(missing, []);
+});
+
 test('the derived scenarios pass the same lint (L1..L8) that eval:list applies', async () => {
   const { derived } = await deriveUseCaseScenarios({ repoRoot });
   assert.deepEqual(lintDerivedUseCases(derived, repoRoot), []);
@@ -243,12 +255,12 @@ test('a prose sentence that names the tag is dropped, and the goal falls back to
       docs: ['docs/components/*/use-cases.md'],
     });
     const disabled = derived.find(d => d.scenario.name === 'use-case/widget--disabled')!;
-    assert.match(disabled.scenario.prompt, /Goal: Disabled\.$/);
+    assert.match(disabled.scenario.prompt, /Goal: build the documented widget use case \(Disabled\)\.$/);
     assert.deepEqual(headingOnlyGoals, ['use-case/widget--disabled']);
     const labelled = derived.find(d => d.scenario.name === 'use-case/widget--labelled')!;
     assert.match(
       labelled.scenario.prompt,
-      /Goal: Labelled\. The label is shown above the field\.$/,
+      /Goal: build the documented widget use case \(Labelled\) - The label is shown above the field\.$/,
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

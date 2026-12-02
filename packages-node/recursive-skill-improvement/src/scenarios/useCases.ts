@@ -15,11 +15,23 @@
  *   - `docs/fundamentals/systems/<unit>/…` -> kind `system`, and the system's documented consumer
  *                                             entrypoints (e.g. `dialog` for `overlays`) are accepted too.
  *
- * Everything in a scenario is derived, never invented: the prompt goal is the heading plus the first
- * sentence of its prose; the file and class come from the neutral helpers in `lionUi.ts`
- * (`targetFileFor`, `classNameFor`); the checks are the shared entrypoint checks. The prompt must never
- * name a component tag (`lion-<name>`) or class (`Lion<Name>`), so a use case whose text does is
- * reduced to its heading, and a heading that leaks is a hard error.
+ * Everything in a scenario is derived, never invented. The prompt goal names the unit and the use case:
+ *
+ *   Goal: build the documented <unit> use case (<heading>) - <first sentence of the prose>
+ *
+ * (or `Goal: build the documented <unit> use case (<heading>).` when the prose is absent or names a tag).
+ * The file and class come from the neutral helpers in `lionUi.ts` (`targetFileFor`, `classNameFor`); the
+ * checks are the shared entrypoint checks. The prompt must never name a component tag (`lion-<name>`) or
+ * class (`Lion<Name>`), so a use case whose prose does is reduced to its heading, and a heading that leaks
+ * is a hard error.
+ *
+ * Two scenario families, two questions (the same docs feed both, and they must not be confused):
+ *
+ *   - `component/<unit>` (lionUi.ts) tests ROUTING: does the model know which component the user means?
+ *     Its prompt never names the unit, so it is the answer the model has to find.
+ *   - `use-case/<unit>--<slug>` (this file) tests IMPLEMENTATION: can the model build the documented use
+ *     case with the named component? Naming the unit here is correct, and it makes the attribution of a
+ *     failed check unambiguous: a failure is the build, not a guess at which component was meant.
  *
  * A glob that matches no file, or a heading pattern that matches no line, is an error. Zero scenarios is
  * never reported as success.
@@ -252,18 +264,26 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
       while (end < lines.length && !isBoundary(lines[end])) end++;
       const body = lines.slice(index + 1, end);
 
+      // IMPLEMENTATION, not routing: the goal names the unit, so the model knows which component to
+      // build. The unit is the docs folder (`docs/components/accordion/` -> `accordion`), never invented.
+      // The routing scenarios (`component/<unit>`, see lionUi.ts `goalPrompt`) keep the unit out of the
+      // prompt on purpose; this scenario is the other half of the loop and must name it.
       const heading = plain(rawHeading);
-      const headingSentence = /[.!?]$/.test(heading) ? heading : `${heading}.`;
-      const capitalised = headingSentence.charAt(0).toUpperCase() + headingSentence.slice(1);
+      if (leaks(heading, patterns)) {
+        throw new Error(
+          `${where}: the heading "${rawHeading}" names a tag or class, so the prompt would leak the answer`,
+        );
+      }
+      // Parentheses, not quotes: a quoted string in a prompt is a value the prompt DEMANDS (lint L4), and
+      // a use case's name is not a value the model has to produce.
+      const useCaseGoal = `build the documented ${unit} use case (${heading})`;
       const sentence = firstProseSentence(body);
-      let goal = [capitalised, sentence].filter(Boolean).join(' ');
+      let goal = sentence
+        ? `${useCaseGoal} - ${/[.!?]$/.test(sentence) ? sentence : `${sentence}.`}`
+        : `${useCaseGoal}.`;
       if (leaks(goal, patterns)) {
-        if (leaks(capitalised, patterns)) {
-          throw new Error(
-            `${where}: the heading "${rawHeading}" names a tag or class, so the prompt would leak the answer`,
-          );
-        }
-        goal = capitalised;
+        // The prose named a tag or class: keep the unit and the heading, drop the prose.
+        goal = `${useCaseGoal}.`;
         headingOnlyGoals.push(name);
       }
 

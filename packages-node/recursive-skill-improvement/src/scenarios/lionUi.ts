@@ -176,6 +176,9 @@ const COMPONENT_PROMPTS: Record<string, { description: string; synonyms: string[
   },
 };
 
+// ROUTING scenario (`component/<unit>`): the goal must NOT name the unit, because the question is whether
+// the model knows which component the user means. The IMPLEMENTATION twin (`use-case/<unit>--<slug>`,
+// useCases.ts) names the unit on purpose. Do not add the unit here.
 function goalPrompt(componentName: string): string {
   const entry = COMPONENT_SYNONYMS[componentName];
   if (!entry)
