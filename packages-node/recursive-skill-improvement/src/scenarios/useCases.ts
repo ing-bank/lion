@@ -45,6 +45,7 @@ import {
   SYSTEM_CONSUMER_ENTRYPOINTS,
   targetFileFor,
 } from './lionUi.ts';
+import { USE_CASE_BEHAVIOURS, useCaseBehaviourTest } from './useCaseBehaviour.ts';
 import {
   discoverComponentNames,
   discoverKnownTags,
@@ -357,12 +358,31 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
         },
       ];
 
+      // The behaviour axis exists only where a registry entry says what the section's runtime contract is
+      // (see useCaseBehaviour.ts). Every other use case stays convention-checked alone.
+      const behaviourEntry = USE_CASE_BEHAVIOURS[name];
+      if (behaviourEntry) {
+        checks.push(...(behaviourEntry.checks?.(target) ?? []));
+      }
+
       derived.push({
         source: { file, line: entry.line, heading: rawHeading, unit, kind },
         scenario: {
           name,
           kind,
           description: `Documented use case "${rawHeading}" (${where}).`,
+          ...(behaviourEntry
+            ? {
+                behaviour: useCaseBehaviourTest({
+                  name,
+                  unit,
+                  where,
+                  heading: rawHeading,
+                  documentedClass: tagClasses[`lion-${unit}`],
+                  entry: behaviourEntry,
+                }),
+              }
+            : {}),
           prompt: [
             `Create \`${target}\`. Create that file only — nothing else.`,
             `It must export a class named \`${producedClass}\`.`,
