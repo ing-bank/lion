@@ -45,7 +45,9 @@ import {
   SYSTEM_CONSUMER_ENTRYPOINTS,
   targetFileFor,
 } from './lionUi.ts';
-import { USE_CASE_BEHAVIOURS, useCaseBehaviourTest } from './useCaseBehaviour.ts';
+import { useCaseBehaviourFor } from './behaviours/index.ts';
+import type { UseCaseBehaviour } from './behaviours/types.ts';
+import { documentedClassFor, useCaseBehaviourTest } from './useCaseBehaviour.ts';
 import {
   discoverComponentNames,
   discoverKnownTags,
@@ -83,6 +85,11 @@ export type DeriveUseCasesOptions = {
   headings?: string;
   /** Scenario names already taken elsewhere (the hand-authored registry); a clash is an error. */
   reserved?: string[];
+  /**
+   * The behaviour entry of a derived use case. Defaults to the registry (`behaviours/index.ts`), which throws
+   * for a section without an entry. Only a test that derives fixture components overrides it.
+   */
+  behaviourFor?: (name: string) => UseCaseBehaviour;
 };
 
 type ScannedLine = { text: string; line: number; fenced: boolean };
@@ -358,10 +365,10 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
         },
       ];
 
-      // The behaviour axis exists only where a registry entry says what the section's runtime contract is
-      // (see useCaseBehaviour.ts). Every other use case stays convention-checked alone.
-      const behaviourEntry = USE_CASE_BEHAVIOURS[name];
-      if (behaviourEntry) {
+      // The behaviour axis: every use case has an entry in behaviours/ (see useCaseBehaviour.ts). It throws
+      // here when one is missing, so a documented section can never be derived without its behaviour.
+      const behaviourEntry = (options.behaviourFor ?? useCaseBehaviourFor)(name);
+      if (behaviourEntry.kind === 'behaviour') {
         checks.push(...(behaviourEntry.checks?.(target) ?? []));
       }
 
@@ -371,18 +378,14 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
           name,
           kind,
           description: `Documented use case "${rawHeading}" (${where}).`,
-          ...(behaviourEntry
-            ? {
-                behaviour: useCaseBehaviourTest({
-                  name,
-                  unit,
-                  where,
-                  heading: rawHeading,
-                  documentedClass: tagClasses[`lion-${unit}`],
-                  entry: behaviourEntry,
-                }),
-              }
-            : {}),
+          behaviour: useCaseBehaviourTest({
+            name,
+            unit,
+            where,
+            heading: rawHeading,
+            documentedClass: documentedClassFor({ repoRoot, unit, tagClasses }),
+            entry: behaviourEntry,
+          }),
           prompt: [
             `Create \`${target}\`. Create that file only — nothing else.`,
             `It must export a class named \`${producedClass}\`.`,

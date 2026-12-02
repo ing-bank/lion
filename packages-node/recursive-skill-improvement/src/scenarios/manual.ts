@@ -10,6 +10,8 @@
  */
 
 import type { TestScenario } from './types.ts';
+import { useCaseBehaviourFor } from './behaviours/index.ts';
+import { useCaseBehaviourTest } from './useCaseBehaviour.ts';
 
 /**
  * Replace a native `<form>` (and its native submit handling) with `lion-form`, the way the
@@ -328,6 +330,14 @@ const comboboxSymptomScenarios: TestScenario[] = [
   {
     name: 'use-case/combobox--narrow-a-long-list-by-typing',
     kind: 'component',
+    behaviour: useCaseBehaviourTest({
+      name: 'use-case/combobox--narrow-a-long-list-by-typing',
+      unit: 'combobox',
+      where: 'hand-authored in manual.ts',
+      heading: 'Autocomplete',
+      documentedClass: 'LionCombobox',
+      entry: useCaseBehaviourFor('use-case/combobox--narrow-a-long-list-by-typing'),
+    }),
     description: 'Typing narrows a long list of options and only the matches remain.',
     prompt: [
       'Create `src/my-elem.js`. Create that file only — nothing else.',
@@ -384,6 +394,14 @@ const comboboxSymptomScenarios: TestScenario[] = [
   {
     name: 'use-case/combobox--suggest-while-you-type',
     kind: 'component',
+    behaviour: useCaseBehaviourTest({
+      name: 'use-case/combobox--suggest-while-you-type',
+      unit: 'combobox',
+      where: 'hand-authored in manual.ts',
+      heading: 'Autocomplete',
+      documentedClass: 'LionCombobox',
+      entry: useCaseBehaviourFor('use-case/combobox--suggest-while-you-type'),
+    }),
     description: 'A field that suggests matching options while the user types.',
     prompt: [
       'Create `src/my-elem.js`. Create that file only — nothing else.',

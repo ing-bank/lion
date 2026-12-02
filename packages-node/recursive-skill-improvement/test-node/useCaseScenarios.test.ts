@@ -23,6 +23,13 @@ import {
 import { discoverKnownTags, discoverTagClasses } from '../src/scenarios/index.ts';
 import { measureUseCaseCoverage, useCaseHeadings } from '../scripts/report-use-case-coverage.mjs';
 
+/** Fixture components declare no runtime contract, so their use cases get a marked minimum, never a real check. */
+const FIXTURE_BEHAVIOUR = () => ({
+  kind: 'minimum' as const,
+  documented: 'a fixture component',
+  reason: 'the fixture declares no runtime contract',
+});
+
 const repoRoot = defaultRepoRoot();
 const packageRoot = path.join(repoRoot, 'packages-node/recursive-skill-improvement');
 
@@ -147,7 +154,7 @@ test('custom --docs: only the globs given are read', async () => {
   });
   try {
     const onlyComponents = await deriveUseCaseScenarios({
-      repoRoot: root,
+      repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
       docs: ['docs/components/*/use-cases.md'],
     });
     assert.deepEqual(
@@ -157,7 +164,7 @@ test('custom --docs: only the globs given are read', async () => {
     assert.ok(onlyComponents.derived.every(d => d.scenario.kind === 'component'));
 
     const both = await deriveUseCaseScenarios({
-      repoRoot: root,
+      repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
       docs: ['docs/components/*/use-cases.md', 'docs/fundamentals/systems/*/use-cases.md'],
     });
     assert.equal(both.derived.length, 3);
@@ -172,7 +179,7 @@ test('custom --headings: the pattern decides what starts a use case, and the nam
   try {
     // Under '^## ' the `### Sub case` is not a use case, and a `## ` inside a code fence is not one either.
     const defaults = await deriveUseCaseScenarios({
-      repoRoot: root,
+      repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
       docs: ['docs/components/*/use-cases.md'],
     });
     assert.deepEqual(
@@ -181,7 +188,7 @@ test('custom --headings: the pattern decides what starts a use case, and the nam
     );
 
     const subCases = await deriveUseCaseScenarios({
-      repoRoot: root,
+      repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
       docs: ['docs/components/*/use-cases.md'],
       headings: '^### ',
     });
@@ -204,7 +211,7 @@ test('the relation: a component and a system use case share the naming, and the 
   });
   try {
     const { derived } = await deriveUseCaseScenarios({
-      repoRoot: root,
+      repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
       docs: ['docs/components/*/use-cases.md', 'docs/fundamentals/systems/*/use-cases.md'],
     });
     const system = derived.find(d => d.scenario.name === 'use-case/overlays--configuration');
@@ -251,7 +258,7 @@ test('a prose sentence that names the tag is dropped, and the goal falls back to
   });
   try {
     const { derived, headingOnlyGoals } = await deriveUseCaseScenarios({
-      repoRoot: root,
+      repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
       docs: ['docs/components/*/use-cases.md'],
     });
     const disabled = derived.find(d => d.scenario.name === 'use-case/widget--disabled')!;
@@ -271,7 +278,7 @@ test('negative: a glob that matches no file fails, it never emits zero scenarios
   const root = fixtureRepo({ 'docs/components/widget/use-cases.md': WIDGET });
   try {
     await assert.rejects(
-      deriveUseCaseScenarios({ repoRoot: root, docs: ['docs/nothing/*/use-cases.md'] }),
+      deriveUseCaseScenarios({ repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR, docs: ['docs/nothing/*/use-cases.md'] }),
       /--docs "docs\/nothing\/\*\/use-cases\.md" matched no files/,
     );
   } finally {
@@ -284,7 +291,7 @@ test('negative: a heading pattern that matches no line fails, it never emits zer
   try {
     await assert.rejects(
       deriveUseCaseScenarios({
-        repoRoot: root,
+        repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
         docs: ['docs/components/*/use-cases.md'],
         headings: '^#### ',
       }),
@@ -300,7 +307,7 @@ test('negative: an invalid heading pattern is reported as such', async () => {
   try {
     await assert.rejects(
       deriveUseCaseScenarios({
-        repoRoot: root,
+        repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR,
         docs: ['docs/components/*/use-cases.md'],
         headings: '(',
       }),
@@ -318,7 +325,7 @@ test('negative: two use cases that would share a name are an error, not a silent
   });
   try {
     await assert.rejects(
-      deriveUseCaseScenarios({ repoRoot: root, docs: ['docs/components/widget/*.md'] }),
+      deriveUseCaseScenarios({ repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR, docs: ['docs/components/widget/*.md'] }),
       /"use-case\/widget--start-small" is produced twice/,
     );
   } finally {
@@ -332,7 +339,7 @@ test('negative: a heading that itself names a tag is refused, the prompt would l
   });
   try {
     await assert.rejects(
-      deriveUseCaseScenarios({ repoRoot: root, docs: ['docs/components/*/use-cases.md'] }),
+      deriveUseCaseScenarios({ repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR, docs: ['docs/components/*/use-cases.md'] }),
       /names a tag or class, so the prompt would leak the answer/,
     );
   } finally {
@@ -344,7 +351,7 @@ test('negative: a docs file that is neither under components/ nor systems/ is re
   const root = fixtureRepo({ 'docs/other/widget/use-cases.md': WIDGET });
   try {
     await assert.rejects(
-      deriveUseCaseScenarios({ repoRoot: root, docs: ['docs/other/*/use-cases.md'] }),
+      deriveUseCaseScenarios({ repoRoot: root, behaviourFor: FIXTURE_BEHAVIOUR, docs: ['docs/other/*/use-cases.md'] }),
       /cannot tell whether .* documents a component or a system/,
     );
   } finally {

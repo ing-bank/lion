@@ -11,7 +11,7 @@ import path from 'node:path';
 import { defaultRepoRoot, runBehaviourSuite } from '../src/behaviour/runner.ts';
 import { loadLionUiScenarios } from '../src/scenarios/index.ts';
 import { stripComments } from '../src/scoring/gates.ts';
-import { USE_CASE_BEHAVIOURS } from '../src/scenarios/useCaseBehaviour.ts';
+import { USE_CASE_BEHAVIOURS } from '../src/scenarios/behaviours/index.ts';
 import type { TestScenario } from '../src/scenarios/types.ts';
 
 const repoRoot = defaultRepoRoot();
@@ -22,9 +22,6 @@ const skip = harnessAvailable ? false : 'web-test-runner is not installed';
 const patternMatches = (check: { pattern?: string }, source: string) =>
   new RegExp(check.pattern ?? '').test(stripComments(source));
 
-/** The use cases derived from the docs. Hand-authored `use-case/*` scenarios are outside this derivation. */
-const isDerived = (scenario: TestScenario) => (scenario.description ?? '').startsWith('Documented use case');
-
 const scenarios = loadLionUiScenarios({ repoRoot });
 const byName =(name: string): TestScenario => {
   const found = scenarios.find(scenario => scenario.name === name);
@@ -32,14 +29,30 @@ const byName =(name: string): TestScenario => {
   return found;
 };
 
-test('the behaviour axis is attached to exactly the use cases with a registry entry, each importing its produced file', () => {
-  const withBehaviour = scenarios
-    .filter(scenario => isDerived(scenario) && scenario.behaviour)
-    .map(scenario => scenario.name)
-    .sort();
-  assert.deepEqual(withBehaviour, Object.keys(USE_CASE_BEHAVIOURS).sort());
-  for (const name of withBehaviour) {
+test('every use-case scenario, derived or hand-authored, carries a behaviour test built from its own registry entry', () => {
+  const useCases = scenarios.filter(scenario => scenario.name.startsWith('use-case/'));
+  const names = useCases.map(scenario => scenario.name).sort();
+  const withBehaviour = useCases.filter(scenario => scenario.behaviour).map(scenario => scenario.name).sort();
+  assert.deepEqual(withBehaviour, names, 'a use case has no behaviour test');
+  assert.deepEqual(Object.keys(USE_CASE_BEHAVIOURS).sort(), names, 'the registry and the scenarios disagree');
+  for (const name of names) {
     assert.ok(byName(name).behaviour?.testSource.includes(`./${byName(name).targetFile}`), `${name} imports its file`);
+  }
+});
+
+test('a minimum is labelled MINIMUM in its generated test and never reported as a behaviour assertion', () => {
+  const minimums = scenarios.filter(scenario => scenario.name.startsWith('use-case/') && scenario.behaviour?.minimum);
+  assert.ok(minimums.length > 0, 'the registry has at least one minimum, so the labelling is exercised');
+  for (const scenario of minimums) {
+    assert.match(scenario.behaviour!.testSource, /MINIMUM/, `${scenario.name} is labelled MINIMUM`);
+    assert.equal(Object.keys(USE_CASE_BEHAVIOURS[scenario.name]).includes('check'), false, `${scenario.name} asserts nothing`);
+  }
+});
+
+test('every behaviour entry is a real assertion or a marked minimum, and every assertion calls expect', () => {
+  for (const [name, entry] of Object.entries(USE_CASE_BEHAVIOURS)) {
+    if (entry.kind === 'minimum') continue;
+    assert.match(entry.check.toString(), /expect\(/, `${name}: a check that never calls expect asserts nothing`);
   }
 });
 

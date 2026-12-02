@@ -78,6 +78,12 @@ export type TestScenario = {
     /** Generated test file content, placed in the sandbox beside the produced code. */
     testSource: string;
     description?: string;
+    /**
+     * True when the test is the documented MINIMUM (mounts, upgrades, renders without throwing) because the
+     * section documents no runtime behaviour that could be asserted. Such a test is reported as a minimum,
+     * never as a behaviour assertion.
+     */
+    minimum?: boolean;
   };
   /** The file the task is expected to edit (informational; also the default check target). */
   targetFile: string;

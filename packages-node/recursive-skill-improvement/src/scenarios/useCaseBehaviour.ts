@@ -1,53 +1,55 @@
 /**
- * The behaviour tier for the documented use cases that have a runtime contract a check can measure.
+ * The behaviour tier for documented use cases: the test template every derived `use-case/*` scenario gets.
  *
  * A use-case scenario's convention checks read the file. They cannot see whether the documented feature
  * works: a file can name the right API and still render nothing. A behaviour test runs the PRODUCED class in
  * a real browser (the behaviour tier, `behaviour/runner.ts`) and asserts what the section says happens.
  *
- * Only the use cases listed in `USE_CASE_BEHAVIOURS` get one. Every other use case keeps its convention
- * checks alone, and the ledger and results page say so, so a missing behaviour is never read as a pass.
- *
- * Each entry is written against the section's own prose, and its `check` runs only on the produced
- * element (`ctx.el`) or the documented element it renders (`ctx.documented`). It must never exercise the
- * library on its own: a probe of `documented.constructor` would pass a file that implements nothing.
+ * Every derived use case has exactly one entry in `behaviours/` (see `behaviours/index.ts`); the entry is
+ * either a runtime `behaviour` check or a `minimum`, which only mounts the produced class. This module is
+ * the boring plumbing shared by all of them. Each entry's `check` runs only on the produced element (`ctx.el`)
+ * or the documented element it renders (`ctx.documented`). It must never exercise the library on its own: a
+ * probe of `documented.constructor` would pass a file that implements nothing.
  *
  * `check` is serialised with `Function.prototype.toString()` into the generated test, so it must be
  * self-contained: it uses only the context it receives and the globals of the browser test page.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { classNameFor, entrypointFor, ownTagFor, targetFileFor, testTagFor } from './lionUi.ts';
-import type { ScenarioCheck, TestScenario } from './types.ts';
+import type { UseCaseBehaviour } from './behaviours/types.ts';
+import type { TestScenario } from './types.ts';
 
-/** What a behaviour `check` receives. Every field is for the produced component, mounted in a fixture. */
-export type UseCaseBehaviourContext = {
-  /** The produced element, mounted and awaited. */
-  el: any;
-  /**
-   * The documented element: the produced element itself when it IS the documented class (the section's
-   * subclass route), otherwise the first one the produced component renders under its shadow root.
-   */
-  documented: any;
-  /** Every match of a CSS selector under the produced element, looking through shadow roots. */
-  all: (selector: string) => any[];
-  /** Waits until the produced and the documented element have updated, then one frame. */
-  settle: () => Promise<void>;
-  /** The chai `expect` of the browser test page. */
-  expect: any;
-};
+/**
+ * The class a use case's documented element is: the one the custom elements manifest names for `lion-<unit>`,
+ * or else the lion `Lion<Name>` class when the unit's entrypoint exports it (`lion-select-rich` is used
+ * throughout its docs but has no manifest entry). `undefined` for a system, or a unit with neither, so the
+ * generated test never imports a name the entrypoint does not export.
+ */
+export function documentedClassFor({
+  repoRoot,
+  unit,
+  tagClasses,
+}: {
+  repoRoot: string;
+  unit: string;
+  tagClasses: Record<string, string>;
+}): string | undefined {
+  const fromManifest = tagClasses[`lion-${unit}`];
+  if (fromManifest) return fromManifest;
+  const entrypoint = path.join(repoRoot, 'packages/ui/exports', `${unit}.js`);
+  if (!fs.existsSync(entrypoint)) return undefined;
+  const exported = [...fs.readFileSync(entrypoint, 'utf8').matchAll(/export\s*\{([^}]*)\}/g)].flatMap(match =>
+    match[1].split(',').map(name => name.trim().split(/\s+as\s+/).pop() ?? ''),
+  );
+  const pascal = `Lion${unit
+    .split('-')
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')}`;
+  return exported.includes(pascal) ? pascal : undefined;
+}
 
-export type UseCaseBehaviourEntry = {
-  /** The documented behaviour, in one sentence, as the section states it. Becomes the test title. */
-  documented: string;
-  /** The runtime assertion. It must call `expect` at least once. */
-  check: (ctx: UseCaseBehaviourContext) => Promise<void>;
-  /**
-   * Static checks this entry adds to the scenario. The behaviour proves the rendering; a static check can
-   * only prove the documented API is written down, so it is added only where the prompt names that API.
-   */
-  checks?: (target: string) => ScenarioCheck[];
-};
-
-/** Helper the generated test uses to look through shadow roots. */
+/** Helper the generated test uses to look through shadow roots: the node's own shadow root and every nested one. */
 const DEEP_QUERY = [
   'const deepQueryAll = (node, selector) => {',
   '  const found = [];',
@@ -58,83 +60,25 @@ const DEEP_QUERY = [
   '    }',
   '  };',
   '  visit(node);',
+  '  if (node.shadowRoot) visit(node.shadowRoot);',
   '  return found;',
   '};',
 ].join('\n');
 
-export const USE_CASE_BEHAVIOURS: Record<string, UseCaseBehaviourEntry> = {
-  // docs: "## Validation" (docs/components/switch/use-cases.md). The section's example shows an info
-  // validator that is always displayed. The prompt says so ("illustrates how an info validation feedback
-  // can be always displayed"), so the check asks for exactly that, with no interaction.
-  'use-case/switch--validation': {
-    documented:
-      'an info validator shows its feedback on the switch without any interaction, and the message is laid out',
-    check: async ({ documented, settle, expect }) => {
-      await settle();
-      expect(documented, 'the switch renders').to.not.equal(undefined);
-      expect(documented.touched, 'nothing has interacted with the switch').to.equal(false);
-      const feedback = documented.querySelector('[data-tag-name="lion-validation-feedback"]');
-      expect(feedback, 'the switch renders a validation feedback element').to.not.equal(null);
-      await feedback.updateComplete;
-      const [entry] = feedback.feedbackData ?? [];
-      expect(entry && entry.type, 'the feedback is of type info').to.equal('info');
-      const rendered = (feedback.shadowRoot ? feedback.shadowRoot.textContent : '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (typeof entry.message === 'string') {
-        expect(rendered, 'the info message is rendered').to.include(entry.message.trim());
-      }
-      const box = feedback.getBoundingClientRect();
-      expect(box.height, 'the info feedback is laid out, so it is visible').to.be.above(0);
-    },
-  },
-
-  // docs: "## Suffix or prefix" (docs/components/input-amount-dropdown/use-cases.md). The prose says
-  // "Subclassers can decide the dropdown location via _dropdownSlot, this can be set to either suffix or
-  // prefix". The prompt establishes that mechanism, so two things are demanded of the file:
-  //   - static: the file writes _dropdownSlot to suffix or prefix (`checks` below), so doing nothing fails;
-  //   - behaviour: every dropdown it renders sits in the slot its own _dropdownSlot names. A value assigned
-  //     after connect, or one the slot mixin ignores, sets the property and renders nowhere else, so it fails.
-  // The prompt does not say WHICH slot, so the behaviour check does not demand suffix over prefix.
-  'use-case/input-amount-dropdown--suffix-or-prefix': {
-    documented: 'every dropdown the component renders sits in the slot that its _dropdownSlot names',
-    check: async ({ documentedAll, settle, expect }) => {
-      await settle();
-      expect(documentedAll.length, 'the produced component renders a dropdown').to.be.above(0);
-      for (const dropdown of documentedAll) {
-        await dropdown.updateComplete;
-        const named = dropdown._dropdownSlot;
-        // renderAsDirectHostChild: the dropdown's root <select> is appended to the host and carries the slot.
-        const select = [...dropdown.children].find(child => child.localName === 'select');
-        expect(select, 'the dropdown renders its <select> as a direct child').to.not.equal(undefined);
-        expect(select.getAttribute('slot'), 'the dropdown sits in the slot _dropdownSlot names').to.equal(
-          named,
-        );
-      }
-    },
-    checks: target => [
-      {
-        type: 'matches',
-        file: target,
-        pattern: "_dropdownSlot\\s*=\\s*['\"](?:suffix|prefix)['\"]",
-        description: 'sets _dropdownSlot to suffix or prefix',
-      },
-    ],
-  },
-};
-
 /**
- * The generated behaviour test for one use case that has an entry.
+ * The generated behaviour test for one use case.
  *
  * The produced class is mounted the way the component behaviour tests mount it (its own registration is
- * reused, never defined twice). Then the entry's check runs on the produced element.
+ * reused, never defined twice). A `behaviour` entry's check then runs on the produced element; a `minimum`
+ * entry only mounts it and checks that it upgraded.
  *
  * @param options.name scenario name, e.g. `use-case/switch--validation`
  * @param options.unit the component folder the use case documents, e.g. `switch`
  * @param options.where `file:line` of the documented heading
  * @param options.heading the heading as written in the docs
- * @param options.documentedClass the class the component's entrypoint exports, e.g. `LionSwitch`
- * @param options.entry the entry from `USE_CASE_BEHAVIOURS`
+ * @param options.documentedClass the class the component's custom elements manifest names for `lion-<unit>`,
+ *   or `undefined` when the section documents no single element (a system, or a component without a class)
+ * @param options.entry the entry from `behaviours/index.ts`
  */
 export function useCaseBehaviourTest({
   name,
@@ -149,25 +93,31 @@ export function useCaseBehaviourTest({
   where: string;
   heading: string;
   documentedClass: string | undefined;
-  entry: UseCaseBehaviourEntry;
+  entry: UseCaseBehaviour;
 }): NonNullable<TestScenario['behaviour']> {
-  if (!documentedClass) {
-    throw new Error(
-      `${name}: lion-${unit} has no class in the custom elements manifest, so its behaviour test cannot import it`,
-    );
-  }
   const targetFile = targetFileFor(unit);
   const producedClass = classNameFor(unit);
   const ownTag = ownTagFor(unit);
   const testTag = testTagFor(unit);
 
+  const documentedImport = documentedClass
+    ? [`import { ${documentedClass} } from '${entrypointFor(unit)}';`]
+    : [];
+  // Found by CLASS, never by tag: a component may register its subclass under its own scoped tag.
+  const documentedAll = documentedClass
+    ? `[...(el instanceof ${documentedClass} ? [el] : []), ...all('*').filter(node => node instanceof ${documentedClass})]`
+    : '[]';
+
   const lines: string[] = [
     "import { expect, fixture } from '@open-wc/testing';",
-    `import { ${documentedClass} } from '${entrypointFor(unit)}';`,
+    ...documentedImport,
     `import { ${producedClass} } from './${targetFile}';`,
     '',
     `// Generated for ${name} (${where}, "${heading}").`,
-    '// Template: mount the produced class, await its update, then run the check on the produced element.',
+    entry.kind === 'minimum'
+      ? '// MINIMUM, not a behaviour assertion: the section documents no runtime behaviour that can be asserted.'
+      : '// Template: mount the produced class, await its update, then run the check on the produced element.',
+    ...(entry.kind === 'minimum' ? [`// Why: ${entry.reason}`] : []),
     '',
     '// The produced file may register the class itself under its own tag. Registering the same',
     '// constructor twice throws NotSupportedError, so any registration is reused before defining one.',
@@ -195,34 +145,50 @@ export function useCaseBehaviourTest({
     '  await el.updateComplete;',
     '  const root = el.shadowRoot ?? el;',
     '  const all = selector => deepQueryAll(root, selector);',
-    // Found by CLASS, never by tag: a component may register its subclass under its own scoped tag.
-    `  const documentedAll = [...(el instanceof ${documentedClass} ? [el] : []), ...all('*').filter(node => node instanceof ${documentedClass})];`,
+    '  const within = (node, selector) => deepQueryAll(node, selector);',
+    `  const documentedAll = ${documentedAll};`,
     '  const documented = documentedAll[0];',
     '  const settle = async () => {',
     '    await el.updateComplete;',
     '    if (documented) await documented.updateComplete;',
     '    await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));',
     '  };',
-    '  return { el, all, documented, documentedAll, settle, expect };',
+    '  return { el, root, all, within, documented, documentedAll, settle, expect };',
     '};',
     '',
-    `const check = ${entry.check.toString()};`,
-    '',
-    `describe(${JSON.stringify(name)}, () => {`,
-    `  it(${JSON.stringify(`renders a ${documentedClass} from the produced component`)}, async () => {`,
-    '    const { documented } = await setup();',
-    `    expect(documented, 'the produced component renders a ${documentedClass}').to.not.equal(undefined);`,
-    `    expect(documented, 'the scoped registry upgraded it').to.be.instanceOf(${documentedClass});`,
-    '  });',
+  ];
+
+  const describeName = JSON.stringify(name);
+  if (entry.kind === 'minimum') {
+    lines.push(
+      `describe(${describeName}, () => {`,
+      `  it(${JSON.stringify(`MINIMUM - ${heading}: ${entry.documented}`)}, async () => {`,
+      '    const { el } = await setup();',
+      `    expect(el, 'the produced component mounts and upgrades').to.be.instanceOf(${producedClass});`,
+      '  });',
+      '});',
+      '',
+    );
+    return { description: entry.documented, testSource: lines.join('\n'), minimum: true };
+  }
+
+  lines.push(`const check = ${entry.check.toString()};`, '', `describe(${describeName}, () => {`);
+  if (documentedClass) {
+    lines.push(
+      `  it(${JSON.stringify(`renders a ${documentedClass} from the produced component`)}, async () => {`,
+      '    const { documented } = await setup();',
+      `    expect(documented, 'the produced component renders a ${documentedClass}').to.not.equal(undefined);`,
+      `    expect(documented, 'the scoped registry upgraded it').to.be.instanceOf(${documentedClass});`,
+      '  });',
+    );
+  }
+  lines.push(
     `  it(${JSON.stringify(`${heading}: ${entry.documented}`)}, async () => {`,
     '    await check(await setup());',
     '  });',
     '});',
     '',
-  ];
+  );
 
-  return {
-    description: entry.documented,
-    testSource: lines.join('\n'),
-  };
+  return { description: entry.documented, testSource: lines.join('\n') };
 }
