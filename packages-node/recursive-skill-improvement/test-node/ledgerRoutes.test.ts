@@ -145,14 +145,23 @@ test('an aggregate is taken per route: two routes for one cell are two live cell
         mean: 0.5,
         ranAt: '2026-01-02T00:00:00.000Z',
       }),
+      // Two agent runtimes share the subject `agent`, so the subject alone would not keep them apart.
+      row({
+        provider: 'copilot',
+        subject: 'agent',
+        mean: 0.25,
+        ranAt: '2026-01-03T00:00:00.000Z',
+      }),
     ],
   };
   const live = liveCells(ledger.entries);
-  assert.equal(live.length, 2, 'one live cell per route');
+  assert.equal(live.length, 3, 'one live cell per route');
   const byRoute = new Map(live.map(cell => [cell.entry.provider, cell.entry.mean]));
   assert.equal(byRoute.get('openai-compatible'), 1, 'the API cell keeps its own mean');
-  assert.equal(byRoute.get('claude-code'), 0.5, 'the agent cell keeps its own mean');
+  assert.equal(byRoute.get('claude-code'), 0.5, 'the Claude Code cell keeps its own mean');
+  assert.equal(byRoute.get('copilot'), 0.25, 'the Copilot cell keeps its own mean');
   assert.ok(!live.some(cell => cell.entry.mean === 0.75), 'no blended 75% exists anywhere');
+  assert.ok(!live.some(cell => cell.entry.mean === 0.375), 'no blended agent mean exists either');
 
   const page = renderQualityPage(ledger);
   assert.match(
