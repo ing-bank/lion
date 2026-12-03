@@ -70,7 +70,13 @@ function costCell(entry: LedgerEntry): string {
   if (entry.provider === UNKNOWN_ROUTE) return 'unknown route — not priced';
   if (!isMetered(entry.provider)) return 'subscription — not priced';
   if (entry.cost !== undefined) return formatUsd(entry.cost);
-  if (!RATES[entry.model]) return 'no published rate';
+  const rate = RATES[entry.model];
+  if (!rate) return 'no published rate';
+  // A cell that used the cache is only priced when its model publishes a rate for each cache class it used.
+  if ((entry.cacheCreationTokens ?? 0) > 0 && rate.cacheWrite === undefined)
+    return 'no published cache-write rate';
+  if ((entry.cacheReadTokens ?? 0) > 0 && rate.cached === undefined)
+    return 'no published cache-read rate';
   // The model has a rate but the row predates input/output tracking; $0.00 would be a lie.
   return 'n/a — recorded before the token split';
 }
@@ -210,10 +216,11 @@ export function renderQualityPage(ledger: Ledger): string {
   lines.push('');
   lines.push(
     '`Route` is the provider and the subject. `openai-compatible` is a raw model call through an ' +
-      'OpenAI-compatible endpoint (`model`); `copilot` and `claude-code` are agent runtimes that bring their ' +
+      'OpenAI-compatible endpoint (`model`); `anthropic-compatible` is the same kind of call through the ' +
+      'Anthropic Messages shape, with prompt caching (`model`); `copilot` and `claude-code` are agent runtimes that bring their ' +
       'own prompt and plan (`agent`). A number is only ever read against its own route. `unknown` marks a ' +
       'row written before the route was recorded: it is kept, it is never assigned a route, and it is ' +
-      'left out of the live picture. Only the metered route is priced; a subscription route shows no cost.',
+      'left out of the live picture. The metered routes are priced; a subscription route shows no cost.',
   );
   lines.push('');
   lines.push(`Ledger updated: ${ledger.updatedAt || 'n/a'}`);

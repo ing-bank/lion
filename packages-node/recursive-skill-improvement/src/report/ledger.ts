@@ -22,14 +22,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillTesterReport } from '../skillTester.ts';
 import type { TestScenario } from '../scenarios/types.ts';
-import { costOf, isRetiredModel } from '../pricing/models.ts';
+import { costOfUsage, isRetiredModel } from '../pricing/models.ts';
 
 /**
+ * Version 4 splits the input into its cache classes: `cacheCreationTokens` and `cacheReadTokens` sit beside
+ * `promptTokens` (the uncached input), and the cost is priced per class. A version 3 row has no cache fields,
+ * and nothing is back-filled into it: its stored cost stays as it was written.
  * Version 3 makes the route explicit: `provider` and `subject` are always present, and a row written
  * before the route was recorded is `unknown`. Version 2 added the prompt version (`scenarioHash`).
  * Older files are upgraded on read, and nothing is guessed.
  */
-export const LEDGER_VERSION = 3;
+export const LEDGER_VERSION = 4;
 
 /**
  * The prompt version of a row written before prompt versions were recorded. Its prompt is unknown, so
@@ -43,7 +46,12 @@ export const UNVERSIONED = 'unversioned';
  */
 export const UNKNOWN_ROUTE = 'unknown';
 
-export type LedgerProvider = 'openai-compatible' | 'copilot' | 'claude-code' | typeof UNKNOWN_ROUTE;
+export type LedgerProvider =
+  | 'openai-compatible'
+  | 'anthropic-compatible'
+  | 'copilot'
+  | 'claude-code'
+  | typeof UNKNOWN_ROUTE;
 export type LedgerSubject = 'model' | 'agent' | typeof UNKNOWN_ROUTE;
 
 export type LedgerEntry = {
@@ -66,15 +74,24 @@ export type LedgerEntry = {
   attempts: number;
   redoable: number;
   tokens: number;
-  /** The input/output split, kept because a cost needs both rates. */
+  /**
+   * The input/output split, kept because a cost needs both rates. On the `anthropic-compatible` route
+   * `promptTokens` is the uncached input only; the cache classes are `cacheCreationTokens` and
+   * `cacheReadTokens`. On the OpenAI-compatible route the cache fields are zero, because that route does
+   * not report them. A row from before version 4 has no cache fields: they are absent, not zero.
+   */
   promptTokens: number;
   completionTokens: number;
+  /** Input tokens written to the prompt cache (`anthropic-compatible` only). Priced at the cache-write rate. */
+  cacheCreationTokens?: number;
+  /** Input tokens read from the prompt cache (`anthropic-compatible` only). Priced at the cache-read rate. */
+  cacheReadTokens?: number;
   /** Reads of dependencies (node_modules) in this cell - a failure signal, not neutral. */
   dependencyFilesRead?: number;
   dependencyBytesRead?: number;
   /**
-   * USD for the whole cell. Present only on the metered route (`openai-compatible`) and only when the model
-   * has a published rate. Absent means "not priced", never zero: see `costTotal`.
+   * USD for the whole cell. Present only on a metered route (`openai-compatible`, `anthropic-compatible`) and
+   * only when the model has a published rate for every token class the cell used. Absent means "not priced", never zero: see `costTotal`.
    */
   cost?: number;
   /**
@@ -153,7 +170,7 @@ export function scenarioHash(scenario: ScenarioDefinition): string {
 /** The subject a route produces. Only the raw API route is a model; every other route is an agent. */
 export function subjectOf(provider: LedgerProvider): LedgerSubject {
   if (provider === UNKNOWN_ROUTE) return UNKNOWN_ROUTE;
-  return provider === 'openai-compatible' ? 'model' : 'agent';
+  return isMetered(provider) ? 'model' : 'agent';
 }
 
 /**
@@ -161,7 +178,7 @@ export function subjectOf(provider: LedgerProvider): LedgerSubject {
  * route is a subscription (Claude Code, Copilot), whose CLI cost is notional, so no cost is stored.
  */
 export function isMetered(provider: LedgerProvider): boolean {
-  return provider === 'openai-compatible';
+  return provider === 'openai-compatible' || provider === 'anthropic-compatible';
 }
 
 /** The route as shown on the page, e.g. `openai-compatible · model`. */
@@ -299,12 +316,19 @@ export function updateLedger(
     const withBehaviour = attempted.filter(run => run.behaviour);
     // Only the metered route is priced. A subscription run has a notional CLI cost that is not what the
     // user pays, so it is left unpriced rather than stored as a number.
+    const sumOf = (pick: (run: (typeof runs)[number]) => number | undefined) =>
+      runs.reduce((sum, run) => sum + (pick(run) ?? 0), 0);
+    const promptTokens = sumOf(run => run.agentRun.promptTokens);
+    const completionTokens = sumOf(run => run.agentRun.completionTokens);
+    const cacheCreationTokens = sumOf(run => run.agentRun.cacheCreationTokens);
+    const cacheReadTokens = sumOf(run => run.agentRun.cacheReadTokens);
     const cost = isMetered(provider)
-      ? costOf(
-          summary.model,
-          runs.reduce((sum, run) => sum + (run.agentRun.promptTokens ?? 0), 0),
-          runs.reduce((sum, run) => sum + (run.agentRun.completionTokens ?? 0), 0),
-        )
+      ? costOfUsage(summary.model, {
+          input: promptTokens,
+          cacheCreation: cacheCreationTokens,
+          cacheRead: cacheReadTokens,
+          output: completionTokens,
+        })
       : undefined;
     const entry: LedgerEntry = {
       skillRevision,
@@ -324,8 +348,10 @@ export function updateLedger(
         run => run.model === summary.model && run.scenario === summary.scenario,
       ).length,
       tokens: runs.reduce((sum, run) => sum + run.agentRun.totalTokens, 0),
-      promptTokens: runs.reduce((sum, run) => sum + (run.agentRun.promptTokens ?? 0), 0),
-      completionTokens: runs.reduce((sum, run) => sum + (run.agentRun.completionTokens ?? 0), 0),
+      promptTokens,
+      completionTokens,
+      cacheCreationTokens,
+      cacheReadTokens,
       // Dependency reads are persisted per cell so a docs gap stays visible across revisions.
       dependencyFilesRead: runs.reduce(
         (sum, run) =>
@@ -385,6 +411,8 @@ export function updateLedger(
         tokens: 0,
         promptTokens: 0,
         completionTokens: 0,
+        cacheCreationTokens: 0,
+        cacheReadTokens: 0,
         ranAt: report.finishedAt,
       });
     }

@@ -20,8 +20,13 @@ export type TokenRate = {
   input: number;
   /** USD per 1M output tokens. */
   output: number;
-  /** USD per 1M cached input tokens, when the model publishes one. */
+  /** USD per 1M cached input tokens (cache read), when the model publishes one. */
   cached?: number;
+  /**
+   * USD per 1M input tokens written to the prompt cache, when the model publishes one. Anthropic prices the
+   * 5-minute cache write at 1.25x the input rate.
+   */
+  cacheWrite?: number;
   /** The document the numbers were read from. */
   source: string;
   /**
@@ -71,10 +76,11 @@ export const RATES: Record<string, TokenRate> = {
     input: 0.1,
     output: 0.5,
     cached: 0.01,
+    cacheWrite: 0.125,
     source: 'https://www.claude.com/pricing',
     confidence: 'aggregator',
-    retrievedAt: '2026-11-19',
-    note: 'vendor pricing page, not a model schema: publishes two context tiers, <=100K at $0.10 in / $0.50 out and >100K at $0.50 in / $2.50 out; the <=100K tier is used here. Runware lists the same $0.10 input rate on runware.ai/pricing, and the id resolves via api.runware.ai/v1/chat/completions',
+    retrievedAt: '2026-12-03',
+    note: 'vendor pricing page (its embedded rate table, read 2026-12-03), not a model schema. It publishes two context tiers: <=100K at $0.10 in / $0.50 out / $0.125 cache write / $0.01 cache read, and >100K at $0.50 / $2.50 / $0.625 / $0.05. Only the <=100K tier is used here, so a single request above 100K tokens is under-priced. Runware lists the same $0.10 input rate on runware.ai/pricing; the id resolves via api.runware.ai/v1/chat/completions and api.runware.ai/v1/messages',
   },
   'deepseek-v4-1-flash': {
     input: 0.15,
@@ -97,15 +103,55 @@ export const RATES: Record<string, TokenRate> = {
   },
 };
 
-/** USD cost of one run, or undefined when the model has no published rate. */
+/** Tokens of one cell, split by the four classes a cache-aware provider bills separately. */
+export type UsageTokens = {
+  /** Uncached input. */
+  input: number;
+  /** Input written to the prompt cache. */
+  cacheCreation: number;
+  /** Input read from the prompt cache. */
+  cacheRead: number;
+  output: number;
+};
+
+/**
+ * USD for one cell's usage, priced per token class:
+ *
+ *   input x rate.input + cacheCreation x rate.cacheWrite + cacheRead x rate.cached + output x rate.output
+ *
+ * A class with zero tokens needs no rate. A class with tokens and no published rate makes the whole cost
+ * undefined: a cache read is never silently billed at the input rate, and a cache write never at zero. Returns
+ * undefined as well when the model has no rate at all, so "not priced" and "$0" stay distinct.
+ */
+export function costOfUsage(model: string, usage: UsageTokens): number | undefined {
+  const rate = RATES[model];
+  if (!rate) return undefined;
+  if (usage.cacheCreation > 0 && rate.cacheWrite === undefined) return undefined;
+  if (usage.cacheRead > 0 && rate.cached === undefined) return undefined;
+  return (
+    perMillion(usage.input, rate.input) +
+    perMillion(usage.cacheCreation, rate.cacheWrite ?? 0) +
+    perMillion(usage.cacheRead, rate.cached ?? 0) +
+    perMillion(usage.output, rate.output)
+  );
+}
+
+/** USD cost of one run on a route without a cache split, or undefined when the model has no published rate. */
 export function costOf(
   model: string,
   promptTokens: number,
   completionTokens: number,
 ): number | undefined {
-  const rate = RATES[model];
-  if (!rate) return undefined;
-  return (promptTokens / 1_000_000) * rate.input + (completionTokens / 1_000_000) * rate.output;
+  return costOfUsage(model, {
+    input: promptTokens,
+    cacheCreation: 0,
+    cacheRead: 0,
+    output: completionTokens,
+  });
+}
+
+function perMillion(tokens: number, usdPerMillion: number): number {
+  return (tokens / 1_000_000) * usdPerMillion;
 }
 
 /**
