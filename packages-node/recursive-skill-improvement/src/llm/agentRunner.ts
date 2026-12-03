@@ -9,6 +9,7 @@
 
 import { createFileToolset } from './tools.ts';
 import { createChatCompletion, type ChatMessage, type ChatUsage } from './openaiClient.ts';
+import { createAnthropicMessage } from './anthropicClient.ts';
 import type { LlmConfig } from '../config.ts';
 
 export type AgentEvent =
@@ -56,7 +57,13 @@ export async function runAgent({
     { role: 'user', content: userPrompt },
   ];
 
-  const usage: ChatUsage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+  const usage: ChatUsage = {
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    total_tokens: 0,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+  };
   let toolCalls = 0;
   let turns = 0;
   let stopReason: AgentRunResult['stopReason'] = 'max_turns';
@@ -64,11 +71,21 @@ export async function runAgent({
 
   for (let turn = 1; turn <= maxTurns; turn++) {
     turns = turn;
-    const { message, usage: turnUsage } = await createChatCompletion({
-      config: llmConfig,
-      messages,
-      tools: toolset.definitions,
-    });
+    // The Anthropic route takes the system prompt as its own argument and marks the cache breakpoints itself;
+    // the transcript (including the system message at index 0) is the same either way.
+    const { message, usage: turnUsage } =
+      llmConfig.provider === 'anthropic-compatible'
+        ? await createAnthropicMessage({
+            config: llmConfig,
+            system: systemPrompt,
+            messages,
+            tools: toolset.definitions,
+          })
+        : await createChatCompletion({
+            config: llmConfig,
+            messages,
+            tools: toolset.definitions,
+          });
     accumulateUsage(usage, turnUsage);
     messages.push(message);
 
@@ -118,4 +135,8 @@ function accumulateUsage(target: ChatUsage, source: ChatUsage | undefined): void
   target.prompt_tokens = (target.prompt_tokens ?? 0) + (source.prompt_tokens ?? 0);
   target.completion_tokens = (target.completion_tokens ?? 0) + (source.completion_tokens ?? 0);
   target.total_tokens = (target.total_tokens ?? 0) + (source.total_tokens ?? 0);
+  target.cache_creation_input_tokens =
+    (target.cache_creation_input_tokens ?? 0) + (source.cache_creation_input_tokens ?? 0);
+  target.cache_read_input_tokens =
+    (target.cache_read_input_tokens ?? 0) + (source.cache_read_input_tokens ?? 0);
 }

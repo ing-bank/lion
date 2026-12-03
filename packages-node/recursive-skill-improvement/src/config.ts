@@ -1,11 +1,14 @@
 /**
  * Provider configuration for recursive-skill-improvement.
  *
- * Two providers are supported, chosen explicitly (never guessed from the model name):
+ * Providers are chosen explicitly (never guessed from the model name):
  *
- *   - `openai`  — any OpenAI-compatible `/chat/completions` endpoint: OpenAI, Azure OpenAI,
- *                 Anthropic or Google models behind a gateway, a local server, ...
- *   - `copilot` — GitHub Copilot, via the optional `@github/copilot-sdk`.
+ *   - `openai-compatible`    — any OpenAI-compatible `/chat/completions` endpoint: OpenAI, Azure OpenAI,
+ *                              Google models behind a gateway, a local server, ...
+ *   - `anthropic-compatible` — an endpoint speaking the Anthropic Messages shape (`/messages`). This is the
+ *                              only route where prompt caching (`cache_control`) takes effect; the
+ *                              OpenAI-compatible route silently ignores it.
+ *   - `copilot`              — GitHub Copilot, via the optional `@github/copilot-sdk`.
  *
  * Precedence (first match wins): explicit per-call overrides → `SKILL_TESTER_*` environment
  * variables → generic `OPENAI_*` variables → documented defaults.
@@ -13,7 +16,7 @@
  * No model is pinned: the model is whatever the caller passes.
  */
 
-export type Provider = 'openai-compatible' | 'copilot' | 'claude-code';
+export type Provider = 'openai-compatible' | 'anthropic-compatible' | 'copilot' | 'claude-code';
 
 export type LlmConfig = {
   provider: Provider;
@@ -32,11 +35,17 @@ export type LlmConfigOverrides = {
 
 export const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
+/** Runware serves the Anthropic Messages shape at the same `/v1` root as its OpenAI-compatible route. */
+export const DEFAULT_ANTHROPIC_BASE_URL = 'https://api.runware.ai/v1';
+
 /** Aliases accepted for each provider, so `--provider openai-compatible` works too. */
 const PROVIDER_ALIASES: Record<string, Provider> = {
   'openai-compatible': 'openai-compatible',
   openai: 'openai-compatible',
   compatible: 'openai-compatible',
+  'anthropic-compatible': 'anthropic-compatible',
+  anthropic: 'anthropic-compatible',
+  messages: 'anthropic-compatible',
   copilot: 'copilot',
   'github-copilot': 'copilot',
   'claude-code': 'claude-code',
@@ -44,7 +53,7 @@ const PROVIDER_ALIASES: Record<string, Provider> = {
 };
 
 const PROVIDER_ALIAS_LIST =
-  '"openai-compatible" (any OpenAI-compatible endpoint), "copilot" or "claude-code"';
+  '"openai-compatible" (any OpenAI-compatible endpoint), "anthropic-compatible" (Messages shape, with prompt caching), "copilot" or "claude-code"';
 
 function firstDefined(...values: (string | undefined)[]): string | undefined {
   return values.find(value => typeof value === 'string' && value.length > 0);
@@ -65,12 +74,22 @@ export function resolveProvider(overrides: LlmConfigOverrides = {}): Provider {
  * The model name is passed through untouched — no vendor-specific defaults are derived from it.
  */
 export function resolveLlmConfig(model: string, overrides: LlmConfigOverrides = {}): LlmConfig {
-  const baseUrl = firstDefined(
-    overrides.baseUrl,
-    process.env.SKILL_TESTER_BASE_URL,
-    process.env.OPENAI_BASE_URL,
-    DEFAULT_OPENAI_BASE_URL,
-  )!;
+  const provider = resolveProvider(overrides);
+  // The Messages route has its own endpoint variable: `OPENAI_BASE_URL` points at the OpenAI-compatible
+  // endpoint and must never be sent to the Anthropic shape by accident.
+  const baseUrl =
+    provider === 'anthropic-compatible'
+      ? firstDefined(
+          overrides.baseUrl,
+          process.env.SKILL_TESTER_ANTHROPIC_BASE_URL,
+          DEFAULT_ANTHROPIC_BASE_URL,
+        )!
+      : firstDefined(
+          overrides.baseUrl,
+          process.env.SKILL_TESTER_BASE_URL,
+          process.env.OPENAI_BASE_URL,
+          DEFAULT_OPENAI_BASE_URL,
+        )!;
 
   const apiKey = firstDefined(
     overrides.apiKey,
@@ -80,7 +99,7 @@ export function resolveLlmConfig(model: string, overrides: LlmConfigOverrides = 
   )!;
 
   return {
-    provider: resolveProvider(overrides),
+    provider,
     baseUrl: baseUrl.replace(/\/+$/, ''),
     apiKey,
     model,

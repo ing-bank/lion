@@ -296,12 +296,14 @@ Tasks (the FIRST positional argument; no task defaults to eval):
   \`improve\` is the old name of \`propose-doc-improvements\`; it still works and prints a note.
 
 Options:
-  --provider <p>          "openai-compatible" (default), "copilot" or "claude-code"
+  --provider <p>          "openai-compatible" (default), "anthropic-compatible" (Messages shape, with
+                          prompt caching), "copilot" or "claude-code"
   --models <m1,m2>        Models to test. No default: pass --models or set $SKILL_TESTER_MODELS
   --samples <n>           Runs per (scenario, model) pair (default: 1)
   --max-turns <n>         Max model round-trips per run, "openai-compatible" provider only (default: 25)
   --pass-threshold <n>    Pass threshold percentage (default: 100)
-  --base-url <url>        OpenAI-compatible base URL (default: $SKILL_TESTER_BASE_URL, $OPENAI_BASE_URL)
+  --base-url <url>        Base URL (default: $SKILL_TESTER_BASE_URL, $OPENAI_BASE_URL; for
+                          "anthropic-compatible": $SKILL_TESTER_ANTHROPIC_BASE_URL)
   --api-key <key>         API key (prefer env vars so it stays out of your shell history)
   --skill <dir>           Skill directory under test (default: packages/ui/skills/lion-ui)
   --mock-agent            Test the mock-repo agent instead of the lion-ui skill
@@ -330,8 +332,8 @@ Examples:
   npm install @github/copilot-sdk && node src/cli.ts --provider copilot --models <model>
 
 Environment:
-  SKILL_TESTER_PROVIDER (openai-compatible | copilot | claude-code)
-  SKILL_TESTER_MODELS, SKILL_TESTER_API_KEY, SKILL_TESTER_BASE_URL
+  SKILL_TESTER_PROVIDER (openai-compatible | anthropic-compatible | copilot | claude-code)
+  SKILL_TESTER_MODELS, SKILL_TESTER_API_KEY, SKILL_TESTER_BASE_URL, SKILL_TESTER_ANTHROPIC_BASE_URL
   OPENAI_API_KEY, OPENAI_BASE_URL
 `);
 }

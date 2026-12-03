@@ -30,9 +30,17 @@ export type ToolDefinition = {
 };
 
 export type ChatUsage = {
+  /**
+   * Input tokens. On the OpenAI-compatible route this is every input token. On the Anthropic route it is
+   * the uncached input only: cache writes and reads are reported apart, below.
+   */
   prompt_tokens?: number;
   completion_tokens?: number;
   total_tokens?: number;
+  /** Anthropic route only: input tokens written to the prompt cache (priced above the input rate). */
+  cache_creation_input_tokens?: number;
+  /** Anthropic route only: input tokens read from the prompt cache (priced below the input rate). */
+  cache_read_input_tokens?: number;
 };
 
 export type ChatCompletionResult = {

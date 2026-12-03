@@ -73,21 +73,28 @@ Anything after `--` is passed to the CLI; `npx recursive-skill-improvement --hel
 
 Selected explicitly with `--provider` / `SKILL_TESTER_PROVIDER`; never guessed from the model name.
 
-| Provider            | What it talks to                                        | Needs                                     |
-| ------------------- | ------------------------------------------------------- | ----------------------------------------- |
-| `openai-compatible` | Any OpenAI-compatible `POST {baseUrl}/chat/completions` | a base URL (has a default) and a key      |
-| `copilot`           | GitHub Copilot, via `@github/copilot-sdk`               | the optional SDK installed + Copilot auth |
-| `claude-code`       | The `claude` CLI, as an **agent** (tools, real edits)   | the CLI installed and authenticated       |
+| Provider               | What it talks to                                                                 | Needs                                      |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| `openai-compatible`    | Any OpenAI-compatible `POST {baseUrl}/chat/completions`                          | a base URL (has a default) and a key       |
+| `anthropic-compatible` | The Anthropic Messages shape, `POST {baseUrl}/messages`, **with prompt caching** | a base URL (defaults to Runware) and a key |
+| `copilot`              | GitHub Copilot, via `@github/copilot-sdk`                                        | the optional SDK installed + Copilot auth  |
+| `claude-code`          | The `claude` CLI, as an **agent** (tools, real edits)                            | the CLI installed and authenticated        |
 
 `openai-compatible` is the default (the alias `openai` is accepted). The environment variables keep
 their historical `SKILL_TESTER_*` prefix, which is a naming wart, not a second package. Endpoint and credential resolution (first match wins):
 
-| Setting             | CLI          | Environment                                                                       |
-| ------------------- | ------------ | --------------------------------------------------------------------------------- |
-| Provider            | `--provider` | `SKILL_TESTER_PROVIDER`                                                           |
-| Base URL (`openai`) | `--base-url` | `SKILL_TESTER_BASE_URL`, then `OPENAI_BASE_URL`, then `https://api.openai.com/v1` |
-| API key (`openai`)  | `--api-key`  | `SKILL_TESTER_API_KEY`, then `OPENAI_API_KEY`                                     |
-| Models              | `--models`   | `SKILL_TESTER_MODELS`                                                             |
+| Setting                           | CLI          | Environment                                                                       |
+| --------------------------------- | ------------ | --------------------------------------------------------------------------------- |
+| Provider                          | `--provider` | `SKILL_TESTER_PROVIDER`                                                           |
+| Base URL (`openai`)               | `--base-url` | `SKILL_TESTER_BASE_URL`, then `OPENAI_BASE_URL`, then `https://api.openai.com/v1` |
+| API key (`openai`)                | `--api-key`  | `SKILL_TESTER_API_KEY`, then `OPENAI_API_KEY`                                     |
+| Base URL (`anthropic-compatible`) | `--base-url` | `SKILL_TESTER_ANTHROPIC_BASE_URL`, then `https://api.runware.ai/v1`               |
+| Models                            | `--models`   | `SKILL_TESTER_MODELS`                                                             |
+
+**Prompt caching.** The `anthropic-compatible` route marks the skill prompt, and the newest transcript
+block on each turn, with `cache_control: {type: 'ephemeral'}`. Cache writes and reads are counted and priced
+apart from uncached input (see the ledger's `cacheCreationTokens` / `cacheReadTokens`). The
+`openai-compatible` route ignores that marker, so it pays full input price for the same prefix.
 
 The model is passed through untouched — nothing is inferred from its name, and there is no default
 model. Point `--base-url` at anything that speaks the OpenAI API: OpenAI, Azure OpenAI, a gateway

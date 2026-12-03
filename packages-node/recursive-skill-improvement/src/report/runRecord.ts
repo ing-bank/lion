@@ -69,7 +69,10 @@ export function renderRunRecord({
       : 'OpenAI-compatible chat model + file tools';
   lines.push(`| Agent | ${campaign?.agent ?? defaultAgent} |`);
   lines.push(`| Provider | ${report.provider} |`);
-  if (report.provider === 'openai-compatible' && report.baseUrl) {
+  if (
+    (report.provider === 'openai-compatible' || report.provider === 'anthropic-compatible') &&
+    report.baseUrl
+  ) {
     lines.push(`| Endpoint | ${report.baseUrl} |`);
   }
   lines.push(`| Target repository revision | ${campaign?.targetRepositoryRevision ?? 'n/a'} |`);

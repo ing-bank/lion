@@ -113,6 +113,12 @@ export type ScenarioRunResult = {
     /** Input tokens; rates differ per direction, so the split is what a cost needs. */
     promptTokens: number;
     completionTokens: number;
+    /**
+     * Anthropic route only: input tokens written to and read from the prompt cache. Each is priced at its own
+     * rate, so they are kept apart from `promptTokens` (the uncached input). Zero on the other routes.
+     */
+    cacheCreationTokens?: number;
+    cacheReadTokens?: number;
     /** False when the model never changed the deliverable — a no-op, not a wrong answer. */
     attempted: boolean;
     /** What the model said on the turn that ended the loop, when it ended without acting. */
@@ -137,7 +143,7 @@ export type RedoableRun = {
 
 export type SkillTesterReport = {
   skillOrAgent: { name: string; type: 'skill' | 'agent' };
-  provider: 'openai-compatible' | 'copilot' | 'claude-code';
+  provider: 'openai-compatible' | 'anthropic-compatible' | 'copilot' | 'claude-code';
   /** Endpoint used for the `openai` provider (omitted for `copilot`). */
   baseUrl?: string;
   models: string[];
@@ -459,6 +465,8 @@ export async function runSkillTester(config: SkillTesterConfig): Promise<SkillTe
             totalTokens: agentRun.usage.total_tokens ?? 0,
             promptTokens: agentRun.usage.prompt_tokens ?? 0,
             completionTokens: agentRun.usage.completion_tokens ?? 0,
+            cacheCreationTokens: agentRun.usage.cache_creation_input_tokens ?? 0,
+            cacheReadTokens: agentRun.usage.cache_read_input_tokens ?? 0,
             attempted,
             finalMessage: agentRun.finalMessage,
             skillFilesRead,
@@ -511,7 +519,7 @@ export async function runSkillTester(config: SkillTesterConfig): Promise<SkillTe
   const report: SkillTesterReport = {
     skillOrAgent: { name: skillOrAgent.name, type: skillOrAgent.type },
     provider,
-    ...(provider === 'openai-compatible'
+    ...(provider === 'openai-compatible' || provider === 'anthropic-compatible'
       ? { baseUrl: resolveLlmConfig(models[0], llm).baseUrl }
       : {}),
     models,
@@ -535,7 +543,10 @@ export async function runSkillTester(config: SkillTesterConfig): Promise<SkillTe
     ...(behaviourSummary ? { behaviour: behaviourSummary } : {}),
   };
 
-  if (resolveProvider(llm) === 'openai-compatible') {
+  if (
+    resolveProvider(llm) === 'openai-compatible' ||
+    resolveProvider(llm) === 'anthropic-compatible'
+  ) {
     const missingCredentials = models.filter(model => !resolveLlmConfig(model, llm).apiKey);
     if (missingCredentials.length > 0) {
       onProgress(
