@@ -21,7 +21,7 @@ Scores are the recursive-skill-improvement convention checks plus behaviour in a
 
 `Route` is the provider and the subject. `openai-compatible` is a raw model call through an OpenAI-compatible endpoint (`model`); `anthropic-compatible` is the same kind of call through the Anthropic Messages shape, with prompt caching (`model`); `copilot` and `claude-code` are agent runtimes that bring their own prompt and plan (`agent`). A number is only ever read against its own route. `unknown` marks a row written before the route was recorded: it is kept, it is never assigned a route, and it is left out of the live picture. The metered routes are priced; a subscription route shows no cost.
 
-Ledger updated: 2026-12-04T19:37:13.570Z
+Ledger updated: 2026-12-04T19:37:14.253Z
 
 ## Live picture
 
