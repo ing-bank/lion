@@ -237,14 +237,69 @@ export function classNameFor(componentName: string): string {
   return 'MyElem';
 }
 
-/** The tag the produced file registers itself under, if it registers one at all. */
-export function ownTagFor(componentName: string): string {
-  return `my-${componentName}`;
-}
-
 /** The tag the behaviour test defines when the produced file does not register itself. */
 export function testTagFor(componentName: string): string {
   return `test-my-${componentName}`;
+}
+
+/**
+ * The mount every generated behaviour test shares: the source that gives the produced class a tag and
+ * renders it in a fixture. Used by component, use-case and hand-authored behaviour tests alike.
+ *
+ * The produced file owns its registration. A consumer's own component is usually registered under a tag
+ * of its choosing (`customElements.define('my-elem', MyElem)`), and a consumer that composes lion
+ * components through `static scopedElements` may register nothing at all. Neither is asked of the model,
+ * and neither is required:
+ *
+ *   - the class is registered somewhere: the tag it was registered under is mounted;
+ *   - the class is not registered: the harness defines its own test-only tag once, and mounts that.
+ *
+ * How the tag is known: the produced module is imported AFTER `customElements.define` is wrapped, so each
+ * registration it makes is recorded against its constructor. `customElements.getName` would answer the same
+ * question, but the browser the behaviour tier runs (Playwright Chromium, as the harness launches it) does
+ * not provide it, so it cannot be the mechanism. A class is therefore never defined twice, which is the
+ * only way to get `NotSupportedError`.
+ *
+ * Why there is NO expectation of a particular tag: an earlier version required the produced file to
+ * register the class as `my-<unit>` (`customElements.get(derived) === MyElem`), and otherwise defined a
+ * test tag with the same constructor. A consumer that registers its component under any other name then
+ * failed with "registered the class under an unknown tag", and a consumer that registers nothing hit the
+ * same error. That demanded the subclasser's act and punished the documented consumer path. Do not
+ * re-add a tag expectation here, and do not probe the registry by tag name.
+ *
+ * @param producedClass the class the produced file exports (`MyElem`)
+ * @param targetFile the produced file, relative to the sandbox (`src/my-elem.js`)
+ * @param testTag the tag the harness defines when the produced file registers nothing (`test-my-drawer`)
+ */
+export function producedClassLines(producedClass: string, targetFile: string, testTag: string): string[] {
+  return [
+    '// The produced module is imported after the registry is wrapped, so every tag it registers a class',
+    '// under is recorded. The wrapper is removed straight after the import.',
+    'const registrations = new Map();',
+    'const nativeDefine = customElements.define;',
+    'customElements.define = function (name, ctor, options) {',
+    '  registrations.set(ctor, name);',
+    '  return nativeDefine.call(this, name, ctor, options);',
+    '};',
+    `const { ${producedClass} } = await import('./${targetFile}');`,
+    'delete customElements.define;',
+    '',
+    '// Mount the class under the tag it is registered with, or under the test tag when it is registered with',
+    '// none. The test tag is defined once for the whole module: every test in it mounts, and a second',
+    '// definition of the same class would throw NotSupportedError.',
+    `const TEST_TAG = ${JSON.stringify(testTag)};`,
+    `const registeredAs = registrations.get(${producedClass}) ?? null;`,
+    'if (registeredAs === null) {',
+    '  if (customElements.get(TEST_TAG)) {',
+    "    throw new Error('the test tag ' + TEST_TAG + ' is already taken by another class');",
+    '  }',
+    `  customElements.define(TEST_TAG, ${producedClass});`,
+    '}',
+    'const mount = () => {',
+    '  const tag = registeredAs ?? TEST_TAG;',
+    "  return fixture('<' + tag + '></' + tag + '>');",
+    '};',
+  ];
 }
 
 /** Repository facts the generated checks depend on. */
@@ -378,7 +433,6 @@ function componentBehaviour(
 ): NonNullable<TestScenario['behaviour']> {
   const targetFile = targetFileFor(componentName);
   const producedClass = classNameFor(componentName);
-  const ownTag = ownTagFor(componentName);
   const testTag = testTagFor(componentName);
 
   return {
@@ -386,25 +440,8 @@ function componentBehaviour(
     testSource: [
       "import { expect, fixture } from '@open-wc/testing';",
       `import { ${className} } from '${entrypointFor(componentName)}';`,
-      `import { ${producedClass} } from './${targetFile}';`,
       '',
-      '// The produced file may register the class itself under its own tag. Registering the same',
-      '// constructor twice throws NotSupportedError, which would fail the whole test module with an',
-      '// unhelpful message, so reuse any registration before defining a tag of our own.',
-      `const own = '${testTag}';`,
-      `const derived = '${ownTag}';`,
-      'const mount = () => {',
-      "  if (customElements.get(own)) return fixture('<' + own + '></' + own + '>');",
-      `  if (customElements.get(derived) === ${producedClass}) {`,
-      "    return fixture('<' + derived + '></' + derived + '>');",
-      '  }',
-      '  try {',
-      `    customElements.define(own, ${producedClass});`,
-      '  } catch (error) {',
-      "    throw new Error('the produced file registered the class under an unknown tag: ' + error);",
-      '  }',
-      "  return fixture('<' + own + '></' + own + '>');",
-      '};',
+      ...producedClassLines(producedClass, targetFile, testTag),
       '',
       `describe('component/${componentName}', () => {`,
       `  it('renders <${tagName}> from the produced component', async () => {`,

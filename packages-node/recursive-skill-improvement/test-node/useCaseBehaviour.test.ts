@@ -106,9 +106,48 @@ export class MyElem extends ScopedElementsMixin(LitElement) {
 }
 `,
   },
+  // The consumer registers its own component under a tag of its choosing: the name the prompt invites
+  // (`MyElem` -> `my-elem`), not the harness's `my-switch`. The mount must use that registration. Defining the
+  // class again under the test tag, as the mount once did, throws NotSupportedError.
+  'switch-self-registered-as-consumer': {
+    useCase: 'use-case/switch--validation',
+    pass: true,
+    source: `${VALIDATOR}import { LitElement, html } from 'lit';
+import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import { LionSwitch } from '@lion/ui/switch.js';
+class CustomSwitch extends LionSwitch {
+  static get validationTypes() { return [...super.validationTypes, 'info']; }
+  _showFeedbackConditionFor(type, meta) { if (type === 'info') return true; return super._showFeedbackConditionFor(type, meta); }
+}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'custom-switch': CustomSwitch };
+  render() { return html\`<custom-switch name="newsletterCheck" label="Subscribe" .validators=\${[new IsTrue(null, { type: 'info' })]}></custom-switch>\`; }
+}
+customElements.define('my-elem', MyElem);
+`,
+  },
+  // The same consumer, registered under the unit's own tag. Still a registration of the produced class, so
+  // the mount must find it rather than define the test tag as well.
+  'switch-self-registered-as-unit-tag': {
+    useCase: 'use-case/switch--validation',
+    pass: true,
+    source: `${VALIDATOR}import { LitElement, html } from 'lit';
+import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
+import { LionSwitch } from '@lion/ui/switch.js';
+class CustomSwitch extends LionSwitch {
+  static get validationTypes() { return [...super.validationTypes, 'info']; }
+  _showFeedbackConditionFor(type, meta) { if (type === 'info') return true; return super._showFeedbackConditionFor(type, meta); }
+}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'custom-switch': CustomSwitch };
+  render() { return html\`<custom-switch name="newsletterCheck" label="Subscribe" .validators=\${[new IsTrue(null, { type: 'info' })]}></custom-switch>\`; }
+}
+customElements.define('my-switch', MyElem);
+`,
+  },
 };
 
-test('each behaviour variant gets the verdict the feature predicts, in a real browser', { skip, timeout: 300_000 }, () => {
+test('each behaviour variant gets the verdict the feature predicts, in a real browser',{ skip, timeout: 300_000 }, () => {
   const base = path.join(repoRoot, 'packages-node/recursive-skill-improvement/.tmp/use-case-behaviour-test');
   fs.rmSync(base, { recursive: true, force: true });
   const cases = Object.entries(variants).map(([id, variant]) => {

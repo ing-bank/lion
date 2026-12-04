@@ -16,7 +16,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { classNameFor, entrypointFor, ownTagFor, targetFileFor, testTagFor } from './lionUi.ts';
+import { classNameFor, entrypointFor, producedClassLines, targetFileFor, testTagFor } from './lionUi.ts';
 import type { UseCaseBehaviour } from './behaviours/types.ts';
 import type { TestScenario } from './types.ts';
 
@@ -97,7 +97,6 @@ export function useCaseBehaviourTest({
 }): NonNullable<TestScenario['behaviour']> {
   const targetFile = targetFileFor(unit);
   const producedClass = classNameFor(unit);
-  const ownTag = ownTagFor(unit);
   const testTag = testTagFor(unit);
 
   const documentedImport = documentedClass
@@ -111,7 +110,6 @@ export function useCaseBehaviourTest({
   const lines: string[] = [
     "import { expect, fixture } from '@open-wc/testing';",
     ...documentedImport,
-    `import { ${producedClass} } from './${targetFile}';`,
     '',
     `// Generated for ${name} (${where}, "${heading}").`,
     entry.kind === 'minimum'
@@ -119,26 +117,9 @@ export function useCaseBehaviourTest({
       : '// Template: mount the produced class, await its update, then run the check on the produced element.',
     ...(entry.kind === 'minimum' ? [`// Why: ${entry.reason}`] : []),
     '',
-    '// The produced file may register the class itself under its own tag. Registering the same',
-    '// constructor twice throws NotSupportedError, so any registration is reused before defining one.',
-    `const own = ${JSON.stringify(testTag)};`,
-    `const derived = ${JSON.stringify(ownTag)};`,
+    ...producedClassLines(producedClass, targetFile, testTag),
     '',
     DEEP_QUERY,
-    '',
-    'const mount = () => {',
-    `  if (customElements.get(derived) === ${producedClass}) {`,
-    "    return fixture('<' + derived + '></' + derived + '>');",
-    '  }',
-    '  if (!customElements.get(own)) {',
-    '    try {',
-    `      customElements.define(own, ${producedClass});`,
-    '    } catch (error) {',
-    "      throw new Error('the produced file registered the class under an unknown tag: ' + error);",
-    '    }',
-    '  }',
-    "  return fixture('<' + own + '></' + own + '>');",
-    '};',
     '',
     'const setup = async () => {',
     '  const el = await mount();',
