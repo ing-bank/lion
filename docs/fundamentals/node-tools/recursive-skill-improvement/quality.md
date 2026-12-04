@@ -21,13 +21,13 @@ Scores are the recursive-skill-improvement convention checks plus behaviour in a
 
 `Route` is the provider and the subject. `openai-compatible` is a raw model call through an OpenAI-compatible endpoint (`model`); `anthropic-compatible` is the same kind of call through the Anthropic Messages shape, with prompt caching (`model`); `copilot` and `claude-code` are agent runtimes that bring their own prompt and plan (`agent`). A number is only ever read against its own route. `unknown` marks a row written before the route was recorded: it is kept, it is never assigned a route, and it is left out of the live picture. The metered routes are priced; a subscription route shows no cost.
 
-Ledger updated: 2026-12-03T23:51:17.564Z
+Ledger updated: 2026-12-04T00:21:08.955Z
 
 ## Live picture
 
 Each route is its own group: nothing is averaged or summed across routes. Newest measured (n>0) row per route × model × scenario, retired models excluded.
 
-- **anthropic-compatible · model**: 199 live cell(s) — **195 at 100%**, 4 below 100%. Cost: $1.47 over 199 priced cell(s).
+- **anthropic-compatible · model**: 226 live cell(s) — **222 at 100%**, 4 below 100%. Cost: $1.99 over 226 priced cell(s).
 - **claude-code · agent**: 1 live cell(s) — **0 at 100%**, 1 below 100%. Subscription route, not priced: the CLI's notional cost is not recorded, so no cost is shown or summed.
 - **openai-compatible · model**: 217 live cell(s) — **215 at 100%**, 2 below 100%. Cost: $4.91 over 212 priced cell(s); 5 unpriced cell(s) are not counted as $0.
 - **`unknown` (legacy)**: 145 measured row(s) across 49 cell(s), written before the route was recorded. They are kept and shown in the tables marked `unknown`, and are left out of every route above; they are not assigned a route.
@@ -67,7 +67,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7de6620` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7de6620` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 56,244 | $0.0074 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `0958d28` | — |
@@ -1063,7 +1063,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7b2595d` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7b2595d` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 69,638 | $0.0093 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `0958d28` | — |
@@ -1093,7 +1093,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `2ade7e1` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `2ade7e1` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 91,017 | $0.02 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 114,824 | $0.04 | `8f10d69` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `0958d28` | — |
@@ -1116,7 +1116,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `5fc1aa1` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `5fc1aa1` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 2/3 | 3/3 | 0 | 189,683 | $0.03 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 2/3 | 3/3 | 0 | 130,514 | $0.04 | `8f10d69` | **current** · 1 older |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 164,895 | $0.06 | `0958d28` | superseded |
@@ -1145,7 +1145,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `02ec488` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `02ec488` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 77,830 | $0.0099 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 76,454 | $0.02 | `0958d28` | **current** |
@@ -1653,7 +1653,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7accf9c` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7accf9c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 117,480 | $0.01 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 111,179 | $0.04 | `868a313` | **current** · 1 older |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 96,881 | $0.03 | `0958d28` | superseded |
@@ -1712,7 +1712,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `10500ee` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `10500ee` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 85,961 | $0.01 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 103,411 | $0.03 | `868a313` | **current** · 1 older |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 104,683 | $0.03 | `0958d28` | superseded |
@@ -1879,7 +1879,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `40d68a8` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `40d68a8` | **100.0%**² | 100.0% | 100.0% | 0.0 | 3 | 2/2 | 2/3 | 0 | 2,280,444 | $0.21 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 92,412 | $0.03 | `0958d28` | **current** |
@@ -2454,7 +2454,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7988abd` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7988abd` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 1/3 | 3/3 | 0 | 86,457 | $0.01 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 104,054 | $0.03 | `0958d28` | **current** |
@@ -2463,7 +2463,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `253bc22` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `253bc22` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 1/3 | 3/3 | 0 | 53,468 | $0.0088 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 60,854 | $0.02 | `8f10d69` | **current** · 1 older |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **91.7%** | 91.7% | 91.7% | 0.0 | 3 | — | 3/3 | 0 | 102,553 | $0.03 | `0958d28` | superseded |
@@ -2472,7 +2472,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `66feeda` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `66feeda` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 67,755 | $0.0073 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 76,174 | $0.03 | `8f10d69` | **current** · 1 older |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **88.9%** | 83.3% | 91.7% | 0.0 | 3 | — | 3/3 | 0 | 89,488 | $0.03 | `0958d28` | superseded |
@@ -2508,7 +2508,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `085e70a` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `085e70a` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 162,646 | $0.02 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 161,033 | $0.05 | `0958d28` | **current** |
@@ -2517,7 +2517,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `a8d6612` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `a8d6612` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 107,804 | $0.02 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 84,076 | $0.03 | `0958d28` | **current** |
@@ -2526,7 +2526,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `019bfa5` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `019bfa5` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 176,960 | $0.02 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 150,025 | $0.05 | `0958d28` | **current** |
@@ -2535,7 +2535,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `9fbd569` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `9fbd569` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 105,345 | $0.01 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 121,933 | $0.04 | `0958d28` | **current** |
@@ -2544,7 +2544,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `811c3df` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `811c3df` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 87,912 | $0.01 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 99,139 | $0.03 | `0958d28` | **current** |
@@ -2553,7 +2553,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dce9fb7` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dce9fb7` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 129,772 | $0.02 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 70,608 | $0.02 | `0958d28` | **current** |
@@ -2562,7 +2562,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `74abbe9` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `74abbe9` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 125,481 | $0.02 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 67,170 | $0.02 | `0958d28` | **current** |
@@ -2571,7 +2571,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `1dcdafb` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `1dcdafb` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 297,360 | $0.03 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 269,248 | $0.09 | `0958d28` | **current** |
@@ -2913,7 +2913,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `013d08c` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `013d08c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 34,594 | $0.0048 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 31,178 | $0.01 | `0958d28` | **current** |
@@ -2922,7 +2922,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `34105ad` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `34105ad` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 29,497 | $0.0028 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 29,467 | $0.0097 | `0958d28` | **current** |
@@ -2949,7 +2949,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `956e681` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `956e681` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 41,097 | $0.0047 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 37,198 | $0.01 | `0958d28` | **current** |
@@ -2958,7 +2958,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `84cd9ad` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `84cd9ad` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 39,053 | $0.0051 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 34,424 | $0.01 | `0958d28` | **current** |
@@ -2967,7 +2967,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `0b2f7b4` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `0b2f7b4` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 60,891 | $0.0087 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 89,279 | $0.03 | `0958d28` | **current** |
@@ -2976,7 +2976,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dafd51c` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dafd51c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 45,287 | $0.0070 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 48,663 | $0.02 | `0958d28` | **current** |
@@ -2985,7 +2985,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `40c3fc3` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `40c3fc3` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 35,199 | $0.0053 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 130,688 | $0.04 | `0958d28` | **current** |
@@ -2994,7 +2994,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `4b118e2` | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | n/a — recorded before the token split | `740b947` | — |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `4b118e2` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 45,111 | $0.0050 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 84,031 | $0.03 | `0958d28` | **current** |
