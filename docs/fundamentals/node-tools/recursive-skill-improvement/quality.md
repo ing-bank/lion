@@ -21,7 +21,7 @@ Scores are the recursive-skill-improvement convention checks plus behaviour in a
 
 `Route` is the provider and the subject. `openai-compatible` is a raw model call through an OpenAI-compatible endpoint (`model`); `anthropic-compatible` is the same kind of call through the Anthropic Messages shape, with prompt caching (`model`); `copilot` and `claude-code` are agent runtimes that bring their own prompt and plan (`agent`). A number is only ever read against its own route. `unknown` marks a row written before the route was recorded: it is kept, it is never assigned a route, and it is left out of the live picture. The metered routes are priced; a subscription route shows no cost.
 
-Ledger updated: 2026-12-04T19:37:15.400Z
+Ledger updated: 2026-12-04T20:02:47.814Z
 
 ## Live picture
 
@@ -1653,24 +1653,24 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7accf9c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 117,480 | $0.01 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 111,179 | $0.04 | `868a313` | **current** · 1 older |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 96,881 | $0.03 | `0958d28` | superseded |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `b9cf47e` | — |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `fcc7e1a` | — |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `ea05f86` | — |
-| `deepseek-v4-1-flash` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 118,988 | $0.06 | `ea05f86` | **current** |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `ca785a4` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `709dd6c` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `578381a` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `e4bdf4f` | — |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `d17f055` | — |
-| `claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 1¹ | — | 1/1 | 0 | 125,625 | unknown route — not priced | `f50d5ca` | legacy · not aggregated |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `7accf9c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 117,480 | $0.01 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 111,179 | $0.04 | `868a313` | **current** · 1 older |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 96,881 | $0.03 | `0958d28` | superseded |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `b9cf47e` | — |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `fcc7e1a` | — |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `ea05f86` | — |
+| `deepseek-v4-1-flash` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 118,988 | $0.06 | `ea05f86` | **current** |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `ca785a4` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `709dd6c` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `578381a` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `e4bdf4f` | — |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `d17f055` | — |
+| `claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 1¹ | n/a - interaction, not initial configuration | 1/1 | 0 | 125,625 | unknown route — not priced | `f50d5ca` | legacy · not aggregated |
 
 ## use-case/combobox--options (component)
 
@@ -1712,24 +1712,24 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `10500ee` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 85,961 | $0.01 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 103,411 | $0.03 | `868a313` | **current** · 1 older |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 104,683 | $0.03 | `0958d28` | superseded |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `b9cf47e` | — |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `fcc7e1a` | — |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `ea05f86` | — |
-| `deepseek-v4-1-flash` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 119,797 | $0.06 | `ea05f86` | **current** |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `ca785a4` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `709dd6c` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `578381a` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `e4bdf4f` | — |
-| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `d17f055` | — |
-| `claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
-| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 1¹ | — | 1/1 | 0 | 81,531 | unknown route — not priced | `f50d5ca` | legacy · not aggregated |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `10500ee` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 85,961 | $0.01 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 103,411 | $0.03 | `868a313` | **current** · 1 older |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 104,683 | $0.03 | `0958d28` | superseded |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `b9cf47e` | — |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `fcc7e1a` | — |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `ea05f86` | — |
+| `deepseek-v4-1-flash` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 119,797 | $0.06 | `ea05f86` | **current** |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `45a6365` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `ca785a4` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `709dd6c` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `578381a` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `e4bdf4f` | — |
+| `anthropic-claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `d17f055` | — |
+| `claude-haiku-4-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `7f45d90` | — |
+| `deepseek-v4-1-flash` | `unknown` (legacy) | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 1¹ | n/a - interaction, not initial configuration | 1/1 | 0 | 81,531 | unknown route — not priced | `f50d5ca` | legacy · not aggregated |
 
 ## use-case/combobox--validation (component)
 
@@ -2014,10 +2014,10 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `b5b920f` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 82,864 | $0.0093 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 67,807 | $0.02 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `b5b920f` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 82,864 | $0.0093 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 67,807 | $0.02 | `0958d28` | **current** |
 
 ## use-case/input-amount--set-currency (component)
 
@@ -2733,10 +2733,10 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `b1e7818` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 82,145 | $0.01 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 88,729 | $0.03 | `8f10d69` | **current** · 1 older |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **94.4%** | 91.7% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 80,061 | $0.03 | `0958d28` | superseded |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `b1e7818` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 82,145 | $0.01 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 88,729 | $0.03 | `8f10d69` | **current** · 1 older |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **94.4%** | 91.7% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 80,061 | $0.03 | `0958d28` | superseded |
 
 ## use-case/select-rich--model-value (component)
 
@@ -2913,10 +2913,10 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `013d08c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 34,594 | $0.0048 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 31,178 | $0.01 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `013d08c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 34,594 | $0.0048 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 31,178 | $0.01 | `0958d28` | **current** |
 
 ## use-case/textarea--non-growing (component)
 
@@ -2976,10 +2976,10 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dafd51c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 45,287 | $0.0070 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 48,663 | $0.02 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dafd51c` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 45,287 | $0.0070 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 48,663 | $0.02 | `0958d28` | **current** |
 
 ## use-case/tooltip--override-popper-configuration (component)
 
@@ -3000,6 +3000,8 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 84,031 | $0.03 | `0958d28` | **current** |
 
 ¹ fewer than 3 samples: indicative only.
+
+n/a - interaction, not initial configuration: the behaviour tier verifies a component's initial configuration. These scenarios claim what emerges from a sequence of user interactions, so they have no behaviour spec; their convention checks still score. The reasons are in `INTERACTION_ONLY_USE_CASES` (`src/scenarios/useCaseBehaviour.ts`).
 
 ² the mean covers only the runs that modified the deliverable — see Attempts.
 
