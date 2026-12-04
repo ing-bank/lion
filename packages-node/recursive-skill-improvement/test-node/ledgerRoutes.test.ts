@@ -276,7 +276,13 @@ test('a route never overwrites another route: each is its own row for the same m
 test('the committed ledger has an explicit route on every row', () => {
   const file = path.join(import.meta.dirname, '..', 'results', 'ledger.json');
   const committed = JSON.parse(fs.readFileSync(file, 'utf-8')) as Ledger;
-  const allowed = new Set(['openai-compatible', 'copilot', 'claude-code', 'unknown']);
+  const allowed = new Set([
+    'openai-compatible',
+    'anthropic-compatible',
+    'copilot',
+    'claude-code',
+    'unknown',
+  ]);
   for (const entry of committed.entries) {
     assert.ok(
       allowed.has(entry.provider),
