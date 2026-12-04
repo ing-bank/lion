@@ -21,7 +21,7 @@ Scores are the recursive-skill-improvement convention checks plus behaviour in a
 
 `Route` is the provider and the subject. `openai-compatible` is a raw model call through an OpenAI-compatible endpoint (`model`); `anthropic-compatible` is the same kind of call through the Anthropic Messages shape, with prompt caching (`model`); `copilot` and `claude-code` are agent runtimes that bring their own prompt and plan (`agent`). A number is only ever read against its own route. `unknown` marks a row written before the route was recorded: it is kept, it is never assigned a route, and it is left out of the live picture. The metered routes are priced; a subscription route shows no cost.
 
-Ledger updated: 2026-12-04T19:37:12.233Z
+Ledger updated: 2026-12-04T19:37:12.937Z
 
 ## Live picture
 
@@ -1676,7 +1676,7 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `47c2d6e` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 2/3 | 3/3 | 0 | 100,162 | $0.01 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `47c2d6e` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 100,162 | $0.01 | `740b947` | **current** |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 101,173 | $0.03 | `8f10d69` | **current** · 2 older |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **91.7%** | 91.7% | 91.7% | 0.0 | 3 | — | 3/3 | 0 | 73,009 | $0.02 | `868a313` | superseded |
 | `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **91.7%** | 91.7% | 91.7% | 0.0 | 3 | — | 3/3 | 0 | 55,255 | $0.02 | `0958d28` | superseded |
