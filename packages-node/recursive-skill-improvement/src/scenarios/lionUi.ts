@@ -436,7 +436,7 @@ function componentBehaviour(
   const testTag = testTagFor(componentName);
 
   return {
-    description: `the produced component renders <${tagName}>`,
+    description: `the produced component renders <${tagName}> and declares it in its scoped registry`,
     testSource: [
       "import { expect, fixture } from '@open-wc/testing';",
       `import { ${className} } from '${entrypointFor(componentName)}';`,
@@ -450,6 +450,9 @@ function componentBehaviour(
       `    const rendered = root.querySelector('${tagName}');`,
       `    expect(rendered, 'the component renders <${tagName}>').to.not.equal(null);`,
       `    expect(rendered, 'the scoped registry upgraded it').to.be.instanceOf(${className});`,
+      '    // Composing a lion component in an app component is declaring it in static scopedElements: the',
+      '    // consumer\'s own registry resolves the tag, so the lion class is never registered globally.',
+      `    expect(${producedClass}.scopedElements?.['${tagName}'], 'the component declares <${tagName}> in its static scopedElements').to.equal(${className});`,
       '  });',
       '});',
       '',
