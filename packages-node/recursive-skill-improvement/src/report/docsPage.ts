@@ -24,6 +24,7 @@ import {
 } from './ledger.ts';
 import type { Ledger, LedgerEntry, LiveCell } from './ledger.ts';
 import { RATES, formatUsd } from '../pricing/models.ts';
+import { interactionOnlyReason, NOT_INITIAL_CONFIGURATION } from '../scenarios/useCaseBehaviour.ts';
 
 /** Below this, cross-run variance is not meaningful. */
 const INDICATIVE_BELOW = 3;
@@ -51,6 +52,7 @@ function samplesCell(entry: LedgerEntry): string {
 }
 
 function behaviourCell(entry: LedgerEntry): string {
+  if (interactionOnlyReason(entry.scenario) !== undefined) return NOT_INITIAL_CONFIGURATION;
   if (entry.behaviourTotal === 0) return '—';
   return `${entry.behaviourPassed}/${entry.behaviourTotal}`;
 }
@@ -279,6 +281,15 @@ export function renderQualityPage(ledger: Ledger): string {
 
   if (hasIndicative) {
     lines.push(`¹ fewer than ${INDICATIVE_BELOW} samples: indicative only.`);
+    lines.push('');
+  }
+  if (scenarios.some(scenario => interactionOnlyReason(scenario) !== undefined)) {
+    lines.push(
+      `${NOT_INITIAL_CONFIGURATION}: the behaviour tier verifies a component's initial configuration. These ` +
+        'scenarios claim what emerges from a sequence of user interactions, so they have no behaviour spec; ' +
+        'their convention checks still score. The reasons are in `INTERACTION_ONLY_USE_CASES` ' +
+        '(`src/scenarios/useCaseBehaviour.ts`).',
+    );
     lines.push('');
   }
   if (entries.some(entry => entry.attempts > 0 && entry.attempts < entry.samples)) {

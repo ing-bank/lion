@@ -24,8 +24,10 @@ const MIN_REACHABLE_SECTIONS = 169;
  * produced class). Every one has a registry entry, so the count is the number of use cases; a use case with a
  * MINIMUM counts too, and is reported separately below. Measured 2026-12-02, when the rescue was integrated.
  * Lowered 184 -> 183 on 2026-12-02 for the same reason as MIN_REACHABLE_SECTIONS: the moved section is no longer a use case.
+ * Lowered 183 -> 177 on 2026-12-04: six use cases whose claim is interaction, not initial configuration, are listed in
+ * `INTERACTION_ONLY_USE_CASES` and no longer carry a behaviour test. They are still use cases and still scenarios.
  */
-const MIN_USE_CASES_WITH_BEHAVIOUR = 183;
+const MIN_USE_CASES_WITH_BEHAVIOUR = 177;
 
 const report = (await measureUseCaseCoverage(defaultRepoRoot())) as {
   totals: {

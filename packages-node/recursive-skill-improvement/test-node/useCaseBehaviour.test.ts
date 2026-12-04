@@ -12,6 +12,7 @@ import path from 'node:path';
 import { defaultRepoRoot, runBehaviourSuite } from '../src/behaviour/runner.ts';
 import { loadLionUiScenarios } from '../src/scenarios/index.ts';
 import { USE_CASE_BEHAVIOURS } from '../src/scenarios/behaviours/index.ts';
+import { interactionOnlyReason } from '../src/scenarios/useCaseBehaviour.ts';
 import type { TestScenario } from '../src/scenarios/types.ts';
 
 const repoRoot = defaultRepoRoot();
@@ -25,13 +26,14 @@ const byName =(name: string): TestScenario => {
   return found;
 };
 
-test('every use-case scenario, derived or hand-authored, carries a behaviour test built from its own registry entry', () => {
+test('every use-case scenario, derived or hand-authored, carries a behaviour test built from its own registry entry, unless it is interaction-only', () => {
   const useCases = scenarios.filter(scenario => scenario.name.startsWith('use-case/'));
   const names = useCases.map(scenario => scenario.name).sort();
+  const tested = names.filter(name => interactionOnlyReason(name) === undefined);
   const withBehaviour = useCases.filter(scenario => scenario.behaviour).map(scenario => scenario.name).sort();
-  assert.deepEqual(withBehaviour, names, 'a use case has no behaviour test');
+  assert.deepEqual(withBehaviour, tested, 'a behaviour-tested use case has no behaviour test');
   assert.deepEqual(Object.keys(USE_CASE_BEHAVIOURS).sort(), names, 'the registry and the scenarios disagree');
-  for (const name of names) {
+  for (const name of tested) {
     assert.ok(byName(name).behaviour?.testSource.includes(`./${byName(name).targetFile}`), `${name} imports its file`);
   }
 });

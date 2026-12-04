@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { SkillTesterReport, RunRecordMetadata, ScenarioRunResult } from '../skillTester.ts';
 import type { TestScenario } from '../scenarios/types.ts';
+import { interactionOnlyReason, NOT_INITIAL_CONFIGURATION } from '../scenarios/useCaseBehaviour.ts';
 
 const DEFAULT_REPORT_DIR = path.join(process.cwd(), '.tmp', 'recursive-skill-improvement', 'reports');
 
@@ -119,21 +120,32 @@ export function renderRunRecord({
   }
   lines.push('');
 
-  if (report.behaviour) {
+  const interactionOnlyRuns = report.runs.filter(run => interactionOnlyReason(run.scenario) !== undefined);
+  if (report.behaviour || interactionOnlyRuns.length > 0) {
     // Reported separately from the conformance score on purpose: a scenario can reach 100% on the
     // convention checks while the produced code does not work at all, and that gap
     // is the finding worth surfacing rather than averaging away.
     lines.push('## Behaviour (real browser)');
     lines.push('');
-    lines.push(
-      `Produced code executed in a headless browser: **${report.behaviour.passed}/${report.behaviour.total} passed**` +
-        (report.behaviour.failed > 0 ? `, ${report.behaviour.failed} failed` : '') +
-        ` (${(report.behaviour.durationMs / 1000).toFixed(1)}s).`,
-    );
+    if (report.behaviour) {
+      lines.push(
+        `Produced code executed in a headless browser: **${report.behaviour.passed}/${report.behaviour.total} passed**` +
+          (report.behaviour.failed > 0 ? `, ${report.behaviour.failed} failed` : '') +
+          ` (${(report.behaviour.durationMs / 1000).toFixed(1)}s).`,
+      );
+    } else {
+      lines.push('The behaviour tier did not run (no `--behaviour`).');
+    }
     lines.push('');
     lines.push('| Model | Scenario | Behaviour | Evidence |');
     lines.push('| --- | --- | --- | --- |');
     for (const run of report.runs) {
+      const reason = interactionOnlyReason(run.scenario);
+      if (reason !== undefined) {
+        // No behaviour spec by design: an absence, named as one, never a 0 or a pass.
+        lines.push(`| ${run.model} | ${run.scenario} | ${NOT_INITIAL_CONFIGURATION} | ${reason} |`);
+        continue;
+      }
       if (!run.behaviour) continue;
       const evidence = run.behaviour.passed
         ? 'passed'

@@ -94,6 +94,8 @@ run never wrote), `namedExportsExist` (a binding the entrypoint does not export)
 **placeholder-specifier** check (an import from `<something>`), the **import-policy gate** (documented
 entrypoints only), and the **behaviour tier** (mounted in a real browser and asserted).
 
+**What the behaviour tier does not claim.** It verifies a component's *initial configuration*: what it is and does given its documented properties, attributes, prefilled values, validators, slots and aria state. Six use cases whose claim is what emerges from a sequence of user interactions (typing narrows a list, typing completes a textbox, scrolling a list, a resize observed after being shown, a hover or long-press, paste) have **no behaviour spec**. They keep their scenario and their convention checks, and their cell reads `n/a - interaction, not initial configuration`, never a `0` or a pass. The list and each reason are `INTERACTION_ONLY_USE_CASES` in `packages-node/recursive-skill-improvement/src/scenarios/useCaseBehaviour.ts`.
+
 ## How a score moved: 0% → 100%
 
 A component scenario failed **every** run at **0%**: the file parsed, imported only documented

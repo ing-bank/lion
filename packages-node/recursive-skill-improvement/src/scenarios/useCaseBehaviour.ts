@@ -21,6 +21,54 @@ import type { UseCaseBehaviour } from './behaviours/types.ts';
 import type { TestScenario } from './types.ts';
 
 /**
+ * Use cases whose documented claim is what EMERGES FROM A SEQUENCE OF USER INTERACTIONS, not the component's
+ * initial configuration. The behaviour tier verifies initial configuration (what the element is and does given
+ * its documented properties, attributes, prefilled values, validators, slots and aria state). It does not
+ * verify interaction, so these scenarios carry NO behaviour spec: `useCaseBehaviourTest` returns `undefined`
+ * for a name here, and the scenario has no `behaviour`.
+ *
+ * What they keep: the scenario itself, its convention checks (static, and scored as before), and its entry in
+ * `behaviours/`, which holds the check that would assert the interaction. That entry is the revisit path: an
+ * interaction case that is later judged testable moves out of this list and gets its spec back.
+ *
+ * The list is data, the only place this decision is made. `test-node/interactionOnly.test.ts` keeps it honest:
+ * every entry must name a scenario that exists, and the scenarios with no behaviour spec must be exactly these
+ * names. Adding an entry is therefore a deliberate act, and so is removing one.
+ *
+ * The other interaction-flavoured specs (listbox navigation, dialog/drawer/collapsible methods and events,
+ * overlay intercepting, combobox autocomplete/match-mode/options/invoker-button/server-interaction/complex-options)
+ * are NOT listed here: they are accepted for now and keep their behaviour spec.
+ */
+export const INTERACTION_ONLY_USE_CASES: Record<string, string> = {
+  // Typing narrows a list that is already open: the claim is about what the list shows AFTER keystrokes.
+  'use-case/combobox--narrow-a-long-list-by-typing':
+    'typing narrows an open list; the claim is the result of keystrokes, not initial configuration',
+  // Typing completes the textbox from a suggestion: the claim is the result of typing, not initial configuration.
+  'use-case/combobox--suggest-while-you-type':
+    'typing completes the textbox; the claim is the result of typing, not initial configuration',
+  // Opening the list and scrolling it: the claim is the result of an open-then-scroll sequence.
+  'use-case/select-rich--many-options-with-scrolling':
+    'opening the list and scrolling it; the claim is the result of an interaction sequence, not initial configuration',
+  // A resize is observed only after the textarea is shown or hidden: the claim is about a change after mount.
+  'use-case/textarea--intersection-observer':
+    'a resize observed after the textarea is shown or hidden; the claim is about a change after mount, not initial configuration',
+  // Hover or a 500ms long-press shows the tooltip: the claim is the result of an input gesture.
+  'use-case/tooltip--mobile-longpress':
+    'hover or a 500ms long-press shows the tooltip; the claim is the result of a gesture, not initial configuration',
+  // Paste is handled differently from typing: the claim is the result of a paste event, not initial configuration.
+  'use-case/input-amount--paste-behavior':
+    'paste differs from typing; the claim is the result of a paste event, not initial configuration',
+};
+
+/** How a report shows the absence of a behaviour spec for an interaction-only use case: an absence, never a 0 or a pass. */
+export const NOT_INITIAL_CONFIGURATION = 'n/a - interaction, not initial configuration';
+
+/** The reason a use case has no behaviour spec, or `undefined` when it is behaviour-tested. */
+export function interactionOnlyReason(name: string): string | undefined {
+  return Object.hasOwn(INTERACTION_ONLY_USE_CASES, name) ? INTERACTION_ONLY_USE_CASES[name] : undefined;
+}
+
+/**
  * The class a use case's documented element is: the one the custom elements manifest names for `lion-<unit>`,
  * or else the lion `Lion<Name>` class when the unit's entrypoint exports it (`lion-select-rich` is used
  * throughout its docs but has no manifest entry). `undefined` for a system, or a unit with neither, so the
@@ -66,7 +114,8 @@ const DEEP_QUERY = [
 ].join('\n');
 
 /**
- * The generated behaviour test for one use case.
+ * The generated behaviour test for one use case, or `undefined` when the use case is interaction-only
+ * (`INTERACTION_ONLY_USE_CASES`): such a scenario has no behaviour spec at all, and that is the one decision point.
  *
  * The produced class is mounted the way the component behaviour tests mount it (its own registration is
  * reused, never defined twice). A `behaviour` entry's check then runs on the produced element; a `minimum`
@@ -94,7 +143,9 @@ export function useCaseBehaviourTest({
   heading: string;
   documentedClass: string | undefined;
   entry: UseCaseBehaviour;
-}): NonNullable<TestScenario['behaviour']> {
+}): TestScenario['behaviour'] {
+  // The decision point: an interaction-only use case gets no behaviour spec (see INTERACTION_ONLY_USE_CASES).
+  if (interactionOnlyReason(name) !== undefined) return undefined;
   const targetFile = targetFileFor(unit);
   const producedClass = classNameFor(unit);
   const testTag = testTagFor(unit);
