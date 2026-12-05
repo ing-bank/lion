@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadLedger } from '../src/report/ledger.ts';
 import { writeQualityPage } from '../src/report/docsPage.ts';
+import { loadLionUiScenarios } from '../src/scenarios/index.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(here, '..');
@@ -16,7 +17,9 @@ const pagePath = path.join(
 );
 
 const ledger = loadLedger(ledgerPath);
-writeQualityPage(pagePath, ledger);
+// Only a registered scenario's rows are live: a removed use case stays in the ledger as history, not as a current cell.
+const registered = new Set(loadLionUiScenarios({ repoRoot }).map(scenario => scenario.name));
+writeQualityPage(pagePath, ledger, { registered });
 console.log(
   `Rendered ${path.relative(repoRoot, pagePath)} from ${path.relative(repoRoot, ledgerPath)} ` +
     `(${ledger.entries.length} ledger row(s)).`,

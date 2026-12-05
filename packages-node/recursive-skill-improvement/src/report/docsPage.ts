@@ -128,7 +128,7 @@ function routeLine(route: string, cells: LiveCell[]): string {
  * a withdrawn model id is history, so counting it beside a current measurement would inflate the "all
  * at 100%" picture. Legacy rows (no recorded route) are reported as a count, never folded into a route.
  */
-function liveSummary(live: LiveCell[], legacy: LedgerEntry[]): string {
+function liveSummary(live: LiveCell[], legacy: LedgerEntry[], removed: number): string {
   const retired = live.filter(cell => isRetired(cell.entry));
   const active = live.filter(cell => !isRetired(cell.entry));
   const routes = [...new Set(active.map(cell => routeOf(cell.entry)))].sort();
@@ -155,6 +155,11 @@ function liveSummary(live: LiveCell[], legacy: LedgerEntry[]): string {
       `\n${superseding.length} live cell(s) also have older measured rows for an earlier prompt version or skill revision; those rows are kept, marked \`superseded\` in their scenario table, and counted in the \`History\` column.`,
     );
   }
+  if (removed > 0) {
+    lines.push(
+      `\n${removed} cell(s) belong to a scenario that is no longer registered (its use case was removed or moved out of its docs page). They are kept as history in their tables and are not counted above.`,
+    );
+  }
   if (retired.length > 0) {
     lines.push(
       `\n${retired.length} further cell(s) belong to a withdrawn model (${retiredModels
@@ -165,11 +170,24 @@ function liveSummary(live: LiveCell[], legacy: LedgerEntry[]): string {
   return lines.join('\n');
 }
 
-export function renderQualityPage(ledger: Ledger): string {
+export type QualityPageOptions = {
+  /**
+   * The scenario names in the registry now. A ledger row whose scenario is not registered is history (its use case
+   * was removed or moved), so it is shown as such and is NOT counted in the live picture. Without this option every
+   * row counts, which is how the page read before the registry was consulted.
+   */
+  registered?: ReadonlySet<string>;
+};
+
+export function renderQualityPage(ledger: Ledger, options: QualityPageOptions = {}): string {
   const lines: string[] = [];
   // Rows from disk are upgraded here too, so a caller that hands in an older shape still renders honestly.
   const entries = ledger.entries.map(upgradeEntry);
-  const live = liveCells(entries);
+  const isRegistered = (scenario: string) =>
+    options.registered === undefined || options.registered.has(scenario);
+  const everyLive = liveCells(entries);
+  const live = everyLive.filter(cell => isRegistered(cell.entry.scenario));
+  const removedLive = everyLive.length - live.length;
   const liveRows = new Set(live.map(cell => cell.entry));
   const olderRowsOf = new Map(live.map(cell => [cell.entry, cell.olderRows]));
   const scenarios = [...new Set(entries.map(entry => entry.scenario))].sort();
@@ -229,7 +247,7 @@ export function renderQualityPage(ledger: Ledger): string {
   lines.push('');
   lines.push('## Live picture');
   lines.push('');
-  lines.push(liveSummary(live, legacyRows(entries)));
+  lines.push(liveSummary(live, legacyRows(entries), removedLive));
   lines.push('');
 
   for (const scenario of scenarios) {
@@ -239,6 +257,12 @@ export function renderQualityPage(ledger: Ledger): string {
     const kind = rows[0]?.kind ?? 'unknown';
     lines.push(`## ${scenario} (${kind})`);
     lines.push('');
+    if (!isRegistered(scenario)) {
+      lines.push(
+        'Not in the scenario registry any more: the use case was removed or moved. Its rows are history and are not in the live picture.',
+      );
+      lines.push('');
+    }
     lines.push(
       '| Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |',
     );
@@ -253,11 +277,15 @@ export function renderQualityPage(ledger: Ledger): string {
           ? entry.samples === 0
             ? '—'
             : 'legacy · not aggregated'
-          : liveRows.has(entry)
-            ? `**current**${olderRowsOf.get(entry) ? ` · ${olderRowsOf.get(entry)} older` : ''}`
-            : entry.samples === 0
+          : !isRegistered(entry.scenario)
+            ? entry.samples === 0
               ? '—'
-              : 'superseded';
+              : 'removed from registry'
+            : liveRows.has(entry)
+              ? `**current**${olderRowsOf.get(entry) ? ` · ${olderRowsOf.get(entry)} older` : ''}`
+              : entry.samples === 0
+                ? '—'
+                : 'superseded';
       lines.push(
         `| ${model} ` +
           `| ${routeCell(entry)} ` +
@@ -348,8 +376,12 @@ export function renderQualityPage(ledger: Ledger): string {
     .trimEnd()}\n`;
 }
 
-export function writeQualityPage(file: string, ledger: Ledger): string {
+export function writeQualityPage(
+  file: string,
+  ledger: Ledger,
+  options: QualityPageOptions = {},
+): string {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, renderQualityPage(ledger));
+  fs.writeFileSync(file, renderQualityPage(ledger, options));
   return file;
 }
