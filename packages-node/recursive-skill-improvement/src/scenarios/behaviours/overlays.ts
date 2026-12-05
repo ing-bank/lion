@@ -2,6 +2,10 @@
  * Behaviour entries for the documented use cases of the overlay system
  * (`docs/fundamentals/systems/overlays/use-cases.md`). One entry per `## ` section.
  *
+ * The OverlayController, intercepting and OverlayMixin sections moved out of use-cases.md (to controller.md and
+ * extensions.md): they describe the API the application and the subclasser use, not configured consumer behaviour,
+ * so they carry no entry here. Their sections still exist in the system docs.
+ *
  * The produced component is the one the scenario asks for, so overlay behaviour is found on it or on an
  * element inside its shadow root: an overlay is any element with a boolean `opened` and a `toggle()`
  * (what OverlayMixin provides). The invoker is the `[slot="invoker"]` child and the content the
@@ -11,33 +15,7 @@
 import type { UseCaseBehaviour } from './types.ts';
 
 export const overlaysBehaviours: Record<string, UseCaseBehaviour> = {
-  // docs: "## OverlayController" (use-cases.md:55). The controller's toggle() shows and hides the content.
-  // The controller marks the shown content with `data-open` (set on show, removed on hide), which is the
-  // only public-by-DOM signal of its state, so the check counts marked nodes; global content is moved to
-  // the document body, so both the produced component and the document are searched.
-  'use-case/overlays--overlaycontroller': {
-    kind: 'behaviour',
-    documented:
-      'clicking the invoker of an overlay shows its content and a second click hides it again (OverlayController.toggle)',
-    check: async ({ all, settle, expect }) => {
-      await settle();
-      const invoker = all('button')[0];
-      expect(invoker, 'the overlay has an invoker button').to.not.equal(undefined);
-      const shownCount = () =>
-        new Set([...all('[data-open]'), ...document.querySelectorAll('[data-open]')]).size;
-      const closed = shownCount();
-
-      invoker.click();
-      await settle();
-      expect(shownCount(), 'the first click shows the overlay content').to.be.above(closed);
-
-      invoker.click();
-      await settle();
-      expect(shownCount(), 'the second click hides the overlay content again').to.equal(closed);
-    },
-  },
-
-  // docs: "## Configuration" (use-cases.md:81). The configuration decides where the content is placed:
+  // docs: "## Configuration" (use-cases.md:55). The configuration decides where the content is placed:
   // global content is rendered at the document (body), local content next to its invoker.
   'use-case/overlays--configuration': {
     kind: 'behaviour',
@@ -74,7 +52,7 @@ export const overlaysBehaviours: Record<string, UseCaseBehaviour> = {
     },
   },
 
-  // docs: "## Opened state" (use-cases.md:395). `opened` reflects whether the content is displayed, and
+  // docs: "## Opened state" (use-cases.md:369). `opened` reflects whether the content is displayed, and
   // `opened-changed` fires whenever it toggles.
   'use-case/overlays--opened-state': {
     kind: 'behaviour',
@@ -107,85 +85,7 @@ export const overlaysBehaviours: Record<string, UseCaseBehaviour> = {
     },
   },
 
-  // docs: "## Intercepting open/close" (use-cases.md:435). Calling preventDefault on before-opened or
-  // before-closed keeps the overlay in its state.
-  'use-case/overlays--intercepting-open-close': {
-    kind: 'behaviour',
-    documented:
-      'preventDefault on before-opened keeps the overlay closed and on before-closed keeps it open',
-    check: async ({ el, all, settle, expect }) => {
-      await settle();
-      const overlay = [el, ...all('*')].find(
-        node => typeof node.opened === 'boolean' && typeof node.toggle === 'function',
-      );
-      expect(overlay, 'an overlay is rendered').to.not.equal(undefined);
-      const invoker = all('[slot="invoker"]')[0];
-      const content = all('[slot="content"]')[0];
-      const shown = () => content.getClientRects().length > 0;
-
-      let blocking = true;
-      const intercept = event => {
-        if (blocking) event.preventDefault();
-      };
-      overlay.addEventListener('before-opened', intercept);
-      overlay.addEventListener('before-closed', intercept);
-
-      invoker.click();
-      await settle();
-      expect(overlay.opened, 'a prevented open leaves the overlay closed').to.equal(false);
-      expect(shown(), 'a prevented open leaves the content hidden').to.equal(false);
-
-      blocking = false;
-      invoker.click();
-      await settle();
-      expect(overlay.opened, 'an open that is not prevented opens the overlay').to.equal(true);
-
-      blocking = true;
-      invoker.click();
-      await settle();
-      expect(overlay.opened, 'a prevented close leaves the overlay open').to.equal(true);
-      expect(shown(), 'a prevented close leaves the content displayed').to.equal(true);
-
-      blocking = false;
-      invoker.click();
-      await settle();
-      expect(overlay.opened, 'a close that is not prevented closes the overlay').to.equal(false);
-    },
-  },
-
-  // docs: "## OverlayMixin" (use-cases.md:485). A web component using OverlayMixin renders the invoker
-  // and content slots (the content inside #overlay-content-node-wrapper) and toggles its content when
-  // the invoker is clicked.
-  'use-case/overlays--overlaymixin': {
-    kind: 'behaviour',
-    documented:
-      'an OverlayMixin element renders the invoker and content slots in #overlay-content-node-wrapper and its invoker toggles the content',
-    check: async ({ el, all, settle, expect }) => {
-      await settle();
-      const overlay = [el, ...all('*')].find(
-        node => typeof node.opened === 'boolean' && typeof node.toggle === 'function',
-      );
-      expect(overlay, 'an OverlayMixin element is rendered').to.not.equal(undefined);
-      expect(all('slot[name="invoker"]').length, 'the render has an invoker slot').to.be.above(0);
-      expect(all('slot[name="content"]').length, 'the render has a content slot').to.be.above(0);
-      expect(
-        all('#overlay-content-node-wrapper').length,
-        'the content slot is inside #overlay-content-node-wrapper',
-      ).to.be.above(0);
-
-      const invoker = all('[slot="invoker"]')[0];
-      const content = all('[slot="content"]')[0];
-      invoker.click();
-      await settle();
-      expect(overlay.opened, 'the invoker opens the overlay').to.equal(true);
-      expect(content.getClientRects().length, 'the content is displayed').to.be.above(0);
-      invoker.click();
-      await settle();
-      expect(overlay.opened, 'the invoker closes the overlay again').to.equal(false);
-    },
-  },
-
-  // docs: "## OverlaysManager" (use-cases.md:542). Opening an overlay with isBlocking hides the other
+  // docs: "## OverlaysManager" (use-cases.md:409). Opening an overlay with isBlocking hides the other
   // shown overlays; closing it makes them available (shown again) without the user re-opening them.
   'use-case/overlays--overlaysmanager': {
     kind: 'behaviour',
@@ -218,7 +118,7 @@ export const overlaysBehaviours: Record<string, UseCaseBehaviour> = {
     },
   },
 
-  // docs: "## Local Backdrop" (use-cases.md:588). A backdrop node passed in the configuration is the one
+  // docs: "## Local Backdrop" (use-cases.md:455). A backdrop node passed in the configuration is the one
   // the controller shows when a local overlay opens and hides when it closes (its animation-in class is
   // added on show and removed on hide).
   'use-case/overlays--local-backdrop': {
@@ -254,7 +154,7 @@ export const overlaysBehaviours: Record<string, UseCaseBehaviour> = {
     },
   },
 
-  // docs: "## Local overlay with an arrow" (use-cases.md:648). ArrowMixin renders an arrow for a local
+  // docs: "## Local overlay with an arrow" (use-cases.md:515). ArrowMixin renders an arrow for a local
   // overlay; once open the arrow has a size and sits against the content, on the side popper places it.
   'use-case/overlays--local-overlay-with-an-arrow': {
     kind: 'behaviour',

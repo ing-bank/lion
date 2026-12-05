@@ -36,7 +36,7 @@ import type { TestScenario } from './types.ts';
  * names. Adding an entry is therefore a deliberate act, and so is removing one.
  *
  * The other interaction-flavoured specs (listbox navigation, dialog/drawer/collapsible methods and events,
- * overlay intercepting, combobox autocomplete/match-mode/options/invoker-button/server-interaction/complex-options)
+ * combobox autocomplete/match-mode/options/invoker-button/server-interaction/complex-options)
  * are NOT listed here: they are accepted for now and keep their behaviour spec.
  */
 export const INTERACTION_ONLY_USE_CASES: Record<string, string> = {

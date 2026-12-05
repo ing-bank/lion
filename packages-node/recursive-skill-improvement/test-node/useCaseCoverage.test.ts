@@ -26,8 +26,11 @@ const MIN_REACHABLE_SECTIONS = 169;
  * Lowered 184 -> 183 on 2026-12-02 for the same reason as MIN_REACHABLE_SECTIONS: the moved section is no longer a use case.
  * Lowered 183 -> 177 on 2026-12-04: six use cases whose claim is interaction, not initial configuration, are listed in
  * `INTERACTION_ONLY_USE_CASES` and no longer carry a behaviour test. They are still use cases and still scenarios.
+ * Lowered 177 -> 174 on 2026-12-05: the three overlay sections that moved out of use-cases.md (controller, intercepting,
+ * OverlayMixin) were behaviour-tested use cases and are no longer use cases. Their 0/3 behaviour cells leave the tier;
+ * every remaining use case keeps its behaviour test.
  */
-const MIN_USE_CASES_WITH_BEHAVIOUR = 177;
+const MIN_USE_CASES_WITH_BEHAVIOUR = 174;
 
 const report = (await measureUseCaseCoverage(defaultRepoRoot())) as {
   totals: {

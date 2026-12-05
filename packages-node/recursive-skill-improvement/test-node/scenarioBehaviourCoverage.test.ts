@@ -23,8 +23,10 @@ import { INTERACTION_ONLY_USE_CASES } from '../src/scenarios/useCaseBehaviour.ts
  * extensions.md. Its behaviour spec went with it; no other scenario lost one.
  * Lowered 227 -> 221 on 2026-12-04: six use cases whose claim is interaction, not initial configuration, were
  * listed in `INTERACTION_ONLY_USE_CASES` and lost their behaviour spec. Their scenarios and checks stay.
+ * Lowered 221 -> 218 on 2026-12-05: the three overlay sections that moved out of use-cases.md left the registry (227 ->
+ * 224 scenarios); their behaviour specs went with them. No remaining scenario lost one.
  */
-const MIN_SCENARIOS_WITH_BEHAVIOUR = 221;
+const MIN_SCENARIOS_WITH_BEHAVIOUR = 218;
 
 const scenarios = loadLionUiScenarios({ repoRoot: defaultRepoRoot() });
 const withBehaviour = scenarios.filter(scenario => scenario.behaviour);
