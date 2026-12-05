@@ -27,12 +27,14 @@ Ledger updated: 2026-12-04T20:02:47.814Z
 
 Each route is its own group: nothing is averaged or summed across routes. Newest measured (n>0) row per route × model × scenario, retired models excluded.
 
-- **anthropic-compatible · model**: 226 live cell(s) — **222 at 100%**, 4 below 100%. Cost: $1.99 over 226 priced cell(s).
+- **anthropic-compatible · model**: 223 live cell(s) — **219 at 100%**, 4 below 100%. Cost: $1.94 over 223 priced cell(s).
 - **claude-code · agent**: 1 live cell(s) — **0 at 100%**, 1 below 100%. Subscription route, not priced: the CLI's notional cost is not recorded, so no cost is shown or summed.
-- **openai-compatible · model**: 217 live cell(s) — **215 at 100%**, 2 below 100%. Cost: $4.91 over 212 priced cell(s); 5 unpriced cell(s) are not counted as $0.
+- **openai-compatible · model**: 213 live cell(s) — **212 at 100%**, 1 below 100%. Cost: $4.82 over 208 priced cell(s); 5 unpriced cell(s) are not counted as $0.
 - **`unknown` (legacy)**: 145 measured row(s) across 49 cell(s), written before the route was recorded. They are kept and shown in the tables marked `unknown`, and are left out of every route above; they are not assigned a route.
 
-101 live cell(s) also have older measured rows for an earlier prompt version or skill revision; those rows are kept, marked `superseded` in their scenario table, and counted in the `History` column.
+100 live cell(s) also have older measured rows for an earlier prompt version or skill revision; those rows are kept, marked `superseded` in their scenario table, and counted in the `History` column.
+
+7 cell(s) belong to a scenario that is no longer registered (its use case was removed or moved out of its docs page). They are kept as history in their tables and are not counted above.
 
 ## component/accordion (component)
 
@@ -1055,6 +1057,8 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 ## field/iban-field (component)
 
+Not in the scenario registry any more: the use case was removed or moved. Its rows are history and are not in the live picture.
+
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `deepseek-v4-flash` † | `unknown` (legacy) | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 58,145 | unknown route — not priced | `3df6d83` | legacy · not aggregated |
@@ -2057,11 +2061,13 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 ## use-case/input-amount-dropdown--suffix-or-prefix (component)
 
+Not in the scenario registry any more: the use case was removed or moved. Its rows are history and are not in the live picture.
+
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **94.9%** | 92.3% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 67,005 | $0.02 | `8f10d69` | **current** · 1 older |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **94.9%** | 92.3% | 100.0% | 0.0 | 3 | 3/3 | 3/3 | 0 | 67,005 | $0.02 | `8f10d69` | removed from registry |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **94.4%** | 91.7% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 69,502 | $0.03 | `0958d28` | superseded |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **94.4%** | 91.7% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 69,502 | $0.03 | `0958d28` | removed from registry |
 
 ## use-case/input-date--faulty-prefilled (component)
 
@@ -2515,12 +2521,14 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 ## use-case/overlays--intercepting-open-close (system)
 
+Not in the scenario registry any more: the use case was removed or moved. Its rows are history and are not in the live picture.
+
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `a8d6612` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 107,804 | $0.02 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `a8d6612` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 107,804 | $0.02 | `740b947` | removed from registry |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 84,076 | $0.03 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 84,076 | $0.03 | `0958d28` | removed from registry |
 
 ## use-case/overlays--local-backdrop (system)
 
@@ -2551,21 +2559,25 @@ Each route is its own group: nothing is averaged or summed across routes. Newest
 
 ## use-case/overlays--overlaycontroller (system)
 
+Not in the scenario registry any more: the use case was removed or moved. Its rows are history and are not in the live picture.
+
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dce9fb7` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 129,772 | $0.02 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `dce9fb7` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 129,772 | $0.02 | `740b947` | removed from registry |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 70,608 | $0.02 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 70,608 | $0.02 | `0958d28` | removed from registry |
 
 ## use-case/overlays--overlaymixin (system)
 
+Not in the scenario registry any more: the use case was removed or moved. Its rows are history and are not in the live picture.
+
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `74abbe9` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 125,481 | $0.02 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `74abbe9` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 125,481 | $0.02 | `740b947` | removed from registry |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
 | `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 67,170 | $0.02 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 67,170 | $0.02 | `0958d28` | removed from registry |
 
 ## use-case/overlays--overlaysmanager (system)
 
