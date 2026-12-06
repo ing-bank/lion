@@ -1821,6 +1821,60 @@ export const popperConfig = () => {
 
 <hr/>
 
+##### Shape of `config`
+
+`config` is `OverlayConfig`. The properties it allows:
+
+```ts
+{
+  placementMode?: "global" | "local";
+  popperConfig?: {
+    placement?: Placement;
+    modifiers?: Partial<Modifier<any, any>>[];
+    strategy?: PositioningStrategy;
+    onFirstUpdate?: (arg0: Partial<State>) => void;
+  };
+  viewportConfig?: {
+    placement: ViewportPlacement;
+  };
+  isBlocking?: boolean;
+  inheritsReferenceWidth?: "max" | "full" | "min" | "none";
+  zIndex?: number;
+  invokerNode?: HTMLElement;
+  referenceNode?: HTMLElement;
+  contentNode?: HTMLElement;
+  contentWrapperNode?: HTMLElement;
+  backdropNode?: HTMLElement;
+  elementToFocusAfterHide?: HTMLElement;
+  hasBackdrop?: boolean;
+  preventsScroll?: boolean;
+  trapsKeyboardFocus?: boolean;
+  hidesOnEsc?: boolean;
+  hidesOnOutsideClick?: boolean;
+  hidesOnOutsideEsc?: boolean;
+  handlesAccessibility?: boolean;
+  isTooltip?: boolean;
+  isAlertDialog?: boolean;
+  invokerRelation?: "label" | "description";
+  visibilityTriggerFunction?: Function;
+  elementToFocusOnShow?: boolean;
+  isActivated?: boolean;
+  requireConnectedNodes?: boolean;
+  syncChildrenCloseState?: boolean;
+  _shouldTeardownDomStructure?: boolean;
+}
+```
+
+##### Shape of `viewportConfig`
+
+`viewportConfig` is `ViewportConfig`. The properties it allows:
+
+```ts
+{
+  placement: ViewportPlacement;
+}
+```
+
 ### class: `OverlayMixin`
 
 #### Fields
@@ -1852,6 +1906,50 @@ export const popperConfig = () => {
 | `opened` | opened |                |
 
 <hr/>
+
+##### Shape of `config`
+
+`config` is `Partial<OverlayConfig>`. The properties it allows:
+
+```ts
+{
+  placementMode?: "global" | "local";
+  popperConfig?: {
+    placement?: Placement;
+    modifiers?: Partial<Modifier<any, any>>[];
+    strategy?: PositioningStrategy;
+    onFirstUpdate?: (arg0: Partial<State>) => void;
+  };
+  viewportConfig?: {
+    placement: ViewportPlacement;
+  };
+  isBlocking?: boolean;
+  inheritsReferenceWidth?: "max" | "full" | "min" | "none";
+  zIndex?: number;
+  invokerNode?: HTMLElement;
+  referenceNode?: HTMLElement;
+  contentNode?: HTMLElement;
+  contentWrapperNode?: HTMLElement;
+  backdropNode?: HTMLElement;
+  elementToFocusAfterHide?: HTMLElement;
+  hasBackdrop?: boolean;
+  preventsScroll?: boolean;
+  trapsKeyboardFocus?: boolean;
+  hidesOnEsc?: boolean;
+  hidesOnOutsideClick?: boolean;
+  hidesOnOutsideEsc?: boolean;
+  handlesAccessibility?: boolean;
+  isTooltip?: boolean;
+  isAlertDialog?: boolean;
+  invokerRelation?: "label" | "description";
+  visibilityTriggerFunction?: Function;
+  elementToFocusOnShow?: boolean;
+  isActivated?: boolean;
+  requireConnectedNodes?: boolean;
+  syncChildrenCloseState?: boolean;
+  _shouldTeardownDomStructure?: boolean;
+}
+```
 
 ### class: `OverlaysManager`
 
