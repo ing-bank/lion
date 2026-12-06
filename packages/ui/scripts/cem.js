@@ -12,7 +12,8 @@ import { generateCustomData } from 'cem-plugin-vs-code-custom-data-generator';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { customElementJetBrainsPlugin } from 'custom-element-jet-brains-integration';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { getTsProgram, typeParserPlugin } from '@wc-toolkit/type-parser';
+import { getTsProgram } from '@wc-toolkit/type-parser';
+import path from 'path';
 
 /**
  * Find all entrypoints for lion to create the CEM from
@@ -77,20 +78,129 @@ const inheritanceDenyList = [
  */
 const deniedMemberNames = new Set(['localizeNamespaces']);
 
+/**
+ * The TypeScript program and checker for the analysed modules. Used by `resolveConfigShapes` below to
+ * expand configuration types (`config: Partial<OverlayConfig>`) into the members they allow.
+ *
+ * `@wc-toolkit/type-parser`'s `typeParserPlugin` was previously listed here and did nothing: it reads its
+ * checker from `getTsProgram`, which only the CLI calls (via `overrideModuleCreation`), and `create()`
+ * ignores that option. Measured: once the program is built before `create()`, the plugin expands the type,
+ * but it places the expansion on the setter parameter instead of the member, and it lists the members of
+ * `Function` types as if they were properties, so it is not used.
+ */
+const typeProgram = getTsProgram(ts, modules.map(m => m.fileName), 'tsconfig.json');
+const typeChecker = typeProgram.getTypeChecker();
+
+/**
+ * Project-declared object types by name (interfaces and type aliases outside node_modules). A name that
+ * is declared more than once is left out, because the type it refers to would be ambiguous.
+ */
+const projectTypeDeclarations = new Map();
+for (const sourceFile of typeProgram.getSourceFiles()) {
+  if (sourceFile.fileName.includes('node_modules')) continue;
+  if (!path.resolve(sourceFile.fileName).startsWith(process.cwd())) continue;
+  for (const statement of sourceFile.statements) {
+    if (
+      (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) &&
+      statement.name
+    ) {
+      const existing = projectTypeDeclarations.get(statement.name.text) ?? [];
+      projectTypeDeclarations.set(statement.name.text, [...existing, statement]);
+    }
+  }
+}
+
+/** How deep a configuration type is expanded: `OverlayConfig` -> `popperConfig` -> its members. */
+const CONFIG_EXPANSION_DEPTH = 3;
+
+/** Declarations from TypeScript's own lib (`lib.dom.d.ts` etc.) are printed by name, never expanded. */
+const isLibType = type => {
+  const symbol = type.getSymbol();
+  // Anonymous object types (`__type`, e.g. the mapped type behind `Partial<T>`) are structure, not a class
+  if (!symbol || symbol.name.startsWith('__')) return false;
+  const declaration = symbol.declarations?.[0];
+  return !!declaration && /(^|\/)lib\.[^/]*\.d\.ts$/.test(declaration.getSourceFile().fileName);
+};
+
+/**
+ * Renders a type as the members it allows, as TypeScript would print them. Only object types with
+ * properties are expanded; functions, arrays, unions, lib types and cycles are printed as they are, so a
+ * `Function`-typed option stays `Function` rather than listing `apply`/`call`/`bind`.
+ * @param {import('typescript').Type} type
+ * @param {{ depth: number, indent: number, stack: import('typescript').Type[], partial: boolean }} state
+ * @returns {string}
+ */
+function renderType(type, { depth, indent, stack, partial }) {
+  const properties = typeChecker.getPropertiesOfType(type);
+  const expandable =
+    depth < CONFIG_EXPANSION_DEPTH &&
+    (type.flags & ts.TypeFlags.Object) !== 0 &&
+    properties.length > 0 &&
+    !type.isUnion() &&
+    type.getCallSignatures().length === 0 &&
+    !['Function', 'Array', 'ReadonlyArray', 'Map', 'Set', 'Promise'].includes(type.getSymbol()?.name) &&
+    !isLibType(type) &&
+    !stack.includes(type);
+  if (!expandable) {
+    return typeChecker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
+  }
+
+  const pad = '  '.repeat(indent + 1);
+  const lines = properties.map(prop => {
+    const optional = partial || (prop.flags & ts.SymbolFlags.Optional) !== 0;
+    const name = /^[A-Za-z_$][\w$]*$/.test(prop.getName()) ? prop.getName() : JSON.stringify(prop.getName());
+    let propType = typeChecker.getTypeOfSymbol(prop);
+    if (optional) propType = typeChecker.getNonNullableType(propType);
+    const rendered = renderType(propType, {
+      depth: depth + 1,
+      indent: indent + 1,
+      stack: [...stack, type],
+      partial: false,
+    });
+    return `${pad}${name}${optional ? '?' : ''}: ${rendered};`;
+  });
+  return `{\n${lines.join('\n')}\n${'  '.repeat(indent)}}`;
+}
+
+/**
+ * Adds `resolvedType` to every member whose type names a project object type - `Partial<OverlayConfig>`
+ * or `OverlayConfig` - so the configuration shape is visible on the member that consumers read (including
+ * inherited copies). The member's `type.text` is left as written: the type name stays visible, and the
+ * expansion sits next to it.
+ */
+function resolveConfigShapes(manifest) {
+  const typeReference = /^(?:Partial<(\w+)>|(\w+))$/;
+  let resolved = 0;
+  for (const mod of manifest.modules) {
+    for (const declaration of mod.declarations ?? []) {
+      if (declaration.kind !== 'class') continue;
+      for (const member of declaration.members ?? []) {
+        // Consumers read the public surface; protected/private shapes have no consumer (the API tables
+        // and the subclasser companion render `type.text` only), so they are not expanded.
+        if (member.privacy !== 'public') continue;
+        const match = member.type?.text?.match(typeReference);
+        const typeName = match?.[1] ?? match?.[2];
+        const candidates = typeName ? projectTypeDeclarations.get(typeName) : undefined;
+        if (!candidates || candidates.length !== 1) continue;
+        const [statement] = candidates;
+        const type = typeChecker.getTypeAtLocation(statement.name);
+        // Only object types have members to list: a `string` alias has apparent `String` methods, not props
+        if (!(type.flags & ts.TypeFlags.Object)) continue;
+        if (typeChecker.getPropertiesOfType(type).length === 0) continue;
+        member.resolvedType = {
+          text: renderType(type, { depth: 0, indent: 0, stack: [], partial: !!match[1] }),
+        };
+        resolved += 1;
+      }
+    }
+  }
+  return resolved;
+}
+
 const cem = create({
   modules,
-  /**
-   * Give the type-parser plugin the TypeScript program of the analysed modules, so it can resolve
-   * type aliases to their real shape (e.g. a named union type on a member, which the analyzer would
-   * otherwise leave as a bare `string`/`array`/`object`).
-   */
-  overrideModuleCreation: ({ ts }) => {
-    const program = getTsProgram(ts, modules.map(m => m.path), 'tsconfig.json');
-    return program.getSourceFiles();
-  },
   plugins: [
     ...litPlugin(),
-    typeParserPlugin(),
     {
       packageLinkPhase({ customElementsManifest }) {
         for (const definition of customElementsManifest.modules) {
@@ -236,5 +346,7 @@ const cem = create({
     customElementJetBrainsPlugin(),
   ],
 });
+
+resolveConfigShapes(cem);
 
 fs.writeFileSync('./custom-elements.json', JSON.stringify(cem, null, 2));

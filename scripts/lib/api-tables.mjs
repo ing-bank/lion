@@ -110,10 +110,20 @@ export function classDeclarationToMarkdown(declaration) {
     ...declaration,
     members: (declaration.members ?? []).filter(member => member.privacy === 'public'),
   };
-  return customElementsManifestToMarkdown(
+  const table = customElementsManifestToMarkdown(
     { modules: [{ declarations: [publicOnly] }] },
     CEM_TO_MARKDOWN_OPTIONS,
   );
+  // A configuration member (`config: Partial<OverlayConfig>`) keeps its type name in the table; the
+  // properties that type allows are rendered under the table, from the manifest's `resolvedType`.
+  const shapes = publicOnly.members
+    .filter(member => member.resolvedType?.text)
+    .map(
+      member =>
+        `#### Shape of \`${member.name}\`\n\n\`${member.name}\` is \`${member.type?.text}\`. The properties it allows:\n\n` +
+        `\`\`\`ts\n${member.resolvedType.text}\n\`\`\``,
+    );
+  return shapes.length ? `${table}\n\n${shapes.join('\n\n')}` : table;
 }
 
 /**

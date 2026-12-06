@@ -110,6 +110,26 @@ if (covered.length < MIN_DECLARED_SLOTS_COVERED) {
   );
 }
 
+/**
+ * Configuration types are resolved onto the member consumers read: `config: Partial<OverlayConfig>` must carry
+ * its shape (`resolvedType`), including the nested `popperConfig` members. Without this the skill cannot say
+ * what `config.popperConfig` allows, which is what the tooltip placement and popper-override use cases need.
+ * Measured before the resolver existed: 0 `resolvedType` entries, so `popperConfig` appeared only as a name.
+ */
+const configMember = name =>
+  classes.find(d => d.name === 'LionTooltip')?.members?.find(m => m.name === name);
+const tooltipConfig = configMember('config');
+if (!tooltipConfig?.resolvedType?.text?.includes('popperConfig?:')) {
+  failures.push('LionTooltip.config carries no resolved shape with popperConfig members');
+}
+const resolvedMembers = classes.flatMap(d => (d.members ?? []).filter(m => m.resolvedType));
+const MIN_RESOLVED_CONFIG_MEMBERS = 8;
+if (resolvedMembers.length < MIN_RESOLVED_CONFIG_MEMBERS) {
+  failures.push(
+    `resolved configuration members dropped to ${resolvedMembers.length} (baseline ${MIN_RESOLVED_CONFIG_MEMBERS})`,
+  );
+}
+
 if (failures.length > 0) {
   console.error('cem:check failed:');
   for (const failure of failures) console.error(`  - ${failure}`);
