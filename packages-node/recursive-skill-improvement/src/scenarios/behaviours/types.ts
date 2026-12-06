@@ -38,6 +38,14 @@ export type BehaviourContext = {
   documented: any;
   /** Every documented element the produced component renders (the same rule as `documented`). */
   documentedAll: any[];
+  /**
+   * A fresh documented element, for checking the documented defaults. Built the way a consumer builds one: by
+   * a host whose OWN scoped registry declares the documented class and renders it in its template. Not
+   * `document.createElement(documented.localName)`: that reads the GLOBAL registry, where the documented class is
+   * not defined, so the element is never upgraded and its properties are `undefined`. `undefined` when the section
+   * documents no single element.
+   */
+  freshDocumented: () => Promise<any>;
   /** Waits until the produced element and the documented element have updated, then one frame. */
   settle: () => Promise<void>;
   /** The chai `expect` of the browser test page. */

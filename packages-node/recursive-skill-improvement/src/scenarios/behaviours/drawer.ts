@@ -11,9 +11,9 @@ export const drawerBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'the drawer is on the left by default, position right reverses its headline row, and position top spans the full width',
-    check: async ({ documented, within, settle, expect }) => {
+    check: async ({ documented, within, settle, expect, freshDocumented }) => {
       await settle();
-      const fresh = document.createElement(documented.localName);
+      const fresh = await freshDocumented();
       expect(fresh.position, 'a drawer is positioned on the left by default').to.equal('left');
 
       const original = documented.position;

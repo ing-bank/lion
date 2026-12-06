@@ -25,8 +25,11 @@ import { INTERACTION_ONLY_USE_CASES } from '../src/scenarios/useCaseBehaviour.ts
  * listed in `INTERACTION_ONLY_USE_CASES` and lost their behaviour spec. Their scenarios and checks stay.
  * Lowered 221 -> 218 on 2026-12-05: the three overlay sections that moved out of use-cases.md left the registry (227 ->
  * 224 scenarios); their behaviour specs went with them. No remaining scenario lost one.
+ * Lowered 218 -> 216 on 2026-12-06: `tooltip--placements` and `tooltip--override-popper-configuration` were listed in
+ * `INTERACTION_ONLY_USE_CASES`. Popper places the content after the tooltip opens, which is not initial configuration.
+ * Their scenarios and convention checks stay.
  */
-const MIN_SCENARIOS_WITH_BEHAVIOUR = 218;
+const MIN_SCENARIOS_WITH_BEHAVIOUR = 216;
 
 const scenarios = loadLionUiScenarios({ repoRoot: defaultRepoRoot() });
 const withBehaviour = scenarios.filter(scenario => scenario.behaviour);

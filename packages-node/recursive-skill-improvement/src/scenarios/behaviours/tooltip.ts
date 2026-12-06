@@ -10,13 +10,13 @@ export const tooltipBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'the invoker is described by the content by default, and labelled by it when invokerRelation is label',
-    check: async ({ documented, within, settle, expect }) => {
+    check: async ({ documented, within, settle, expect, freshDocumented }) => {
       await settle();
       const invoker = within(documented, '[slot="invoker"]')[0];
       const content = within(documented, '[slot="content"]')[0];
       expect(invoker, 'the tooltip has an invoker').to.not.equal(undefined);
       expect(content, 'the tooltip has content').to.not.equal(undefined);
-      const fresh = document.createElement(documented.localName);
+      const fresh = await freshDocumented();
       expect(fresh.invokerRelation, 'the default relation is description').to.equal('description');
 
       const relation = documented.config.invokerRelation ?? documented.invokerRelation;
@@ -170,11 +170,11 @@ export const tooltipBehaviours: Record<string, UseCaseBehaviour> = {
   'use-case/tooltip--arrow': {
     kind: 'behaviour',
     documented: 'the arrow is off by default, and has-arrow (hasArrow) shows it',
-    check: async ({ documented, within, settle, expect }) => {
+    check: async ({ documented, within, settle, expect, freshDocumented }) => {
       await settle();
       const arrow = within(documented.shadowRoot, '.arrow')[0];
       expect(arrow, 'the tooltip renders an arrow element').to.not.equal(undefined);
-      const fresh = document.createElement(documented.localName);
+      const fresh = await freshDocumented();
       expect(fresh.hasArrow, 'the arrow is disabled by default').to.equal(false);
 
       const original = documented.hasArrow;

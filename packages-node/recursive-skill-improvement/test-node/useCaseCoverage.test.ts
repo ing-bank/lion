@@ -29,8 +29,11 @@ const MIN_REACHABLE_SECTIONS = 169;
  * Lowered 177 -> 174 on 2026-12-05: the three overlay sections that moved out of use-cases.md (controller, intercepting,
  * OverlayMixin) were behaviour-tested use cases and are no longer use cases. Their 0/3 behaviour cells leave the tier;
  * every remaining use case keeps its behaviour test.
+ * Lowered 174 -> 172 on 2026-12-06: `tooltip--placements` and `tooltip--override-popper-configuration` are listed in
+ * `INTERACTION_ONLY_USE_CASES` (Popper places the content after the tooltip opens, not initial configuration). They are
+ * still use cases and still scenarios; they carry no behaviour test.
  */
-const MIN_USE_CASES_WITH_BEHAVIOUR = 174;
+const MIN_USE_CASES_WITH_BEHAVIOUR = 172;
 
 const report = (await measureUseCaseCoverage(defaultRepoRoot())) as {
   totals: {

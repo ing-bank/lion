@@ -55,6 +55,12 @@ export const INTERACTION_ONLY_USE_CASES: Record<string, string> = {
   // Hover or a 500ms long-press shows the tooltip: the claim is the result of an input gesture.
   'use-case/tooltip--mobile-longpress':
     'hover or a 500ms long-press shows the tooltip; the claim is the result of a gesture, not initial configuration',
+  // Popper places the content after the tooltip is opened: where it lands is the result of an opening, not of
+  // initial configuration. The scenario and its convention checks stay; only the behaviour spec is excluded.
+  'use-case/tooltip--placements':
+    'Popper places the content after the tooltip opens; where it lands is the result of an opening, not initial configuration',
+  'use-case/tooltip--override-popper-configuration':
+    'Popper places the content after the tooltip opens, so the popperConfig override is seen on opening, not initial configuration',
   // Paste is handled differently from typing: the claim is the result of a paste event, not initial configuration.
   'use-case/input-amount--paste-behavior':
     'paste differs from typing; the claim is the result of a paste event, not initial configuration',
@@ -151,8 +157,41 @@ export function useCaseBehaviourTest({
   const testTag = testTagFor(unit);
 
   const documentedImport = documentedClass
-    ? [`import { ${documentedClass} } from '${entrypointFor(unit)}';`]
+    ? [
+        `import { ${documentedClass} } from '${entrypointFor(unit)}';`,
+        "import { LitElement, html } from 'lit';",
+        "import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';",
+      ]
     : [];
+  // The fresh-element harness: the documented element is rendered by a host whose own scoped registry declares
+  // it, which is how a consumer gets one. The tag is lion's convention for the unit (`lion-<unit>`), the same tag
+  // the manifest and the entrypoint use. Not the global registry: see `freshDocumented` in behaviours/types.ts.
+  const documentedTag = `lion-${unit}`;
+  const freshHarness = documentedClass
+    ? [
+        '// A host whose OWN scoped registry declares the documented class and renders it in its template.',
+        'class FreshHost extends ScopedElementsMixin(LitElement) {',
+        '  static get scopedElements() {',
+        `    return { ${JSON.stringify(documentedTag)}: ${documentedClass} };`,
+        '  }',
+        '  render() {',
+        `    return html\`<${documentedTag}></${documentedTag}>\`;`,
+        '  }',
+        '}',
+        `const FRESH_HOST_TAG = ${JSON.stringify(`${documentedTag}-fresh-host`)};`,
+        'if (!customElements.get(FRESH_HOST_TAG)) {',
+        '  customElements.define(FRESH_HOST_TAG, FreshHost);',
+        '}',
+        'const freshDocumented = async () => {',
+        "  const host = await fixture('<' + FRESH_HOST_TAG + '></' + FRESH_HOST_TAG + '>');",
+        '  await host.updateComplete;',
+        `  const element = host.shadowRoot.querySelector(${JSON.stringify(documentedTag)});`,
+        '  await element.updateComplete;',
+        '  return element;',
+        '};',
+        '',
+      ]
+    : ['const freshDocumented = async () => undefined;', ''];
   // Found by CLASS, never by tag: a component may register its subclass under its own scoped tag.
   const documentedAll = documentedClass
     ? `[...(el instanceof ${documentedClass} ? [el] : []), ...all('*').filter(node => node instanceof ${documentedClass})]`
@@ -170,6 +209,7 @@ export function useCaseBehaviourTest({
     '',
     ...producedClassLines(producedClass, targetFile, testTag),
     '',
+    ...freshHarness,
     DEEP_QUERY,
     '',
     'const setup = async () => {',
@@ -185,7 +225,7 @@ export function useCaseBehaviourTest({
     '    if (documented) await documented.updateComplete;',
     '    await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));',
     '  };',
-    '  return { el, root, all, within, documented, documentedAll, settle, expect };',
+    '  return { el, root, all, within, documented, documentedAll, freshDocumented, settle, expect };',
     '};',
     '',
   ];

@@ -34,7 +34,7 @@ export const iconBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'a lion-icon with an aria-label is exposed as a labelled image, and one without an aria-label is aria-hidden',
-    check: async ({ documented, settle, expect }) => {
+    check: async ({ documented, settle, expect, freshDocumented }) => {
       await settle();
       expect(documented.getAttribute('aria-label'), 'the icon has an aria-label')
         .to.be.a('string')
@@ -42,7 +42,7 @@ export const iconBehaviours: Record<string, UseCaseBehaviour> = {
       expect(documented.getAttribute('aria-hidden'), 'a labelled icon is not hidden').to.equal('false');
       expect(documented.getAttribute('role'), 'the icon is an image').to.equal('img');
 
-      const bare = new documented.constructor();
+      const bare = await freshDocumented();
       document.body.appendChild(bare);
       try {
         await bare.updateComplete;
@@ -61,9 +61,9 @@ export const iconBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'a lion-icon is 1em by 1em by default, and CSS sets its size and fill (here its width, height and fill)',
-    check: async ({ documented, settle, expect }) => {
+    check: async ({ documented, settle, expect, freshDocumented }) => {
       await settle();
-      const bare = new documented.constructor();
+      const bare = await freshDocumented();
       document.body.appendChild(bare);
       try {
         await bare.updateComplete;
