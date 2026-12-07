@@ -319,38 +319,40 @@ export function runTooltipSuite({
     });
 
     describe('Positioning', () => {
-      it('updates popper positioning correctly, without overriding other modifiers', async () => {
-        const el = /** @type {LionTooltip} */ (
-          await fixture(html`
-            <${tag} style="position: absolute; top: 100px" opened>
-              <div slot="content">Hey there</div>
-              <div slot="invoker">Tooltip button</div>
-            </${tag}>
-          `)
-        );
+      for (const hasArrow of [false, true]) {
+        it(`updates popper positioning without overriding modifiers (hasArrow=${hasArrow})`, async () => {
+          const el = /** @type {LionTooltip} */ (
+            await fixture(html`
+              <${tag} style="position: absolute; top: 100px" opened ?has-arrow=${hasArrow}>
+                <div slot="content">Hey there</div>
+                <div slot="invoker">Tooltip button</div>
+              </${tag}>
+            `)
+          );
 
-        await aTimeout(0);
-        // TODO: we are testing a protected property `_overlayCtrl` here, which is not ideal
-        // @ts-ignore
-        const initialPopperModifiers = el._overlayCtrl.config.popperConfig.modifiers;
-        // @ts-ignore
-        expect(el._overlayCtrl.config.popperConfig.placement).to.equal('top');
+          await aTimeout(0);
+          // TODO: we are testing a protected property `_overlayCtrl` here, which is not ideal
+          // @ts-ignore
+          const initialPopperModifiers = el._overlayCtrl.config.popperConfig.modifiers;
+          // @ts-ignore
+          expect(el._overlayCtrl.config.popperConfig.placement).to.equal('top');
 
-        el.config = {
-          popperConfig: {
-            placement: 'bottom',
-          },
-        };
+          el.config = {
+            popperConfig: {
+              placement: 'bottom',
+            },
+          };
 
-        el.opened = false;
-        el.opened = true;
-        await aTimeout(0);
-        // @ts-ignore
-        const updatedPopperModifiers = el._overlayCtrl.config.popperConfig.modifiers;
-        expect(updatedPopperModifiers).to.deep.equal(initialPopperModifiers);
-        // @ts-ignore
-        expect(el._overlayCtrl.config.popperConfig.placement).to.equal('bottom');
-      });
+          el.opened = false;
+          el.opened = true;
+          await aTimeout(0);
+          // @ts-ignore
+          const updatedPopperModifiers = el._overlayCtrl.config.popperConfig.modifiers;
+          expect(updatedPopperModifiers).to.deep.equal(initialPopperModifiers);
+          // @ts-ignore
+          expect(el._overlayCtrl.config.popperConfig.placement).to.equal('bottom');
+        });
+      }
     });
 
     describe('Accessibility', () => {
