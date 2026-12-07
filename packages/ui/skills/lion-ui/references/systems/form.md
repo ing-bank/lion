@@ -1607,7 +1607,7 @@ export const multipleFieldValidation = () =>
 
 The validators live in the form module: `@lion/ui/form-core.js` ships `Validator`, `Required`, `IsString`,
 `IsNumber`, `MinLength`, `MaxLength`, `Pattern` and the rest, and `@lion/ui/validate-messages.js` ships the
-default messages. **There is no `<lion-validate>`** - importing it fails to resolve.
+default messages. **There is no `@lion/ui/validate.js`** - importing it fails to resolve.
 
 ---
 

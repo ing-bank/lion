@@ -55,7 +55,7 @@ import { LionCheckboxGroup } from '@lion/ui/checkbox-group.js';
 
 `@lion/ui/checkbox-group.js` ships `LionCheckboxGroup`, `LionCheckbox` and `LionCheckboxIndeterminate` - the
 elements `<lion-checkbox-group>`, `<lion-checkbox>` and `<lion-checkbox-indeterminate>`. Import all three from
-that one module: **there is no `<lion-checkbox>`**.
+that one module: **there is no `@lion/ui/checkbox.js`**.
 
 ---
 

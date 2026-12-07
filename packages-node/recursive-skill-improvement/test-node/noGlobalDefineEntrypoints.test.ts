@@ -58,3 +58,30 @@ test('the generated lion-ui skill teaches a global define entrypoint only where 
     `a define specifier appears outside "${FORBIDDEN_SECTION}": ${offenders.join(', ')}`,
   );
 });
+
+test('a sentence that names a missing module keeps the module name; it is not rewritten to an element that exists', async () => {
+  // Measured: the checkbox-group, listbox and menu references said "there is no `<lion-checkbox>`" (and
+  // `<lion-option>`, `<lion-menuitem>`), all elements that exist, because the docs' "there is no
+  // `@lion/ui/checkbox.js`" went through the specifier repair.
+  const { repairUnshippedSpecifiers } = await import('../../../packages/ui/scripts/lib/consumer-imports.mjs');
+  assert.equal(
+    repairUnshippedSpecifiers('Import all three from that one module: **there is no `@lion/ui/checkbox.js`**.'),
+    'Import all three from that one module: **there is no `@lion/ui/checkbox.js`**.',
+  );
+  assert.equal(
+    repairUnshippedSpecifiers("import { LionCheckbox } from '@lion/ui/checkbox.js';"),
+    "import { LionCheckbox } from '<lion-checkbox>';",
+    'an import of a module that does not ship is still repaired',
+  );
+  assert.equal(repairUnshippedSpecifiers("from '@lion/ui/checkbox-group.js'"), "from '@lion/ui/checkbox-group.js'");
+  const skill = path.join(repoRoot, 'packages/ui/skills/lion-ui/references/components');
+  for (const [page, module] of [
+    ['checkbox-group.md', '@lion/ui/checkbox.js'],
+    ['listbox.md', '@lion/ui/option.js'],
+    ['menu.md', '@lion/ui/menuitem.js'],
+  ]) {
+    const text = fs.readFileSync(path.join(skill, page), 'utf8');
+    assert.ok(text.includes(`there is no \`${module}\``), `${page} names the missing module ${module}`);
+    assert.doesNotMatch(text, /there is no `<lion-/, `${page} denies an element`);
+  }
+});

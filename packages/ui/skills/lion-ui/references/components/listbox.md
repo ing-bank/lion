@@ -56,7 +56,7 @@ import { LionListbox } from '@lion/ui/listbox.js';
 ### Entrypoints
 
 `@lion/ui/listbox.js` ships `LionListbox`, `LionOption` and `LionOptions` - the elements `<lion-listbox>`,
-`<lion-option>` and `<lion-options>`. Import them from that one module: **there is no `<lion-option>`
+`<lion-option>` and `<lion-options>`. Import them from that one module: **there is no `@lion/ui/option.js`
 and no `<lion-options>`**.
 
 ---

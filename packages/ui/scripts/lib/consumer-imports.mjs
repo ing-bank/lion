@@ -52,10 +52,17 @@ const ANY_SPECIFIER = /@lion\/ui\/([a-z0-9-]+)\.js/g;
  */
 export function repairUnshippedSpecifiers(text) {
   if (typeof text !== 'string' || !text.includes('@lion/ui/')) return text;
-  return text.replace(ANY_SPECIFIER, (match, name) =>
-    shipsClassEntrypoint(name) ? match : `<lion-${name}>`,
-  );
+  return text.replace(ANY_SPECIFIER, (match, name, offset, whole) => {
+    if (shipsClassEntrypoint(name)) return match;
+    // Prose that names a missing module on purpose ("there is no `@lion/ui/checkbox.js`") is right as written:
+    // rewriting it to the element produced "there is no `<lion-checkbox>`", which denies an element that exists.
+    if (DENIES_MODULE.test(whole.slice(Math.max(0, offset - 24), offset))) return match;
+    return `<lion-${name}>`;
+  });
 }
+
+/** The words just before a specifier that say the module does not exist. */
+const DENIES_MODULE = /\bthere is no\s+`?$/i;
 
 /**
  * 1. A whole line that is nothing but a define import becomes the class import it should have been, with its

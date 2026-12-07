@@ -481,7 +481,7 @@ here: the role and active mode stay the component's own configuration (`_listRol
 ### Entrypoints
 
 `@lion/ui/menu.js` ships `LionMenu`, `LionItem` and `LionMenuitem` - the elements `<lion-menu>` and
-`<lion-menuitem>`. Import them from that one module: **there is no `<lion-menuitem>`**.
+`<lion-menuitem>`. Import them from that one module: **there is no `@lion/ui/menuitem.js`**.
 
 The class name is `LionMenuitem` (lower-case `i`), not `LionMenuItem` - importing a name the module does not
 export is a `SyntaxError` at load, and the entrypoint's export list is authoritative.
