@@ -31,7 +31,7 @@ import path from 'node:path';
 import { diffLines } from 'diff';
 import type { ScenarioCheck } from '../scenarios/types.ts';
 import type { GateResult } from './gates.ts';
-import { unusedImportNames, unresolvedRelativeImports, missingNamedLionUiImports, findRepoRoot, stripComments, importedSandboxFiles } from './gates.ts';
+import { unusedImportNames, unresolvedRelativeImports, missingNamedLionUiImports, missingNamedPackageImports, findRepoRoot, stripComments, importedSandboxFiles } from './gates.ts';
 
 export type FileScore = {
   path: string;
@@ -277,16 +277,24 @@ export function evaluateCheck(
         passed = true;
         break;
       }
-      const missing = missingNamedLionUiImports(content, repoRoot);
+      const missing = [
+        ...missingNamedLionUiImports(content, repoRoot),
+        // Bare packages (`lit`, ...) too, when the check asks for it: see `missingNamedPackageImports`.
+        ...(check.includePackages ? missingNamedPackageImports(content, repoRoot) : []),
+      ];
       if (missing.length > 0) {
         return {
           description: missing
             .map(
               entry =>
-                `${check.file}:${entry.line} imports '${entry.imported}' from '${entry.specifier}' but that entrypoint does not export it` +
-                (entry.available.length > 0
-                  ? ` (it exports: ${entry.available.join(', ')})`
-                  : ' (it exports no named bindings)'),
+                `${check.file}:${entry.line} imports '${entry.imported}' from '${entry.specifier}' but ${
+                  entry.specifier.startsWith('@lion/ui/') ? 'that entrypoint' : 'that package'
+                } does not export it` +
+                (entry.available.length === 0
+                  ? ' (it exports no named bindings)'
+                  : entry.available.length <= 25
+                    ? ` (it exports: ${entry.available.join(', ')})`
+                    : ` (it exports ${entry.available.length} names, none of them '${entry.imported}')`),
             )
             .join('; '),
           passed: false,

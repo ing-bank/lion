@@ -56,6 +56,11 @@ export type ScenarioCheck = {
    * extra. Set only for a use case whose docs lay the example out over several modules (`MULTI_FILE_USE_CASES`).
    */
   allowImportedModules?: boolean;
+  /**
+   * `namedExportsExist` only: also check named imports from bare packages (`lit`, `@open-wc/...`), not just
+   * `@lion/ui/*`. A package Node cannot load is skipped, never failed.
+   */
+  includePackages?: boolean;
 };
 
 export type TestScenario = {

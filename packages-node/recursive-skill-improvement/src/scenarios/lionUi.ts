@@ -394,9 +394,12 @@ export function entrypointChecks(
       // Measured: `LionMenuItem` from `@lion/ui/menu.js` — the class is `LionMenuitem`, small `i` —
       // is refused by the browser ("does not provide an export named 'LionMenuItem'") and the
       // behaviour tier surfaces it only as "Could not import your test module".
+      // Bare packages too (`includePackages`): system/core sample 3 imported `dedupeMixin` from 'lit', as the
+      // docs show, and passed every convention check although lit does not export it.
       type: 'namedExportsExist',
       file,
-      description: "imports only '@lion/ui' bindings the entrypoint exports",
+      includePackages: true,
+      description: 'imports only bindings its @lion/ui entrypoints and packages export',
     },
   ];
 }

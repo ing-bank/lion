@@ -137,3 +137,42 @@ test('every generated scenario asks for it', () => {
   );
   assert.equal(missing.length, 0, `missing on: ${missing.map(s => s.name).join(', ')}`);
 });
+
+// ---- Bare packages (includePackages). Measured: system/core sample 3 copied the docs' import of dedupeMixin from
+// 'lit', which lit does not export; the browser refused the module and the convention checks still passed it. ----
+
+const withPackages = { type: 'namedExportsExist', file: 'src/example.js', includePackages: true } as const;
+
+test('a named import a bare package does not export fails, naming the package', () => {
+  const root = sandbox({ 'src/example.js': "import { dedupeMixin, LitElement } from 'lit';\nexport { dedupeMixin, LitElement };\n" });
+  const outcome = evaluateCheck(root, withPackages, [], { repoRoot });
+  assert.equal(outcome.passed, false);
+  assert.match(outcome.description, /src\/example\.js:1 imports 'dedupeMixin' from 'lit' but that package does not export it/);
+  assert.doesNotMatch(outcome.description, /LitElement' from/, 'a binding lit does export is not reported');
+});
+
+test('named imports a bare package does export pass, and so does the package lion itself uses for dedupeMixin', () => {
+  const root = sandbox({
+    'src/example.js':
+      "import { LitElement, html } from 'lit';\nimport { dedupeMixin } from '@open-wc/dedupe-mixin';\nexport { LitElement, html, dedupeMixin };\n",
+  });
+  assert.equal(evaluateCheck(root, withPackages, [], { repoRoot }).passed, true);
+});
+
+test('without includePackages a bare package is not judged, as before', () => {
+  const root = sandbox({ 'src/example.js': "import { dedupeMixin } from 'lit';\nexport { dedupeMixin };\n" });
+  assert.equal(evaluateCheck(root, { type: 'namedExportsExist', file: 'src/example.js' }, [], { repoRoot }).passed, true);
+});
+
+test('a package Node cannot load is skipped, never failed', () => {
+  const root = sandbox({ 'src/example.js': "import { anything } from 'a-package-that-is-not-installed';\nexport { anything };\n" });
+  assert.equal(evaluateCheck(root, withPackages, [], { repoRoot }).passed, true);
+});
+
+test('every generated scenario checks bare packages too', () => {
+  const scenarios = loadLionUiScenarios({ repoRoot });
+  const without = scenarios.filter(scenario =>
+    scenario.checks?.some(check => check.type === 'namedExportsExist' && !check.includePackages),
+  );
+  assert.deepEqual(without.map(scenario => scenario.name), []);
+});

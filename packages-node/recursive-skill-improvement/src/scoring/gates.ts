@@ -25,6 +25,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { parseSync } from 'oxc-parser';
 
 export type GateName = 'syntax' | 'import-policy' | 'modified';
@@ -414,6 +415,71 @@ export function missingNamedLionUiImports(source: string, repoRoot: string): Mis
         ...offsetToLineColumn(source, entry.importName.start ?? 0),
         available,
       });
+    }
+  }
+  return missing;
+}
+
+/** Export names per bare specifier, per repository: loading a package costs a Node process, so once is enough. */
+const packageExportsCache = new Map<string, string[] | undefined>();
+
+/**
+ * The named exports of a bare package specifier (`lit`, `@open-wc/dedupe-mixin`), as Node resolves it from the
+ * repository root: the package is imported in a child process and its module namespace keys are read.
+ *
+ * `undefined` when the package cannot be loaded under Node (not installed, or it touches the DOM at import), so
+ * the caller cannot judge it and stays silent: a wrongly-flagged correct answer is the defect class this harness
+ * removes. `@lion/ui/*` is not resolved here; `lionUiEntrypointExports` reads it from the exports tree.
+ */
+export function packageExports(repoRoot: string, specifier: string): string[] | undefined {
+  const key = `${repoRoot}\u0000${specifier}`;
+  if (packageExportsCache.has(key)) return packageExportsCache.get(key);
+  const script =
+    'const m = await import(process.argv[1]); process.stdout.write(JSON.stringify(Object.keys(m)));';
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, specifier], {
+    cwd: repoRoot,
+    encoding: 'utf-8',
+    timeout: 20_000,
+  });
+  let names: string[] | undefined;
+  if (run.status === 0) {
+    try {
+      const parsed: unknown = JSON.parse(run.stdout);
+      names = Array.isArray(parsed) ? parsed.filter((name): name is string => typeof name === 'string') : undefined;
+    } catch {
+      names = undefined;
+    }
+  }
+  packageExportsCache.set(key, names);
+  return names;
+}
+
+/**
+ * Named bindings a file imports from a bare package (anything that is neither relative nor `@lion/ui/*`) that
+ * the package does not export.
+ *
+ * Measured: system/core sample 3 copied the docs' `import { dedupeMixin, LitElement } from 'lit'`. lit exports
+ * no dedupeMixin, so the browser refused the module, yet the convention checks passed it: they validated
+ * `@lion/ui` bindings only. A package that cannot be loaded under Node is skipped (see `packageExports`).
+ */
+export function missingNamedPackageImports(source: string, repoRoot: string): MissingNamedImport[] {
+  const result = parseSync('named-package-imports.js', source) as {
+    module?: { staticImports?: OxcStaticImport[] };
+  };
+  const missing: MissingNamedImport[] = [];
+  for (const statement of result.module?.staticImports ?? []) {
+    const specifier = specifierOf(statement.moduleRequest, source);
+    if (!specifier || isRelativeSpecifier(specifier) || specifier.startsWith('@lion/ui/')) continue;
+    if (specifier.startsWith('/') || /^[a-z]+:/i.test(specifier)) continue;
+    const named = (statement.entries ?? []).filter(entry => entry.importName?.kind === 'Name');
+    if (named.length === 0) continue;
+    const available = packageExports(repoRoot, specifier);
+    if (available === undefined) continue;
+    const exported = new Set(available);
+    for (const entry of named) {
+      const imported = entry.importName?.name;
+      if (!imported || exported.has(imported)) continue;
+      missing.push({ specifier, imported, ...offsetToLineColumn(source, entry.importName?.start ?? 0), available });
     }
   }
   return missing;
