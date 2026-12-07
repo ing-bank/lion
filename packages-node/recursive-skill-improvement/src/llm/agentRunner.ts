@@ -7,6 +7,8 @@
  * the model edits files in a sandbox through `createFileToolset`.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { createFileToolset } from './tools.ts';
 import { createChatCompletion, type ChatMessage, type ChatUsage } from './openaiClient.ts';
 import { createAnthropicMessage } from './anthropicClient.ts';
@@ -16,7 +18,42 @@ export type AgentEvent =
   | { type: 'assistant_message'; content: string }
   | { type: 'tool_call'; name: string; arguments: string }
   | { type: 'tool_result'; name: string; result: string }
+  | { type: 'nudge'; reason: NudgeReason; content: string }
   | { type: 'finished'; reason: 'completed' | 'max_turns' };
+
+/**
+ * Why the loop sent a nudge instead of ending:
+ *   - `unchanged`: the turn requested no tool and the deliverable is still the starting file, so ending here
+ *     would record a no-op (measured: use-case/input-file--features, 3 of 3 samples ended on a turn with no tool
+ *     call and no write, one of them on a plan to read more);
+ *   - `truncated`: the turn was cut off at the output-token cap (`finishReason` `length`) before it requested a
+ *     tool, so the model never got to act on what it had planned.
+ */
+export type NudgeReason = 'unchanged' | 'truncated';
+
+/** One model round-trip, kept so a run that ended early can be explained afterwards. */
+export type AgentTurn = {
+  turn: number;
+  /** The provider's finish reason, in the OpenAI vocabulary (`stop`, `tool_calls`, `length`, ...). */
+  finishReason: string | undefined;
+  toolCalls: number;
+  completionTokens: number;
+  /** Characters of visible text in the reply. */
+  textLength: number;
+};
+
+/** At most this many nudges per run: a model that still writes nothing after them has not attempted the task. */
+export const MAX_NUDGES = 2;
+
+/**
+ * The nudge. Generic on purpose: it names the deliverable the prompt already named and says the run is not over,
+ * and it carries no hint about the answer, so a nudged run is measured on the same task as an un-nudged one.
+ */
+export function nudgeMessage(reason: NudgeReason, deliverable: string): string {
+  return reason === 'truncated'
+    ? `Your last reply was cut off at the output limit before it called a tool, and \`${deliverable}\` has not been written. Continue: write the file with the write_file tool, in smaller steps if the content is long.`
+    : `You have not written \`${deliverable}\` yet, so the task is not done. Continue with the task and write the file with the write_file tool; the run ends when you stop calling tools.`;
+}
 
 export type AgentRunOptions = {
   llmConfig: LlmConfig;
@@ -25,6 +62,12 @@ export type AgentRunOptions = {
   sandboxRoot: string;
   /** Upper bound on model round-trips (each may contain several tool calls). */
   maxTurns?: number;
+  /**
+   * The file the task must change, relative to the sandbox. When set, a turn without a tool call ends the run
+   * only if this file has changed since the run started; otherwise the loop nudges (at most `MAX_NUDGES` times).
+   * Unset, the first turn without a tool call ends the run, as before.
+   */
+  deliverable?: string;
   onEvent?: (event: AgentEvent) => void;
 };
 
@@ -41,7 +84,19 @@ export type AgentRunResult = {
    * without it a no-op run is indistinguishable from a wrong answer.
    */
   finalMessage: string;
+  /** Every round-trip, with its finish reason: how a run ended is evidence, not a guess. */
+  turnLog: AgentTurn[];
+  /** Nudges sent, in order. Empty when the model wrote the deliverable or kept calling tools on its own. */
+  nudges: NudgeReason[];
 };
+
+function readOrUndefined(file: string): string | undefined {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+}
 
 export async function runAgent({
   llmConfig,
@@ -49,6 +104,7 @@ export async function runAgent({
   userPrompt,
   sandboxRoot,
   maxTurns = 25,
+  deliverable,
   onEvent,
 }: AgentRunOptions): Promise<AgentRunResult> {
   const toolset = createFileToolset(sandboxRoot);
@@ -68,12 +124,16 @@ export async function runAgent({
   let turns = 0;
   let stopReason: AgentRunResult['stopReason'] = 'max_turns';
   let finalMessage = '';
+  const turnLog: AgentTurn[] = [];
+  const nudges: NudgeReason[] = [];
+  const deliverablePath = deliverable ? path.join(sandboxRoot, deliverable) : undefined;
+  const startingContent = deliverablePath ? readOrUndefined(deliverablePath) : undefined;
 
   for (let turn = 1; turn <= maxTurns; turn++) {
     turns = turn;
     // The Anthropic route takes the system prompt as its own argument and marks the cache breakpoints itself;
     // the transcript (including the system message at index 0) is the same either way.
-    const { message, usage: turnUsage } =
+    const { message, usage: turnUsage, finishReason } =
       llmConfig.provider === 'anthropic-compatible'
         ? await createAnthropicMessage({
             config: llmConfig,
@@ -95,7 +155,28 @@ export async function runAgent({
     }
 
     const pendingToolCalls = message.tool_calls ?? [];
+    turnLog.push({
+      turn,
+      finishReason,
+      toolCalls: pendingToolCalls.length,
+      completionTokens: turnUsage?.completion_tokens ?? 0,
+      textLength: message.content?.length ?? 0,
+    });
     if (pendingToolCalls.length === 0) {
+      const unchanged =
+        deliverablePath !== undefined && readOrUndefined(deliverablePath) === startingContent;
+      if (deliverable && unchanged && nudges.length < MAX_NUDGES && turn < maxTurns) {
+        const reason: NudgeReason = finishReason === 'length' ? 'truncated' : 'unchanged';
+        const content = nudgeMessage(reason, deliverable);
+        nudges.push(reason);
+        onEvent?.({ type: 'nudge', reason, content });
+        // A turn with neither text nor a tool call has nothing to send back (the Messages conversion drops it
+        // too, and an OpenAI-compatible endpoint rejects a null assistant content without tool calls). It is
+        // still in `turnLog`.
+        if (!message.content) messages.pop();
+        messages.push({ role: 'user', content });
+        continue;
+      }
       stopReason = 'completed';
       break;
     }
@@ -127,6 +208,8 @@ export async function runAgent({
     finished: stopReason === 'completed',
     stopReason,
     finalMessage,
+    turnLog,
+    nudges,
   };
 }
 

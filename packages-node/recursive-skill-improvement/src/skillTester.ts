@@ -18,7 +18,7 @@ import { parseMarkdownFile } from './parseFrontmatter.ts';
 import fsGlob from './fsGlob.ts';
 import { resolveLlmConfig, resolveProvider, describeOpenAiCredentialSource } from './config.ts';
 import { runAgent as runOpenAiCompatibleAgent } from './llm/agentRunner.ts';
-import type { AgentEvent } from './llm/agentRunner.ts';
+import type { AgentEvent, AgentTurn, NudgeReason } from './llm/agentRunner.ts';
 import { countReads } from './scoring/reads.ts';
 import { runCopilotAgent } from './llm/copilotRunner.ts';
 import { runClaudeCodeAgent } from './llm/claudeCodeRunner.ts';
@@ -123,6 +123,14 @@ export type ScenarioRunResult = {
     attempted: boolean;
     /** What the model said on the turn that ended the loop, when it ended without acting. */
     finalMessage: string;
+    /**
+     * Per round-trip finish reasons, so a run that ended without writing can be told apart: a reply cut off at
+     * the output cap (`length`) is not the same as a model that chose to stop (`stop`). Our own loop only; the
+     * Copilot and Claude Code runtimes run their own loop and do not report it.
+     */
+    turnLog?: AgentTurn[];
+    /** Nudges our loop sent because a turn ended with no tool call and the deliverable unchanged. */
+    nudges?: NudgeReason[];
   };
 };
 
@@ -331,6 +339,8 @@ export async function runSkillTester(config: SkillTesterConfig): Promise<SkillTe
             onProgress(red(`    ✗ ${event.result.split('\n')[0]}`));
           } else if (event.type === 'assistant_message' && event.content.trim()) {
             onProgress(gray(`    💬 ${truncate(event.content.trim(), 160)}`));
+          } else if (event.type === 'nudge') {
+            onProgress(yellow(`    ↻ nudge (${event.reason}): the turn called no tool and the deliverable is unchanged`));
           }
         };
 
@@ -361,6 +371,7 @@ export async function runSkillTester(config: SkillTesterConfig): Promise<SkillTe
                   userPrompt: scenario.prompt,
                   sandboxRoot,
                   maxTurns,
+                  deliverable: scenario.targetFile,
                   onEvent: onAgentEvent,
                 });
 
@@ -469,6 +480,7 @@ export async function runSkillTester(config: SkillTesterConfig): Promise<SkillTe
             cacheReadTokens: agentRun.usage.cache_read_input_tokens ?? 0,
             attempted,
             finalMessage: agentRun.finalMessage,
+            ...('turnLog' in agentRun ? { turnLog: agentRun.turnLog, nudges: agentRun.nudges } : {}),
             skillFilesRead,
             skillBytesRead,
             dependencyFilesRead,
