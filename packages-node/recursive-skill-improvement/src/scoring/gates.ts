@@ -239,6 +239,66 @@ export function relativeImports(source: string): { value: string; line: number; 
 }
 
 /**
+ * The sandbox files `relativeFile` imports, transitively, out of `candidates` (sandbox-relative paths).
+ *
+ * Followed: relative static imports, dynamic imports of a string literal, and dynamic imports of a template
+ * literal whose fixed parts are a relative path (`import(`./translations/${locale}.js`)`): each `${...}` matches
+ * one path segment's worth of characters. That last form is how the localize docs load a namespace per locale,
+ * so a file it can load counts as imported. Bare and `@lion/ui` specifiers are never sandbox files.
+ */
+export function importedSandboxFiles(sandboxRoot: string, relativeFile: string, candidates: string[]): string[] {
+  const imported = new Set<string>();
+  const queue = [relativeFile];
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  while (queue.length > 0) {
+    const current = queue.shift() as string;
+    const file = path.join(sandboxRoot, current);
+    if (!fs.existsSync(file)) continue;
+    const source = fs.readFileSync(file, 'utf-8');
+    let result: OxcParseResult;
+    try {
+      result = parseSync('imported-files.js', source) as OxcParseResult;
+    } catch {
+      continue;
+    }
+    const dir = path.posix.dirname(current);
+    const matches: string[] = [];
+    const reExports = ((result.module as { staticExports?: { entries?: { moduleRequest?: unknown }[] }[] })
+      ?.staticExports ?? []).flatMap(node => node.entries ?? []);
+    for (const node of [
+      ...(result.module?.staticImports ?? []),
+      ...(result.module?.dynamicImports ?? []),
+      ...reExports,
+    ]) {
+      const request = node.moduleRequest as { start?: number; end?: number } | undefined;
+      if (typeof request?.start !== 'number' || typeof request.end !== 'number') continue;
+      const raw = source.slice(request.start, request.end).trim();
+      if (raw.startsWith('`') && raw.endsWith('`')) {
+        const body = raw.slice(1, -1);
+        if (!isRelativeSpecifier(body)) continue;
+        const parts = body.split(/\$\{[^}]*\}/);
+        const resolvedParts = path.posix.normalize(`${dir}/${parts.join('\u0000')}`).split('\u0000');
+        const pattern = new RegExp(`^${resolvedParts.map(escape).join('[^/]+')}$`);
+        matches.push(...candidates.filter(candidate => pattern.test(candidate)));
+        continue;
+      }
+      const value = raw.replace(/^['"]|['"]$/g, '');
+      if (!isRelativeSpecifier(value)) continue;
+      const target = path.posix.normalize(`${dir}/${value}`);
+      matches.push(
+        ...[target, `${target}.js`, `${target}.mjs`, `${target}/index.js`].filter(name => candidates.includes(name)),
+      );
+    }
+    for (const match of matches) {
+      if (match === relativeFile || imported.has(match)) continue;
+      imported.add(match);
+      queue.push(match);
+    }
+  }
+  return [...imported];
+}
+
+/**
  * Relative imports of `relativeFile` that resolve to no file in the same sandbox.
  *
  * A relative import is the one specifier class the entrypoint checks cannot see: `@lion/ui/*` is

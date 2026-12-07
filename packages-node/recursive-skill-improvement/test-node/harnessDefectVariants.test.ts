@@ -214,6 +214,43 @@ export class MyElem extends ScopedElementsMixin(LitElement) {
 `;
 const FROM_ENDPOINT = "const response = await fetch('/api/search?q=' + encodeURIComponent(value)); this.options = await response.json();";
 
+// ---- icon--icon-sets / localize--usage-for-component-developers: the docs' multi-file layouts. ----
+const ICON_DELIVERABLE = `${SCOPED}import { LionIcon, icons } from '@lion/ui/icon.js';
+icons.addIconResolver('lion', (iconset, name) => {
+  switch (iconset) {
+    case 'bugs':
+      return import('./assets/iconset-bugs.js').then(module => module[name]);
+    default:
+      throw new Error('Unknown iconset ' + iconset);
+  }
+});
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-icon': LionIcon };
+  render() { return html\`<lion-icon icon-id="lion:bugs:bug01" aria-label="Bug"></lion-icon>\`; }
+}
+`;
+const iconFiles = (iconset: string) => ({
+  'src/my-elem.js': ICON_DELIVERABLE,
+  'src/assets/iconset-bugs.js': iconset,
+  'src/assets/bugs/bug01.svg.js':
+    'export default tag => tag`<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"></circle></svg>`;\n',
+});
+const LOCALIZE_DELIVERABLE = `import { LitElement, html } from 'lit';
+import { LocalizeMixin } from '@lion/ui/localize.js';
+export class MyElem extends LocalizeMixin(LitElement) {
+  static get localizeNamespaces() {
+    return [{ 'my-elem': locale => import(\`./translations/\${locale}.js\`) }, ...super.localizeNamespaces];
+  }
+  render() { return html\`<p>\${this.msgLit('my-elem:greeting')}</p>\`; }
+}
+`;
+const localizeFiles = (locales: string[]) => ({
+  'src/my-elem.js': LOCALIZE_DELIVERABLE,
+  ...Object.fromEntries(
+    locales.map(locale => [`src/translations/${locale}.js`, `export default { greeting: 'Hello (${locale})' };\n`]),
+  ),
+});
+
 export const variants: Record<string, Variant> = {
   // The shape of samples 2 and 3: lion-button-submit, which the docs show under "Native form integration".
   'button-submit-subclass': {
@@ -431,6 +468,32 @@ export const variants: Record<string, Variant> = {
     pass: false,
     failsOn: /the server answer contains an option that begins with the typed text/,
     files: { 'src/my-elem.js': serverCombobox(FROM_ENDPOINT, '[]') },
+  },
+  // The docs' layout: a resolver that lazily imports one module per icon set.
+  'icon-sets-docs-layout': {
+    scenario: 'use-case/icon--icon-sets',
+    pass: true,
+    files: iconFiles("import bug01 from './bugs/bug01.svg.js';\nexport { bug01 };\n"),
+  },
+  // The icon set module does not export the icon the element asks for.
+  'icon-sets-icon-missing': {
+    scenario: 'use-case/icon--icon-sets',
+    pass: false,
+    failsOn: /lion:bugs:bug01 is displayed/,
+    files: iconFiles("import bug02 from './bugs/bug01.svg.js';\nexport { bug02 };\n"),
+  },
+  // The docs' layout: one translations module per locale, loaded by a template-literal dynamic import.
+  'localize-docs-layout': {
+    scenario: 'use-case/localize--usage-for-component-developers',
+    pass: true,
+    files: localizeFiles(['en-GB', 'en-US', 'en', 'nl-NL', 'nl']),
+  },
+  // No translations module was written: the namespace cannot load.
+  'localize-no-translations': {
+    scenario: 'use-case/localize--usage-for-component-developers',
+    pass: false,
+    failsOn: /could not be loaded|the localized message is rendered/,
+    files: localizeFiles([]),
   },
   'sub-forms-documented': {
     scenario: 'use-case/form--sub-forms',

@@ -49,6 +49,13 @@ export type ScenarioCheck = {
   description?: string;
   /** Relative importance in the aggregate score (default 1). */
   weight?: number;
+  /**
+   * `noExtraFiles` only: also accept a file the deliverable imports, directly or through another accepted file
+   * (a relative static import, a dynamic import of a literal, or a dynamic import of a template literal such as
+   * `./translations/${locale}.js`, which accepts the files its fixed parts match). A file nothing imports is still
+   * extra. Set only for a use case whose docs lay the example out over several modules (`MULTI_FILE_USE_CASES`).
+   */
+  allowImportedModules?: boolean;
 };
 
 export type TestScenario = {

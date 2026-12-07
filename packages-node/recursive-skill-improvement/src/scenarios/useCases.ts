@@ -243,6 +243,26 @@ export async function deriveUseCaseScenarios(options: DeriveUseCasesOptions): Pr
 }
 
 /**
+ * Use cases whose docs lay the example out over several modules, so a single-file run cannot follow them. Every
+ * other use case is one file, and its prompt says "create that file only". For these, the prompt allows the modules
+ * the deliverable imports, and `noExtraFiles` accepts a file only when the deliverable imports it (see
+ * `allowImportedModules`): a stray file nothing imports is still extra.
+ *
+ * Measured: icon--icon-sets and localize--usage-for-component-developers failed 2 of 3 samples each because the
+ * sample followed the docs and imported a module the run did not let it create, while the sample that inlined the
+ * data passed. The check could not be satisfied by the documented layout.
+ *
+ * Data, like `INTERACTION_ONLY_USE_CASES`: adding an entry is a deliberate act with its reason, and
+ * `test-node/multiFileUseCases.test.ts` requires every entry to name a derived scenario.
+ */
+export const MULTI_FILE_USE_CASES: Record<string, string> = {
+  'use-case/icon--icon-sets':
+    'the docs register an icon resolver that lazily imports one module per icon set (docs/components/icon/overview.md)',
+  'use-case/localize--usage-for-component-developers':
+    'the docs store translations in one module per locale, "by convention" (localize use-cases, "Storing data")',
+};
+
+/**
  * The derivation itself. Synchronous, because the scenario registry (`loadLionUiScenarios`) is synchronous
  * and must include these scenarios: `eval:list` reaches the documented use cases only because it does.
  */
@@ -339,6 +359,7 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
 
       const target = targetFileFor(unit);
       const producedClass = classNameFor(unit);
+      const multiFile = Object.hasOwn(MULTI_FILE_USE_CASES, name);
       const checks: ScenarioCheck[] = [
         { type: 'exists', file: target },
         {
@@ -358,11 +379,18 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
           description: 'does not use a global define entrypoint',
         },
         subclassCheck(target, documentedExtensions(body)),
-        {
-          type: 'noExtraFiles',
-          file: target,
-          description: `creates no files other than the deliverable`,
-        },
+        multiFile
+          ? {
+              type: 'noExtraFiles',
+              file: target,
+              allowImportedModules: true,
+              description: `creates no files other than the deliverable and the modules it imports`,
+            }
+          : {
+              type: 'noExtraFiles',
+              file: target,
+              description: `creates no files other than the deliverable`,
+            },
       ];
 
       // The behaviour axis: every use case has an entry in behaviours/ (see useCaseBehaviour.ts). It throws
@@ -387,7 +415,9 @@ export function deriveUseCaseScenariosSync(options: DeriveUseCasesOptions): Deri
             entry: behaviourEntry,
           }),
           prompt: [
-            `Create \`${target}\`. Create that file only — nothing else.`,
+            multiFile
+              ? `Create \`${target}\`, and the modules it imports if it needs any — nothing else.`
+              : `Create \`${target}\`. Create that file only — nothing else.`,
             `It must export a class named \`${producedClass}\`.`,
             `Goal: ${goal}`,
           ].join(' '),

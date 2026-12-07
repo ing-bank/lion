@@ -31,7 +31,7 @@ import path from 'node:path';
 import { diffLines } from 'diff';
 import type { ScenarioCheck } from '../scenarios/types.ts';
 import type { GateResult } from './gates.ts';
-import { unusedImportNames, unresolvedRelativeImports, missingNamedLionUiImports, findRepoRoot, stripComments } from './gates.ts';
+import { unusedImportNames, unresolvedRelativeImports, missingNamedLionUiImports, findRepoRoot, stripComments, importedSandboxFiles } from './gates.ts';
 
 export type FileScore = {
   path: string;
@@ -195,7 +195,11 @@ export function evaluateCheck(
 
   if (check.type === 'noExtraFiles') {
     // The deliverable itself is never "extra", even when a caller forgets declaredFiles.
-    const unexpected = unexpectedFiles(sandboxRoot, [...declaredFiles, check.file]);
+    let unexpected = unexpectedFiles(sandboxRoot, [...declaredFiles, check.file]);
+    if (check.allowImportedModules) {
+      const imported = new Set(importedSandboxFiles(sandboxRoot, check.file, unexpected));
+      unexpected = unexpected.filter(file => !imported.has(file));
+    }
     return {
       description:
         unexpected.length === 0
