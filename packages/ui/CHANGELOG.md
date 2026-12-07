@@ -1,5 +1,24 @@
 # @lion/ui
 
+## 0.28.0
+
+### Minor Changes
+
+- 9c73d74: Fix: update locale handling for Intl.DisplayNames and Intl.NumberFormat
+- 06bbc36: Number validators support amount dropdown component
+
+### Patch Changes
+
+- eee07a5: Allow `formatDate` to format ISO date-only strings without shifting the calendar day across time zones.
+- a71e908: Close the input datepicker calendar when the field becomes disabled or read-only.
+- 66d6710: [menu] add an export for InteractiveListMixin
+- 7e5a3cd: Support configurable fixtures and overlay behavior in shared component suites while preserving Lion defaults.
+- 65adb4d: [pagination] allow locale to consist only out of country part
+- 7a3cdae: [menu] add support for setting focus to a focusableNode inside a CustomElement
+- aef336a: prevent LocalizeMixin to use additional microtask when namespace are loaded
+- f6c2423: [localize] test if number removes the group separator when it is between thousand and ten thousand
+- d6a3ef2: [input-stepper] reset default validators after min or max change
+
 ## 0.27.0
 
 ### Minor Changes
