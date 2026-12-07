@@ -194,6 +194,26 @@ export function LoginForm() {
 }
 `;
 
+// ---- combobox--server-interaction: the docs' DemoServerSide, with the data from a real endpoint or simulated. ----
+const serverCombobox = (load: string, render = 'this.options') => `${SCOPED}import { repeat } from 'lit/directives/repeat.js';
+import { LionCombobox } from '@lion/ui/combobox.js';
+import { LionOption } from '@lion/ui/listbox.js';
+const local = ['lorem', 'ipsum', 'chard', 'chicory', 'amet'];
+const fetchMyData = val => new Promise(resolve => setTimeout(() => resolve(local.filter(item => item.includes(val.toLowerCase()))), 300));
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-combobox': LionCombobox, 'lion-option': LionOption };
+  static properties = { options: { type: Array } };
+  constructor() { super(); this.options = []; }
+  async load(e) { const value = e.target.value; ${load} }
+  render() {
+    return html\`<lion-combobox name="search" label="Search" .showAllOnEmpty=\${true} @input=\${this.load}>
+      \${repeat(${render}, entry => entry, entry => html\`<lion-option .choiceValue=\${entry}>\${entry}</lion-option>\`)}
+    </lion-combobox>\`;
+  }
+}
+`;
+const FROM_ENDPOINT = "const response = await fetch('/api/search?q=' + encodeURIComponent(value)); this.options = await response.json();";
+
 export const variants: Record<string, Variant> = {
   // The shape of samples 2 and 3: lion-button-submit, which the docs show under "Native form integration".
   'button-submit-subclass': {
@@ -392,6 +412,25 @@ export const variants: Record<string, Variant> = {
     pass: false,
     failsOn: /the lion-form is upgraded/,
     files: { 'src/login-form.js': loginTemplate('void [LionForm, LionInput, LionInputEmail];') },
+  },
+  // Samples 1 and 3: a real endpoint, which the sandbox does not have.
+  'combobox-real-endpoint': {
+    scenario: 'use-case/combobox--server-interaction',
+    pass: true,
+    files: { 'src/my-elem.js': serverCombobox(FROM_ENDPOINT) },
+  },
+  // Sample 2: the docs' simulated server.
+  'combobox-simulated-server': {
+    scenario: 'use-case/combobox--server-interaction',
+    pass: true,
+    files: { 'src/my-elem.js': serverCombobox('this.options = await fetchMyData(value);') },
+  },
+  // The answer is fetched and then never rendered into the combobox.
+  'combobox-answer-not-rendered': {
+    scenario: 'use-case/combobox--server-interaction',
+    pass: false,
+    failsOn: /the server answer contains an option that begins with the typed text/,
+    files: { 'src/my-elem.js': serverCombobox(FROM_ENDPOINT, '[]') },
   },
   'sub-forms-documented': {
     scenario: 'use-case/form--sub-forms',

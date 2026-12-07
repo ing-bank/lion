@@ -342,30 +342,47 @@ export const comboboxBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'options fetched after typing are rendered into the combobox, and the textbox is then autocompleted with the first option that begins with the typed text',
+    // There is no server in the sandbox, so a file that fetches from a real endpoint (fetch('/api/search?q=c'))
+    // could never get an answer, while the docs' simulated fetchMyData passed: the spec measured where the data
+    // came from, not what the combobox does with it. For the duration of the check, fetch answers every request
+    // the way the docs' server does: after a delay, with a JSON array of option strings. It is restored after.
     check: async ({ documented, within, settle, expect }) => {
-      await settle();
-      const input = within(documented, 'input')[0];
-      expect(input, 'the combobox has a textbox').to.not.equal(undefined);
+      const realFetch = window.fetch;
+      const answer = ['Apple', 'Celery', 'Cherry', 'Chicory', 'Lemon'];
+      window.fetch = async () => {
+        await new Promise(resolve => setTimeout(resolve, 200));
+        return new Response(JSON.stringify(answer), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      };
+      try {
+        await settle();
+        const input = within(documented, 'input')[0];
+        expect(input, 'the combobox has a textbox').to.not.equal(undefined);
 
-      input.focus();
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true, composed: true }));
-      input.value = 'c';
-      input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-      input.dispatchEvent(new KeyboardEvent('keyup', { key: 'c', bubbles: true, composed: true }));
-      await settle();
-      // The server answer arrives asynchronously; wait for the textbox to be completed (up to 6 seconds).
-      const deadline = Date.now() + 6000;
-      while (input.value.toLowerCase() === 'c' && Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+        input.focus();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true, composed: true }));
+        input.value = 'c';
+        input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        input.dispatchEvent(new KeyboardEvent('keyup', { key: 'c', bubbles: true, composed: true }));
+        await settle();
+        // The server answer arrives asynchronously; wait for the textbox to be completed (up to 6 seconds).
+        const deadline = Date.now() + 6000;
+        while (input.value.toLowerCase() === 'c' && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        await settle();
+        const begins = documented.formElements
+          .map(option => String(option.choiceValue))
+          .find(label => label.toLowerCase().startsWith('c'));
+        expect(begins, 'the server answer contains an option that begins with the typed text').to.not.equal(
+          undefined,
+        );
+        expect(input.value, 'the rendered options autocomplete the textbox').to.equal(begins);
+      } finally {
+        window.fetch = realFetch;
       }
-      await settle();
-      const begins = documented.formElements
-        .map(option => String(option.choiceValue))
-        .find(label => label.toLowerCase().startsWith('c'));
-      expect(begins, 'the server answer contains an option that begins with the typed text').to.not.equal(
-        undefined,
-      );
-      expect(input.value, 'the rendered options autocomplete the textbox').to.equal(begins);
     },
   },
 
