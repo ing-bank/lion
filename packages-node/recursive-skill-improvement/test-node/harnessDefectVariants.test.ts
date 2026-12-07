@@ -251,6 +251,15 @@ const localizeFiles = (locales: string[]) => ({
   ),
 });
 
+// ---- G1, fixed in c7bbfcee9 (fresh elements through a scoped host): documented, scoped files pass. ----
+const scopedOnly = (imports: string, map: string, markup: string) => `${SCOPED}${imports}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { ${map} };
+  render() { return html\`${markup}\`; }
+}
+`;
+const ICON_SVG = "html`<svg viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"></circle></svg>`";
+
 export const variants: Record<string, Variant> = {
   // The shape of samples 2 and 3: lion-button-submit, which the docs show under "Native form integration".
   'button-submit-subclass': {
@@ -494,6 +503,74 @@ export const variants: Record<string, Variant> = {
     pass: false,
     failsOn: /could not be loaded|the localized message is rendered/,
     files: localizeFiles([]),
+  },
+  'g1-icon-accessibility': {
+    scenario: 'use-case/icon--accessibility',
+    pass: true,
+    files: {
+      'src/my-elem.js': scopedOnly(
+        "import { LionIcon } from '@lion/ui/icon.js';",
+        "'lion-icon': LionIcon",
+        `<lion-icon .svg=\${${ICON_SVG}} aria-label="Pointing left"></lion-icon>`,
+      ),
+    },
+  },
+  // A labelled icon that hides itself anyway.
+  'g1-icon-accessibility-hidden': {
+    scenario: 'use-case/icon--accessibility',
+    pass: false,
+    failsOn: /a labelled icon is not hidden/,
+    files: {
+      'src/my-elem.js': scopedOnly(
+        "import { LionIcon } from '@lion/ui/icon.js';\nclass HiddenIcon extends LionIcon { updated(changed) { super.updated(changed); this.setAttribute('aria-hidden', 'true'); } }",
+        "'lion-icon': HiddenIcon",
+        `<lion-icon .svg=\${${ICON_SVG}} aria-label="Pointing left"></lion-icon>`,
+      ),
+    },
+  },
+  'g1-icon-styling': {
+    scenario: 'use-case/icon--styling',
+    pass: true,
+    files: {
+      'src/my-elem.js': scopedOnly(
+        "import { LionIcon } from '@lion/ui/icon.js';",
+        "'lion-icon': LionIcon",
+        `<lion-icon .svg=\${${ICON_SVG}} style="width: 160px; height: 160px; fill: blue;"></lion-icon>`,
+      ),
+    },
+  },
+  'g1-drawer-positioning': {
+    scenario: 'use-case/drawer--positioning',
+    pass: true,
+    files: {
+      'src/my-elem.js': scopedOnly(
+        "import { LionDrawer } from '@lion/ui/drawer.js';",
+        "'lion-drawer': LionDrawer",
+        '<lion-drawer position="right"><button slot="invoker">Menu</button><p slot="headline">Headline</p><div slot="content">Content</div></lion-drawer>',
+      ),
+    },
+  },
+  'g1-tooltip-arrow': {
+    scenario: 'use-case/tooltip--arrow',
+    pass: true,
+    files: {
+      'src/my-elem.js': scopedOnly(
+        "import { LionTooltip } from '@lion/ui/tooltip.js';",
+        "'lion-tooltip': LionTooltip",
+        '<lion-tooltip has-arrow><button slot="invoker">Hover me</button><div slot="content">Hello</div></lion-tooltip>',
+      ),
+    },
+  },
+  'g1-tooltip-invokerrelation': {
+    scenario: 'use-case/tooltip--invokerrelation',
+    pass: true,
+    files: {
+      'src/my-elem.js': scopedOnly(
+        "import { LionTooltip } from '@lion/ui/tooltip.js';",
+        "'lion-tooltip': LionTooltip",
+        '<lion-tooltip .config=\${{ invokerRelation: "label" }}><button slot="invoker">?</button><div slot="content">Help</div></lion-tooltip>',
+      ),
+    },
   },
   'sub-forms-documented': {
     scenario: 'use-case/form--sub-forms',
