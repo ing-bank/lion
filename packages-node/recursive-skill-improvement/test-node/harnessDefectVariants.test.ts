@@ -86,6 +86,63 @@ export class MyElem extends ScopedElementsMixin(LitElement) {
 const NATIONAL = `<lion-input-tel label="Strategy" name="a" .modelValue=\${'+46707123456'} format-strategy="national"></lion-input-tel>`;
 const PARENTHESES = `<lion-input-tel label="Style" name="b" .modelValue=\${'+46707123456'} format-country-code-style="parentheses"></lion-input-tel>`;
 
+// ---- fieldset--disabled: a field disabled in its own markup (the docs' FirstName2) is explicit. ----
+const fieldset = (inner: string, extra = '', input = 'LionInput') => `${SCOPED}import { LionFieldset } from '@lion/ui/fieldset.js';
+import { LionInput } from '@lion/ui/input.js';
+${extra}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-fieldset': LionFieldset, 'lion-input': ${input} };
+  render() { return html\`<lion-fieldset name="nameGroup" label="Name" disabled>${inner}</lion-fieldset>\`; }
+}
+`;
+const FIELDSET_DOCS = `<lion-input name="FirstName" label="First Name"></lion-input>
+  <lion-input name="LastName" label="Last Name"></lion-input>
+  <lion-fieldset name="nameGroup2" label="Name">
+    <lion-input name="FirstName2" label="First Name" disabled></lion-input>
+    <lion-input name="LastName2" label="Last Name"></lion-input>
+  </lion-fieldset>`;
+
+// ---- input-file--parameters: "rejects" as lion and the docs mean it (FAIL, left out of file-list-changed). ----
+const inputFile = (extra = '', cls = 'LionInputFile') => `${SCOPED}import { LionInputFile } from '@lion/ui/input-file.js';
+${extra}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-input-file': ${cls} };
+  render() { return html\`<lion-input-file multiple label="Attachments" max-file-size="1024000" accept="application/PDF"></lion-input-file>\`; }
+}
+`;
+
+// ---- accordion--distribute-new-elements: the docs' example, with labels the prompt never gave. ----
+const accordion = (appendLabel: string, pushLabel: string, pushBody = 'this.collection = [...this.collection, { invoker: "header " + i, content: "content " + i }];') => `${SCOPED}import { LionAccordion } from '@lion/ui/accordion.js';
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-accordion': LionAccordion };
+  static properties = { collection: { type: Array } };
+  constructor() { super(); this.collection = []; }
+  render() {
+    return html\`
+      <lion-accordion id="appendAccordion">
+        <h4 slot="invoker"><button>header 1</button></h4><p slot="content">content 1</p>
+      </lion-accordion>
+      <button @click=\${this.append}>${appendLabel}</button>
+      <lion-accordion id="pushAccordion">
+        <h4 slot="invoker"><button>header 1</button></h4><p slot="content">content 1</p>
+        \${this.collection.map(item => html\`<h4 slot="invoker"><button>\${item.invoker}</button></h4><p slot="content">\${item.content}</p>\`)}
+      </lion-accordion>
+      <button @click=\${this.push}>${pushLabel}</button>\`;
+  }
+  append() {
+    const accordion = this.shadowRoot.querySelector('#appendAccordion');
+    const invoker = document.createElement('h4');
+    invoker.setAttribute('slot', 'invoker');
+    invoker.innerHTML = '<button>header 2</button>';
+    const content = document.createElement('p');
+    content.setAttribute('slot', 'content');
+    content.innerText = 'content 2';
+    accordion.append(invoker, content);
+  }
+  push() { const i = this.collection.length + 2; ${pushBody} }
+}
+`;
+
 export const variants: Record<string, Variant> = {
   // The shape of samples 2 and 3: lion-button-submit, which the docs show under "Native form integration".
   'button-submit-subclass': {
@@ -158,6 +215,73 @@ export const variants: Record<string, Variant> = {
         'StaticTel',
       ),
     },
+  },
+  // The docs' example as written: FirstName2 is disabled in its own markup and stays disabled.
+  'fieldset-docs-example': {
+    scenario: 'use-case/fieldset--disabled',
+    pass: true,
+    files: { 'src/my-elem.js': fieldset(FIELDSET_DOCS) },
+  },
+  // The fields never come back: enabling the fieldset leaves them disabled.
+  'fieldset-fields-stay-disabled': {
+    scenario: 'use-case/fieldset--disabled',
+    pass: false,
+    failsOn: /enabling the fieldset enables its other fields/,
+    files: {
+      'src/my-elem.js': fieldset(
+        FIELDSET_DOCS,
+        'class StuckInput extends LionInput { retractRequestToBeDisabled() { this._requestedToBeDisabled = false; } }',
+        'StuckInput',
+      ),
+    },
+  },
+  // Enabling the fieldset also enables the explicitly disabled fields.
+  'fieldset-explicit-lost': {
+    scenario: 'use-case/fieldset--disabled',
+    pass: false,
+    failsOn: /an explicitly disabled field stays disabled/,
+    files: {
+      'src/my-elem.js': fieldset(
+        FIELDSET_DOCS,
+        'class ForgetfulInput extends LionInput { retractRequestToBeDisabled() { if (this._requestedToBeDisabled) { this._requestedToBeDisabled = false; this.disabled = false; } } }',
+        'ForgetfulInput',
+      ),
+    },
+  },
+  'input-file-documented': {
+    scenario: 'use-case/input-file--parameters',
+    pass: true,
+    files: { 'src/my-elem.js': inputFile() },
+  },
+  // The rejected file is still handed out in file-list-changed.
+  'input-file-rejected-file-delivered': {
+    scenario: 'use-case/input-file--parameters',
+    pass: false,
+    failsOn: /the file over max-file-size is not delivered in file-list-changed/,
+    files: {
+      'src/my-elem.js': inputFile(
+        'class LeakyInputFile extends LionInputFile { _processFiles(files) { super._processFiles(files); this._dispatchFileListChangeEvent(Array.from(files)); } }',
+        'LeakyInputFile',
+      ),
+    },
+  },
+  // Sample 3's labels: "Push to accordion collection" instead of the docs' leftover "Push to tabs collection".
+  'accordion-own-labels': {
+    scenario: 'use-case/accordion--distribute-new-elements',
+    pass: true,
+    files: { 'src/my-elem.js': accordion('Append dom elements', 'Push to accordion collection') },
+  },
+  'accordion-docs-labels': {
+    scenario: 'use-case/accordion--distribute-new-elements',
+    pass: true,
+    files: { 'src/my-elem.js': accordion('Append dom elements', 'Push to tabs collection') },
+  },
+  // Only one of the two ways works: the push button does not render anything new.
+  'accordion-push-does-nothing': {
+    scenario: 'use-case/accordion--distribute-new-elements',
+    pass: false,
+    failsOn: /two buttons each add an invoker and content to an accordion/,
+    files: { 'src/my-elem.js': accordion('Append dom elements', 'Push to accordion collection', 'void i;') },
   },
   'sub-forms-documented': {
     scenario: 'use-case/form--sub-forms',

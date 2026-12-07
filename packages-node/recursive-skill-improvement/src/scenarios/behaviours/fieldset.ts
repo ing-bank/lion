@@ -38,14 +38,22 @@ export const fieldsetBehaviours: Record<string, UseCaseBehaviour> = {
         expect(field.disabled, 'every field of a disabled fieldset is disabled').to.equal(true);
       }
 
-      // A field disabled explicitly by the user, as opposed to by the fieldset.
-      const explicit = fields[0];
+      // Fields disabled explicitly, as opposed to by the fieldset: the ones the produced file disabled in their own
+      // markup (the docs' example does, on FirstName2), read from DisabledMixin's record of the consumer's own
+      // setting, plus one the check disables itself. The old check only knew about its own, so the docs' example,
+      // copied as is, failed "enabling the fieldset enables its other fields" on FirstName2.
+      const disabledInMarkup = fields.filter(field => field.__restoreDisabledTo === true);
+      const others = fields.filter(field => !disabledInMarkup.includes(field));
+      expect(others.length, 'the fieldset has fields that are not disabled on their own').to.be.above(0);
+      const explicit = others[0];
       explicit.disabled = true;
       await settle();
       documented.disabled = false;
       await settle();
-      expect(explicit.disabled, 'an explicitly disabled field stays disabled').to.equal(true);
-      for (const field of fields.slice(1)) {
+      for (const field of [explicit, ...disabledInMarkup]) {
+        expect(field.disabled, 'an explicitly disabled field stays disabled').to.equal(true);
+      }
+      for (const field of others.slice(1)) {
         expect(field.disabled, 'enabling the fieldset enables its other fields').to.equal(false);
       }
     },

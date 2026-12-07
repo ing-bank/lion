@@ -81,17 +81,29 @@ export const inputFileBehaviours: Record<string, UseCaseBehaviour> = {
       documented.accept = '';
       documented.maxFileSize = 2;
       await settle();
-      const transfer = new DataTransfer();
-      transfer.items.add(new File(['hello'], 'too-big.txt', { type: 'text/plain' }));
-      native.files = transfer.files;
-      native.dispatchEvent(new Event('change', { bubbles: true }));
-      await settle();
+      // What "rejects" means in lion, and in the docs' own "Maximum File Size" example, which reads
+      // ev.detail.newFiles: the file gets a FAIL upload response and is left out of file-list-changed. It stays in
+      // modelValue (the docs' validator example reads invalid files from there), so modelValue is not asserted;
+      // the old check required it to be absent from modelValue and failed every sample on that.
+      const delivered = [];
+      documented.addEventListener('file-list-changed', ev => {
+        delivered.push(...ev.detail.newFiles.map(file => file.name));
+      });
+      const select = async (name, content) => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([content], name, { type: 'text/plain' }));
+        native.files = transfer.files;
+        native.dispatchEvent(new Event('change', { bubbles: true }));
+        await settle();
+      };
+      await select('too-big.txt', 'hello');
       const rejected = documented.uploadResponse?.find(entry => entry.name === 'too-big.txt');
       expect(rejected?.status, 'a file over max-file-size fails').to.equal('FAIL');
-      expect(
-        documented.modelValue.map(file => file.name),
-        'the file over max-file-size is not selected',
-      ).to.not.include('too-big.txt');
+      expect(delivered, 'the file over max-file-size is not delivered in file-list-changed').to.not.include(
+        'too-big.txt',
+      );
+      await select('small.txt', 'a');
+      expect(delivered, 'a file within max-file-size is delivered in file-list-changed').to.include('small.txt');
     },
   },
 

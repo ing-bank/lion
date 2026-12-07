@@ -128,30 +128,38 @@ export const accordionBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'an invoker and content added at runtime, by DOM append or by rendering new markup, become a working panel',
+    // The triggers are found by role, not by label: the prompt never states the labels, and the docs' second label
+    // ("Push to tabs collection") is a leftover from the tabs docs. The demand is unchanged: two triggers (the docs
+    // show appending DOM and pushing to the rendered collection), each adding an invoker whose panel works.
+    // A button that adds nothing (a reset, a remove) is clicked and passed over, never counted.
     check: async ({ all, within, settle, expect }) => {
       await settle();
-      for (const label of ['Append dom elements', 'Push to tabs collection']) {
-        const trigger = all('button').find(button => button.textContent.trim() === label);
-        expect(trigger, `the "${label}" button is rendered`).to.not.equal(undefined);
-        const accordions = all('lion-accordion');
+      const accordions = all('lion-accordion');
+      expect(accordions.length, 'an accordion is rendered').to.be.above(0);
+      const triggers = all('button').filter(button => !accordions.some(accordion => accordion.contains(button)));
+      let adding = 0;
+      for (const trigger of triggers) {
+        const label = trigger.textContent.trim();
         const before = accordions.map(accordion => within(accordion, 'button').length);
         trigger.click();
         await settle();
         const grownIndex = accordions.findIndex(
           (accordion, index) => within(accordion, 'button').length > before[index],
         );
-        expect(grownIndex, `${label} adds an invoker to an accordion`).to.not.equal(-1);
+        if (grownIndex === -1) continue;
+        adding += 1;
         const accordion = accordions[grownIndex];
         const buttons = within(accordion, 'button');
         const added = buttons[buttons.length - 1];
         added.click();
         await settle();
-        expect(added.getAttribute('aria-expanded'), 'the added invoker expands its panel').to.equal(
+        expect(added.getAttribute('aria-expanded'), `"${label}": the added invoker expands its panel`).to.equal(
           'true',
         );
         const content = within(accordion, '#' + CSS.escape(added.getAttribute('aria-controls')))[0];
-        expect(getComputedStyle(content).display, 'the added content is shown').to.not.equal('none');
+        expect(getComputedStyle(content).display, `"${label}": the added content is shown`).to.not.equal('none');
       }
+      expect(adding, 'two buttons each add an invoker and content to an accordion').to.be.at.least(2);
     },
   },
 };
