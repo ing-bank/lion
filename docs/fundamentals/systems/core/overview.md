@@ -28,13 +28,23 @@ import { LitElement, html, render } from 'lit-element';
 
 ## Features
 
-- [function to deduplicate mixins (dedupeMixin)](#deduping-of-mixins)
-- Mixin to handle disabled (DisabledMixin)
-- Mixin to handle disabled AND tabIndex (DisabledWithTabIndexMixin)
-- Mixin to manage auto-generated needed slot elements in light dom (SlotMixin)
-- Mixin to create scoped styles in LightDOM-using components (ScopedStylesMixin)
+Each building block is imported from a specific module. There is no single entrypoint for them:
 
-> These features are not well documented - care to help out?
+| Building block | Import it from |
+| --- | --- |
+| `dedupeMixin` | `@open-wc/dedupe-mixin` |
+| `DisabledMixin` | `@lion/ui/core.js` |
+| `DisabledWithTabIndexMixin` | `@lion/ui/core.js` |
+| `SlotMixin` | `@lion/ui/core.js` |
+| `ScopedStylesMixin` | `@lion/ui/core.js` |
+
+```js
+import { dedupeMixin } from '@open-wc/dedupe-mixin';
+import { DisabledMixin, SlotMixin } from '@lion/ui/core.js';
+```
+
+Never guess a specifier from the mixin name: `@lion/ui/core.js` exports the lion mixins, and `dedupeMixin` is the one
+that comes from the separate `@open-wc/dedupe-mixin` package.
 
 ## Installation
 
