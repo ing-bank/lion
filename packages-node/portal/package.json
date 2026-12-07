@@ -1,0 +1,47 @@
+{
+  "name": "@lion/portal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The extension layer of the Lion portal: re-exports mdjs for a portal, owns the ordered remark pipeline and the Lion portal plugins.",
+  "license": "MIT",
+  "author": "ing-bank",
+  "homepage": "https://github.com/ing-bank/lion/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ing-bank/lion.git",
+    "directory": "packages-node/portal"
+  },
+  "type": "module",
+  "exports": {
+    "./mdjs": "./src/mdjs.mjs",
+    "./remark": "./src/remark.mjs",
+    "./plugins/extend-pages": "./src/plugins/extend-pages.mjs",
+    "./plugins/dedupe-page-imports": "./src/plugins/dedupe-page-imports.mjs",
+    "./plugins/process-demos": "./src/plugins/process-demos.mjs",
+    "./plugins/modified-time": "./src/plugins/modified-time.mjs",
+    "./plugins/rewrite-md-links": "./src/plugins/rewrite-md-links.mjs"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "npm run test:node",
+    "test:node": "mocha 'test-node/**/*.test.mjs'"
+  },
+  "dependencies": {
+    "es-module-lexer": "^1.7.0",
+    "remark-extend": "^0.5.3",
+    "unist-util-visit": "^5.0.0"
+  },
+  "peerDependencies": {
+    "@mdjs/core": "^0.21.1"
+  },
+  "devDependencies": {
+    "@mdjs/core": "^0.21.1",
+    "acorn": "^8.16.0",
+    "remark-parse": "^9.0.0",
+    "unified": "^9.2.0",
+    "vfile": "^4.2.1"
+  }
+}
