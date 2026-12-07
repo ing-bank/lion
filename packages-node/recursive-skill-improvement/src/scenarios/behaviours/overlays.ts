@@ -125,32 +125,78 @@ export const overlaysBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'a backdrop passed to a local overlay is the node the controller animates in when the overlay opens and out when it closes',
-    check: async ({ el, all, settle, expect }) => {
+    // The docs give two routes: "pass your backdropNode as a configuration parameter" (prose), and a child with
+    // slot="backdrop" that the component's CONSUMER inserts (example). Either way the passed node ends up as the
+    // controller's config.backdropNode (OverlayMixin hands a slotted backdrop over as backdropNode), so that is where
+    // the check looks. The old check looked only for a [slot="backdrop"] element and mounted the component with no
+    // children, so the config route failed, and so did a component that declares a backdrop slot for its consumer.
+    // When the produced component declares such a slot and nothing fills it, it is mounted again the way a consumer
+    // uses it, with a child in that slot (and in its invoker/content slots, when it declares those empty too).
+    // controller.backdropNode is NOT used: without a passed node the controller may create its own.
+    check: async ({ el, settle, expect }) => {
       await settle();
-      const overlay = [el, ...all('*')].find(
-        node => typeof node.opened === 'boolean' && typeof node.toggle === 'function',
-      );
-      expect(overlay, 'an overlay is rendered').to.not.equal(undefined);
-      const invoker = all('[slot="invoker"]')[0];
-      const backdrop = all('[slot="backdrop"]')[0];
-      expect(backdrop, 'the overlay has a backdrop slot').to.not.equal(undefined);
+      const deep = (node, selector, found = []) => {
+        for (const child of node.querySelectorAll('*')) {
+          if (child.matches(selector)) found.push(child);
+          if (child.shadowRoot) deep(child.shadowRoot, selector, found);
+        }
+        return found;
+      };
+      const declaresEmptySlot = name =>
+        !!el.shadowRoot?.querySelector(`slot[name="${name}"]`) && !el.querySelector(`:scope > [slot="${name}"]`);
+      let host = el;
+      if (declaresEmptySlot('backdrop')) {
+        host = document.createElement(el.localName);
+        const supply = (name, tag, text) => {
+          if (!declaresEmptySlot(name)) return;
+          const child = document.createElement(tag);
+          child.setAttribute('slot', name);
+          child.textContent = text;
+          host.appendChild(child);
+        };
+        supply('backdrop', 'div', '');
+        supply('invoker', 'button', 'open');
+        supply('content', 'div', 'content');
+        document.body.appendChild(host);
+      }
+      const nodes = () => [host, ...deep(host, '*'), ...(host.shadowRoot ? deep(host.shadowRoot, '*') : [])];
+      const overlay = nodes().find(node => typeof node.opened === 'boolean' && typeof node.toggle === 'function');
+      const settleHost = async () => {
+        await host.updateComplete;
+        if (overlay) await overlay.updateComplete;
+        await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
+      };
+      await settleHost();
+      expect(overlay !== undefined, 'an overlay is rendered').to.equal(true);
+      const invoker = nodes().find(node => node.slot === 'invoker');
+      expect(invoker !== undefined, 'the overlay has an invoker').to.equal(true);
+      const backdrop = overlay._overlayCtrl?.config?.backdropNode;
+      expect(
+        backdrop instanceof HTMLElement,
+        'a backdrop is passed to the overlay (config.backdropNode, or a child in its backdrop slot)',
+      ).to.equal(true);
       const animatingIn = () => backdrop.classList.contains('overlays__backdrop--animation-in');
       expect(animatingIn(), 'the backdrop starts without the show animation').to.equal(false);
 
+      // Local placement waits for popper before the overlay reports shown, so poll for the state, on a time budget:
+      // twenty frames (the old poll) ran out on the first spec of a browser run, before popper had loaded, so the
+      // first sample in a batch failed "the invoker opens the overlay" whatever it contained.
+      const waitFor = async condition => {
+        const deadline = Date.now() + 5000;
+        while (!condition() && Date.now() < deadline) {
+          await settleHost();
+        }
+      };
       invoker.click();
-      // Local placement waits for popper before the overlay reports shown, so poll for the open state.
-      for (let i = 0; i < 20 && !overlay.opened; i += 1) {
-        await settle();
-      }
+      await waitFor(() => overlay.opened && animatingIn());
       expect(overlay.opened, 'the invoker opens the overlay').to.equal(true);
       expect(animatingIn(), 'the passed backdrop is shown with the overlay').to.equal(true);
 
       invoker.click();
-      for (let i = 0; i < 20 && overlay.opened; i += 1) {
-        await settle();
-      }
+      await waitFor(() => !overlay.opened && !animatingIn());
       expect(overlay.opened, 'the invoker closes the overlay').to.equal(false);
       expect(animatingIn(), 'the passed backdrop is hidden with the overlay').to.equal(false);
+      if (host !== el) host.remove();
     },
   },
 

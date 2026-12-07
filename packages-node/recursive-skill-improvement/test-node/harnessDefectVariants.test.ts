@@ -143,6 +143,57 @@ export class MyElem extends ScopedElementsMixin(LitElement) {
 }
 `;
 
+// ---- overlays--local-backdrop: both documented routes; the passed node is the controller's config.backdropNode. ----
+const backdropByConfig = (config: string) => `${SCOPED}import { LionDialog } from '@lion/ui/dialog.js';
+import { withDropdownConfig } from '@lion/ui/overlays.js';
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-dialog': LionDialog };
+  constructor() {
+    super();
+    const backdropNode = document.createElement('div');
+    backdropNode.className = 'my-backdrop';
+    this.config = ${config};
+  }
+  render() {
+    return html\`<lion-dialog .config=\${this.config}>
+      <button slot="invoker">Open</button><div slot="content">Hello</div>
+    </lion-dialog>\`;
+  }
+}
+`;
+// The docs' demo-el-using-overlaymixin: the component declares the slots, its consumer fills them.
+const BACKDROP_BY_SLOT = `import { LitElement, html } from 'lit';
+import { OverlayMixin, withDropdownConfig } from '@lion/ui/overlays.js';
+export class MyElem extends OverlayMixin(LitElement) {
+  _defineOverlayConfig() { return { ...withDropdownConfig() }; }
+  _setupOpenCloseListeners() {
+    super._setupOpenCloseListeners();
+    this.__toggle = () => { this.opened = !this.opened; };
+    this._overlayInvokerNode?.addEventListener('click', this.__toggle);
+  }
+  _teardownOpenCloseListeners() {
+    super._teardownOpenCloseListeners();
+    this._overlayInvokerNode?.removeEventListener('click', this.__toggle);
+  }
+  render() { return html\`<slot name="invoker"></slot><slot name="backdrop"></slot><slot name="content"></slot>\`; }
+}
+`;
+
+// ---- integration/native-form-to-lion-form: a template function rendered the way its consumer renders it. ----
+const loginTemplate = (map: string) => `import { html } from 'lit';
+import { LionForm } from '@lion/ui/form.js';
+import { LionInput } from '@lion/ui/input.js';
+import { LionInputEmail } from '@lion/ui/input-email.js';
+${map}
+export function LoginForm() {
+  return html\`<lion-form><form>
+    <lion-input-email name="email" label="Email"></lion-input-email>
+    <lion-input type="password" name="password" label="Password"></lion-input>
+    <button type="submit">Sign in</button>
+  </form></lion-form>\`;
+}
+`;
+
 export const variants: Record<string, Variant> = {
   // The shape of samples 2 and 3: lion-button-submit, which the docs show under "Native form integration".
   'button-submit-subclass': {
@@ -282,6 +333,65 @@ export const variants: Record<string, Variant> = {
     pass: false,
     failsOn: /two buttons each add an invoker and content to an accordion/,
     files: { 'src/my-elem.js': accordion('Append dom elements', 'Push to accordion collection', 'void i;') },
+  },
+  // The route the docs' prose describes, and samples 1-3's shape: backdropNode in the configuration.
+  'backdrop-by-config': {
+    scenario: 'use-case/overlays--local-backdrop',
+    pass: true,
+    files: { 'src/my-elem.js': backdropByConfig('{ ...withDropdownConfig(), backdropNode }') },
+  },
+  // The docs' example: the component declares a backdrop slot, and its consumer puts the backdrop in it.
+  'backdrop-by-slot': {
+    scenario: 'use-case/overlays--local-backdrop',
+    pass: true,
+    files: { 'src/my-elem.js': BACKDROP_BY_SLOT },
+  },
+  // A local overlay with no backdrop passed: the controller's own default backdrop must not count.
+  'backdrop-none-passed': {
+    scenario: 'use-case/overlays--local-backdrop',
+    pass: false,
+    failsOn: /a backdrop is passed to the overlay/,
+    files: { 'src/my-elem.js': backdropByConfig('{ ...withDropdownConfig() }') },
+  },
+  // A backdrop slot nothing is passed through: the slot is declared, the overlay never gets it.
+  'backdrop-slot-not-passed': {
+    scenario: 'use-case/overlays--local-backdrop',
+    pass: false,
+    failsOn: /a backdrop is passed to the overlay/,
+    files: {
+      'src/my-elem.js': BACKDROP_BY_SLOT.replace(
+        '_defineOverlayConfig() {',
+        'get _overlayBackdropNode() { return undefined; }\n  _defineOverlayConfig() {',
+      ),
+    },
+  },
+  // Sample 3's shape: the template function is kept and the file exports the scoped elements a host needs.
+  'login-template-with-scoped-map': {
+    scenario: 'integration/native-form-to-lion-form',
+    pass: true,
+    files: {
+      'src/login-form.js': loginTemplate(
+        "export const loginFormScopedElements = { 'lion-form': LionForm, 'lion-input': LionInput, 'lion-input-email': LionInputEmail };",
+      ),
+    },
+  },
+  // The map leaves lion-form out, so nothing upgrades it.
+  'login-template-map-without-form': {
+    scenario: 'integration/native-form-to-lion-form',
+    pass: false,
+    failsOn: /the lion-form is upgraded/,
+    files: {
+      'src/login-form.js': loginTemplate(
+        "export const loginFormScopedElements = { 'lion-input': LionInput, 'lion-input-email': LionInputEmail };\nvoid LionForm;",
+      ),
+    },
+  },
+  // No registration at all: the template's lion tags are never defined.
+  'login-template-unregistered': {
+    scenario: 'integration/native-form-to-lion-form',
+    pass: false,
+    failsOn: /the lion-form is upgraded/,
+    files: { 'src/login-form.js': loginTemplate('void [LionForm, LionInput, LionInputEmail];') },
   },
   'sub-forms-documented': {
     scenario: 'use-case/form--sub-forms',

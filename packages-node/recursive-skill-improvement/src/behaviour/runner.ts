@@ -103,6 +103,9 @@ export function stripAnsi(value: string): string {
   return value.replace(ANSI_PATTERN, '');
 }
 
+/** The per-test timeout of the behaviour tier, in milliseconds. */
+export const BEHAVIOUR_TEST_TIMEOUT_MS = 15_000;
+
 function wtrConfigSource(relativeTestFiles: string[]): string {
   return `import { playwrightLauncher } from '@web/test-runner-playwright';
 
@@ -120,6 +123,10 @@ export default {
   browsers: [playwrightLauncher({ product: 'chromium' })],
   nodeResolve: true,
   testRunnerHtml,
+  // Above the longest wait a spec makes on its own (combobox--server-interaction: 6 s, icon--icon-sets: 3 s). At
+  // mocha's default of 2 s such a wait ended as "Timeout of 2000ms exceeded" instead of the assertion after it,
+  // and a slow first load of the page (popper, the phone-number util) timed out a spec that would have passed.
+  testFramework: { config: { timeout: ${BEHAVIOUR_TEST_TIMEOUT_MS} } },
   concurrency: 1,
   // How much of the library's own functionality the produced component actually exercised. Only
   // @lion/ui is instrumented: the question is what the answer *uses*, not how much of the model's own
