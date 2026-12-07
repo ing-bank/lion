@@ -116,8 +116,14 @@ export const buttonBehaviours: Record<string, UseCaseBehaviour> = {
       } finally {
         root.removeEventListener('click', listener);
       }
-      expect(target, 'the click event targets the lion-button').to.equal(documented);
-      expect(target.tagName, 'the event target is lion-button, not a native button').to.equal('LION-BUTTON');
+      // Identity as a boolean: on failure chai would print the element, and inspecting the DOM freezes the page,
+      // so the failure was reported without a message.
+      expect(target === documented, 'the click event targets the lion-button').to.equal(true);
+      // The documented element is found by class, so it may be a LionButton subclass the docs also show
+      // (lion-button-submit, lion-button-reset, in "Native form integration"). The claim is that the target is
+      // the lion element and not the native button it renders, so that is what is asserted; the old tag check
+      // (=== 'LION-BUTTON') rejected the subclasses although `target === documented` already holds.
+      expect(target.tagName, 'the event target is the lion element, not a native button').to.not.equal('BUTTON');
     },
   },
 

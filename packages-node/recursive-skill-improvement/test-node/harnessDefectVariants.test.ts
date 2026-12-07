@@ -58,7 +58,107 @@ export class MyElem extends ScopedElementsMixin(LitElement) {
 const subForms = (fieldset: string, open: string, close: string) =>
   SUB_FORMS.replace('FIELDSET', fieldset).replace('OPEN', open).replace('CLOSE', close);
 
+// ---- button--considerations: a LionButton subclass the docs show is a lion-button for the click-target claim. ----
+const button = (tag: string, cls: string, attrs = '') => `${SCOPED}import { ${cls} } from '@lion/ui/button.js';
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { '${tag}': ${cls} };
+  render() { return html\`<form><${tag} ${attrs}>Send</${tag}></form>\`; }
+}
+`;
+
+// ---- calendar--central-date: the month navigation, not the year navigation rendered before it. ----
+const calendar = (cls: string, extra = '') => `${SCOPED}import { LionCalendar } from '@lion/ui/calendar.js';
+${extra}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-calendar': ${cls} };
+  render() { return html\`<lion-calendar .centralDate=\${new Date(2026, 5, 15)}></lion-calendar>\`; }
+}
+`;
+
+// ---- input-tel--format: each claim on the element the docs configure for it. ----
+const inputTel = (markup: string, extra = '', cls = 'LionInputTel') => `${SCOPED}import { LionInputTel } from '@lion/ui/input-tel.js';
+${extra}
+export class MyElem extends ScopedElementsMixin(LitElement) {
+  static scopedElements = { 'lion-input-tel': ${cls} };
+  render() { return html\`${markup}\`; }
+}
+`;
+const NATIONAL = `<lion-input-tel label="Strategy" name="a" .modelValue=\${'+46707123456'} format-strategy="national"></lion-input-tel>`;
+const PARENTHESES = `<lion-input-tel label="Style" name="b" .modelValue=\${'+46707123456'} format-country-code-style="parentheses"></lion-input-tel>`;
+
 export const variants: Record<string, Variant> = {
+  // The shape of samples 2 and 3: lion-button-submit, which the docs show under "Native form integration".
+  'button-submit-subclass': {
+    scenario: 'use-case/button--considerations',
+    pass: true,
+    files: { 'src/my-elem.js': button('lion-button-submit', 'LionButtonSubmit') },
+  },
+  'button-plain': {
+    scenario: 'use-case/button--considerations',
+    pass: true,
+    files: { 'src/my-elem.js': button('lion-button', 'LionButton') },
+  },
+  // The click never reaches a listener above the button.
+  'button-click-swallowed': {
+    scenario: 'use-case/button--considerations',
+    pass: false,
+    failsOn: /the click event targets the lion-button/,
+    files: { 'src/my-elem.js': button('lion-button', 'LionButton', '@click=${e => e.stopPropagation()}') },
+  },
+  'calendar-documented': {
+    scenario: 'use-case/calendar--central-date',
+    pass: true,
+    files: { 'src/my-elem.js': calendar('LionCalendar') },
+  },
+  // The month buttons move a year: the spec must catch it now that it clicks the month buttons.
+  'calendar-month-buttons-move-a-year': {
+    scenario: 'use-case/calendar--central-date',
+    pass: false,
+    failsOn: /the navigation button moves centralDate by one month/,
+    files: {
+      'src/my-elem.js': calendar(
+        'YearlyCalendar',
+        'class YearlyCalendar extends LionCalendar { goToNextMonth() { this.goToNextYear(); } goToPreviousMonth() { this.goToPreviousYear(); } }',
+      ),
+    },
+  },
+  // The shape of samples 1 and 2: a national strategy element first, the docs' parentheses element after it.
+  'input-tel-national-then-parentheses': {
+    scenario: 'use-case/input-tel--format',
+    pass: true,
+    files: { 'src/my-elem.js': inputTel(`${NATIONAL}${PARENTHESES}`) },
+  },
+  'input-tel-parentheses-only': {
+    scenario: 'use-case/input-tel--format',
+    pass: true,
+    files: { 'src/my-elem.js': inputTel(PARENTHESES) },
+  },
+  // The parentheses element drops the parentheses from its formatted value.
+  'input-tel-parentheses-lost': {
+    scenario: 'use-case/input-tel--format',
+    pass: false,
+    failsOn: /the country code is wrapped in parentheses/,
+    files: {
+      'src/my-elem.js': inputTel(
+        `${NATIONAL}${PARENTHESES}`,
+        'class PlainTel extends LionInputTel { formatter(value, options) { const out = super.formatter(value, options); return typeof out === "string" && this.formatCountryCodeStyle === "parentheses" ? out.replace(/[()]/g, "") : out; } }',
+        'PlainTel',
+      ),
+    },
+  },
+  // Typing is not formatted: the preprocessor is switched off.
+  'input-tel-no-live-format': {
+    scenario: 'use-case/input-tel--format',
+    pass: false,
+    failsOn: /the partial number is formatted while typing/,
+    files: {
+      'src/my-elem.js': inputTel(
+        `${NATIONAL}${PARENTHESES}`,
+        'class StaticTel extends LionInputTel { preprocessor() { return undefined; } }',
+        'StaticTel',
+      ),
+    },
+  },
   'sub-forms-documented': {
     scenario: 'use-case/form--sub-forms',
     pass: true,
@@ -114,13 +214,17 @@ test('each repaired spec passes the documented variant and fails its mutant on t
   });
   const suite = runBehaviourSuite({ cases, repoRoot });
   assert.equal(suite.ran, true, suite.summary);
+  const wrong: string[] = [];
   for (const [id, variant] of Object.entries(variants)) {
     const result = suite.results[id];
-    const messages = result.failures.map(failure => failure.message).join('\n');
-    assert.equal(result.passed, variant.pass, `${id}: ${result.summary}\n${messages}`);
-    if (!variant.pass) {
-      assert.doesNotMatch(messages, /Could not import|SyntaxError|does not provide an export/, `${id}: a hollow failure`);
-      assert.match(messages, variant.failsOn!, `${id} failed, but not on the mutated feature:\n${messages}`);
+    const messages = result.failures.map(failure => failure.message).join('\n') || result.summary;
+    if (result.passed !== variant.pass) {
+      wrong.push(`${id}: expected ${variant.pass ? 'PASS' : 'FAIL'}, got ${result.passed ? 'PASS' : 'FAIL'}\n${messages}`);
+    } else if (!variant.pass && /Could not import|SyntaxError|does not provide an export/.test(messages)) {
+      wrong.push(`${id}: a hollow failure (an import, not the feature)\n${messages}`);
+    } else if (!variant.pass && !variant.failsOn!.test(messages)) {
+      wrong.push(`${id}: failed, but not on the mutated feature (${variant.failsOn})\n${messages}`);
     }
   }
+  assert.deepEqual(wrong, [], wrong.join('\n\n'));
 });

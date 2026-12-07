@@ -63,9 +63,13 @@ export const calendarBehaviours: Record<string, UseCaseBehaviour> = {
       );
 
       const before = documented.centralDate;
+      // The MONTH navigation: LionCalendar renders the year navigation first, so the first next/previous button
+      // in the shadow root moves the date by twelve months (measured: 12 instead of 1 in 3 of 3 samples).
+      const monthNav = within(shadow, '.calendar__navigation__month')[0];
+      expect(monthNav, 'the calendar renders a month navigation').to.not.equal(undefined);
       const nav = [
-        { direction: 1, button: within(shadow, '.calendar__next-button')[0] },
-        { direction: -1, button: within(shadow, '.calendar__previous-button')[0] },
+        { direction: 1, button: within(monthNav, '.calendar__next-button')[0] },
+        { direction: -1, button: within(monthNav, '.calendar__previous-button')[0] },
       ].find(entry => entry.button && !entry.button.disabled);
       expect(nav, 'a month navigation button is enabled').to.not.equal(undefined);
       nav.button.click();

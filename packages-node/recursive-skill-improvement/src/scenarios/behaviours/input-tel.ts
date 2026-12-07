@@ -65,12 +65,36 @@ export const inputTelBehaviours: Record<string, UseCaseBehaviour> = {
     kind: 'behaviour',
     documented:
       'formatStrategy sets the displayed format (e164, international, national, significant, rfc3966), parentheses wraps the country code, and typing is formatted live',
-    check: async ({ documented, within, settle, expect }) => {
+    // Which element each claim is checked on. The docs show two configurations: a strategy example (strategies
+    // switched at runtime, no country-code style) and a parentheses example (format-country-code-style set in
+    // the markup, default strategy). A produced file often renders both. The strategy table is checked on an
+    // element without the parentheses style (with it, e164 reads "(+46)707123456"), and the parentheses claim on
+    // the element the file configured with it, at mount, as the docs do, before anything is changed at runtime.
+    // Only when no element is configured with parentheses is the style set at runtime, with the docs' default
+    // strategy. The previous spec always used the first element and set e164 + parentheses at runtime: a file
+    // whose first element starts as `national` failed although its parentheses element was never looked at.
+    // Live format starts from the docs' state ('+31' in the field, then '6' typed). The previous spec typed '+31'
+    // and then wrote '+316' over the reflected '+31 ': same length, so it was no keystroke and nothing formats.
+    check: async ({ documented, documentedAll, within, settle, expect }) => {
       for (let i = 0; i < 300 && !documented._phoneUtil; i += 1) {
         await new Promise(resolve => setTimeout(resolve, 10));
       }
       await settle();
-      documented.modelValue = '+46707123456';
+      const styledAtMount = documentedAll.filter(tel => tel.formatCountryCodeStyle === 'parentheses');
+
+      // Parentheses first, on the element's own configuration, before anything is changed at runtime.
+      const parenthesesTel = styledAtMount[0] ?? documented;
+      if (!styledAtMount.length) {
+        parenthesesTel.formatStrategy = 'international';
+        parenthesesTel.formatCountryCodeStyle = 'parentheses';
+      }
+      parenthesesTel.modelValue = '+46707123456';
+      await settle();
+      expect(parenthesesTel.value, 'the country code is wrapped in parentheses').to.include('(+46)');
+
+      const strategyTel = documentedAll.find(tel => !styledAtMount.includes(tel)) ?? documented;
+      strategyTel.formatCountryCodeStyle = 'default';
+      strategyTel.modelValue = '+46707123456';
       await settle();
       const expected = {
         e164: '+46707123456',
@@ -80,24 +104,18 @@ export const inputTelBehaviours: Record<string, UseCaseBehaviour> = {
         rfc3966: 'tel:+46-70-712-34-56',
       };
       for (const [strategy, text] of Object.entries(expected)) {
-        documented.formatStrategy = strategy;
+        strategyTel.formatStrategy = strategy;
         await settle();
-        expect(documented.value, `format-strategy ${strategy} formats the number`).to.equal(text);
+        expect(strategyTel.value, `format-strategy ${strategy} formats the number`).to.equal(text);
       }
 
-      documented.formatStrategy = 'e164';
-      documented.formatCountryCodeStyle = 'parentheses';
+      // Live format, the way the docs' example shows it: the field holds '+31' and the user types '6'.
+      strategyTel.formatStrategy = 'international';
+      strategyTel.modelValue = undefined;
       await settle();
-      expect(documented.value, 'the country code is wrapped in parentheses').to.include('(+46)');
-
-      documented.formatCountryCodeStyle = 'default';
-      documented.formatStrategy = 'international';
-      documented.modelValue = undefined;
+      strategyTel.value = '+31';
       await settle();
-      const input = within(documented, 'input')[0];
-      input.value = '+31';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      await settle();
+      const input = within(strategyTel, 'input')[0];
       input.value = '+316';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await settle();
