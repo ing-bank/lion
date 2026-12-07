@@ -1,5 +1,12 @@
 # @lion/ui
 
+## 0.28.1
+
+### Patch Changes
+
+- cde2631: [form-core] do not run validation and invoke `feedbackCondition` when element is disconnected from DOM
+- 820baa6: Fix duplicate initial Popper modifiers in OverlayController so placement-only updates preserve tooltip arrow and offset configuration. Default, initial and update-specific modifiers retain their existing override order.
+
 ## 0.28.0
 
 ### Minor Changes
