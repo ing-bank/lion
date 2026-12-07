@@ -65,7 +65,7 @@ export const selectRichBehaviours: Record<string, UseCaseBehaviour> = {
       invoker.click();
       await settle();
       await new Promise(resolve => setTimeout(resolve, 50));
-      expect(documented.opened, 'DIAG opened=' + documented.opened + ' blocked=' + documented.__blockListShow + ' disabled=' + documented.disabled + ' ro=' + documented.readOnly + ' single=' + documented.singleOption + ' invoker=' + invoker.localName + ' inv.single=' + invoker.singleOption + ' inv.disabled=' + invoker.disabled + ' ctrl=' + !!documented._overlayCtrl + ' shown=' + (documented._overlayCtrl && documented._overlayCtrl.isShown)).to.equal(true);
+      expect(documented.opened, 'a click on the invoker opens the select').to.equal(true);
 
       let container;
       let node = options[options.length - 1];

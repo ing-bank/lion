@@ -71,7 +71,6 @@ export const formBehaviours: Record<string, UseCaseBehaviour> = {
     check: async ({ documented, within, settle, expect }) => {
       await settle();
       const fieldsets = within(documented, 'lion-fieldset').filter(fieldset => fieldset.name);
-      expect([...documented.querySelectorAll('*')].map(e => e.tagName + (e.slot ? '[slot=' + e.slot + ']' : '') + (e.shadowRoot ? '{sr}' : '')).join(' '), 'DIAG').to.equal('x');
       expect(fieldsets.length, 'the form has named fieldsets').to.be.above(1);
       const data = documented.serializedValue;
       for (const fieldset of fieldsets) {
