@@ -49,3 +49,22 @@ test('an index entry carries its own synonyms, so an ambiguous word is resolvabl
   }
   assert.deepEqual(problems, [], problems.join(', '));
 });
+
+test("no component's routing goal contains another component's goal", () => {
+  // The routing scenario's goal is the description alone. Measured: steps was "a multi-step progress indicator",
+  // which contains progress-indicator's "a progress indicator", and 2 of 3 samples built a progress indicator.
+  // A goal may contain another when it names what sets it apart, so the other one is not a valid reading.
+  const refinements: Record<string, string> = {
+    'input-datepicker>input-date': 'the goal names the calendar picker, which input-date does not have',
+  };
+  const overlaps: string[] = [];
+  for (const [name, entry] of Object.entries(COMPONENT_SYNONYMS) as [string, { description: string }][]) {
+    for (const [other, otherEntry] of Object.entries(COMPONENT_SYNONYMS) as [string, { description: string }][]) {
+      const bare = otherEntry.description.replace(/^(a|an)\s+/i, '').toLowerCase();
+      if (name !== other && !refinements[`${name}>${other}`] && entry.description.toLowerCase().includes(bare)) {
+        overlaps.push(`${name} ("${entry.description}") contains ${other} ("${otherEntry.description}")`);
+      }
+    }
+  }
+  assert.deepEqual(overlaps, [], overlaps.join('\n'));
+});

@@ -38,7 +38,13 @@ export const COMPONENT_SYNONYMS = {
   'radio-group': { description: 'a group of radio buttons', synonyms: ['radio group', 'single choice'] },
   select: { description: 'a dropdown select', synonyms: ['select', 'dropdown'] },
   'select-rich': { description: 'a select with fully custom options', synonyms: ['rich select', 'custom dropdown'] },
-  steps: { description: 'a multi-step progress indicator', synonyms: ['steps', 'step indicator', 'wizard steps'] },
+  // Not "progress indicator": that is progress-indicator's own description, and 2 of 3 samples of component/steps
+  // read this goal as one and built a "Step X of Y" bar from lion-progress-indicator. The steps docs never say
+  // "progress"; they say the component breaks a single goal down into dependable sub-tasks.
+  steps: {
+    description: 'a multi-step flow that breaks a single goal down into dependent sub-tasks, one step at a time',
+    synonyms: ['steps', 'step indicator', 'wizard steps'],
+  },
   switch: { description: 'an on/off switch', synonyms: ['switch', 'toggle'] },
   tabs: { description: 'a set of tabs with panels', synonyms: ['tabs', 'tab panel'] },
   textarea: { description: 'a multi-line text input', synonyms: ['textarea', 'multi-line input'] },
