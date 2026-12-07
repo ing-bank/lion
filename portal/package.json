@@ -14,8 +14,10 @@
     "sync": "astro sync"
   },
   "devDependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
     "@bundled-es-modules/message-format": "^6.2.4",
     "@lion/astro-lit": "file:../packages-node/astro-lit",
+    "@lion/portal": "file:../packages-node/portal",
     "@lion/ui": "file:../packages/ui",
     "@lit-labs/ssr": "^4.1.0",
     "@lit/reactive-element": "^2.1.2",
@@ -32,7 +34,6 @@
     "astro-seo": "^0.7.5",
     "autosize": "^6.0.0",
     "css-tree": "^3.1.0",
-    "es-module-lexer": "^1.7.0",
     "ibantools": "^4.3.9",
     "lit": "^3.3.3",
     "lit-element": "^4.2.2",
@@ -41,8 +42,8 @@
     "patch-package": "^8.0.1",
     "postinstall-postinstall": "^2.1.0",
     "providence-analytics": "file:../packages-node/providence-analytics",
-    "singleton-manager": "file:../packages/singleton-manager",
-    "unist-util-visit": "^5.0.0"
+    "remark-extend": "file:../packages-node/remark-extend",
+    "singleton-manager": "file:../packages/singleton-manager"
   },
   "overrides": {
     "lit": "$lit",
