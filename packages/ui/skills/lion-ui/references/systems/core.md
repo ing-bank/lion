@@ -34,7 +34,8 @@ npm i --save @lion/ui
 ```
 
 ```js
-import { dedupeMixin, LitElement } from 'lit';
+import { dedupeMixin } from '@open-wc/dedupe-mixin';
+import { LitElement } from 'lit';
 ```
 
 #### Example

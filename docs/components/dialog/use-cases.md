@@ -156,7 +156,7 @@ Configuration passed to `config` property:
 
 ## Other overrides
 
-No backdrop, hides on escape, prevents scrolling while opened, and focuses the body when hiding.
+No backdrop, hides on escape, and prevents scrolling while opened.
 
 ```js preview-story
 export const otherOverrides = () => {
