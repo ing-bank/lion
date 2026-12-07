@@ -2997,19 +2997,19 @@ Not in the scenario registry any more: the use case was removed or moved. Its ro
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `40c3fc3` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 35,199 | $0.0053 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 130,688 | $0.04 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `40c3fc3` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 35,199 | $0.0053 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 130,688 | $0.04 | `0958d28` | **current** |
 
 ## use-case/tooltip--placements (component)
 
 | Model | Route | Prompt | Mean | Min | Max | sd | n | Behaviour | Attempts | Redo | Tokens/run | Cost | Rev | History |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `4b118e2` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | 0/3 | 3/3 | 0 | 45,111 | $0.0050 | `740b947` | **current** |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
-| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | — | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
-| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | — | 3/3 | 0 | 84,031 | $0.03 | `0958d28` | **current** |
+| `anthropic-claude-haiku-5-5` | `anthropic-compatible · model` | `4b118e2` | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 45,111 | $0.0050 | `740b947` | **current** |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `8f10d69` | — |
+| `anthropic-claude-haiku-5-5` | `unknown` (legacy) | unversioned | n/a | n/a | n/a | n/a | 0 (n/a) | n/a - interaction, not initial configuration | n/a | n/a | n/a | unknown route — not priced | `868a313` | — |
+| `anthropic-claude-haiku-5-5` | `openai-compatible · model` | unversioned | **100.0%** | 100.0% | 100.0% | 0.0 | 3 | n/a - interaction, not initial configuration | 3/3 | 0 | 84,031 | $0.03 | `0958d28` | **current** |
 
 ¹ fewer than 3 samples: indicative only.
 

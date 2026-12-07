@@ -9,7 +9,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updateLedger, ledgerKey, scenarioHash } from '../src/report/ledger.ts';
+import { updateLedger, ledgerKey, scenarioHash, upgradeEntry } from '../src/report/ledger.ts';
+import { renderQualityPage } from '../src/report/docsPage.ts';
 import type { Ledger } from '../src/report/ledger.ts';
 import type { SkillTesterReport } from '../src/skillTester.ts';
 import type { TestScenario } from '../src/scenarios/types.ts';
@@ -135,4 +136,84 @@ test('the ledger key is revision-scoped, so a re-run replaces a row and a new sk
     `rev2|test-model|component/demo|claude-code|agent|${scenarioHash(scenario)}`,
   );
   assert.notEqual(ledgerKey({ ...rev2Entry, provider: 'claude-code' }), ledgerKey(rev2Entry));
+});
+
+// ---- The real report shape: `perModelScenario` holds attempted runs only (buildPerModelScenario). ----
+// The fixtures above list every run in it, which is how an all-no-op cell went missing from the ledger unnoticed.
+
+function realShapedReport(runs: FakeRun[]): SkillTesterReport {
+  const attempted = runs.filter(one => one.agentRun.attempted);
+  return {
+    ...reportWith(runs),
+    perModelScenario: attempted.map(one => ({ model: one.model, scenario: one.scenario })),
+  } as unknown as SkillTesterReport;
+}
+
+test('a cell whose every run was a no-op is recorded, even though perModelScenario leaves it out', () => {
+  // Measured: use-case/input-file--features, 3 of 3 samples unattempted, recorded nowhere.
+  const ledger = updateLedger(
+    emptyLedger,
+    realShapedReport([run(false, 0), run(false, 0), run(false, 0)]),
+    [scenario],
+    'rev1',
+  );
+  const entry = ledger.entries.find(one => one.scenario === 'component/demo');
+  assert.ok(entry, 'the cell has a row');
+  assert.equal(entry.samples, 3, 'the three runs are counted');
+  assert.equal(entry.attempts, 0, 'none of them attempted');
+  assert.equal(entry.mean, null, 'and there is no score: not 0');
+  assert.equal(entry.min, null);
+  assert.equal(entry.max, null);
+  assert.equal(entry.stdDev, null);
+});
+
+test('the all-no-op row replaces an earlier placeholder for the same cell instead of being dropped', () => {
+  const placeholder = updateLedger(emptyLedger, realShapedReport([]), [scenario], 'rev1');
+  // No runs at all: the placeholder writer needs a model to write for, so seed it through a redo.
+  const seeded = updateLedger(
+    emptyLedger,
+    { ...realShapedReport([]), redoable: [{ model: 'test-model', scenario: 'component/demo', sample: 1 }] } as never,
+    [scenario],
+    'rev1',
+  );
+  assert.equal(placeholder.entries.length, 0);
+  assert.equal(seeded.entries[0].samples, 0, 'the placeholder');
+  const after = updateLedger(
+    seeded,
+    realShapedReport([run(false, 0), run(false, 0), run(false, 0)]),
+    [scenario],
+    'rev1',
+  );
+  assert.equal(after.entries.length, 1, 'one row for the cell');
+  assert.equal(after.entries[0].samples, 3, 'the measured no-op replaced the placeholder');
+  assert.equal(after.entries[0].attempts, 0);
+});
+
+test('a placeholder stores no score, and a row read from disk with attempts 0 and mean 0 is upgraded to no score', () => {
+  const other = { name: 'component/other', kind: 'component' } as TestScenario;
+  const ledger = updateLedger(emptyLedger, realShapedReport([run(true, 1)]), [scenario, other], 'rev1');
+  const placeholder = ledger.entries.find(one => one.scenario === 'component/other');
+  assert.equal(placeholder?.samples, 0);
+  assert.equal(placeholder?.mean, null, 'a placeholder is n/a, never 0');
+
+  const legacy = upgradeEntry({ ...ledger.entries[0], attempts: 0, mean: 0, min: 0, max: 0, stdDev: 0 });
+  assert.equal(legacy.mean, null);
+  const measured = upgradeEntry({ ...ledger.entries[0], attempts: 3, mean: 0 });
+  assert.equal(measured.mean, 0, 'a real 0 over attempted runs stays a 0');
+});
+
+test('the results page prints n/a for an unattempted cell and counts it apart from the cells below 100%', () => {
+  const ledger = updateLedger(
+    emptyLedger,
+    realShapedReport([run(false, 0), run(false, 0), run(false, 0)]),
+    [scenario],
+    'rev1',
+  );
+  const page = renderQualityPage(ledger);
+  assert.match(page, /1 live cell\(s\) — \*\*0 at 100%\*\*, 0 below 100%, 1 not attempted \(n\/a, no score\)\./);
+  const row = page.split('\n').find(line => line.startsWith('| `test-model`'));
+  assert.ok(row, 'the cell has a table row');
+  assert.doesNotMatch(row, /0\.0%/, 'no 0% anywhere in the row');
+  assert.match(row, /\| n\/a \| n\/a \| n\/a \| n\/a \| 3 \|/, 'mean, min, max and sd are n/a; n is 3');
+  assert.match(row, /\| 0\/3 \|/, 'attempts read 0 of 3');
 });

@@ -29,14 +29,14 @@ import { interactionOnlyReason, NOT_INITIAL_CONFIGURATION } from '../scenarios/u
 /** Below this, cross-run variance is not meaningful. */
 const INDICATIVE_BELOW = 3;
 
-function percent(value: number): string {
-  return `${(value * 100).toFixed(1)}%`;
+function percent(value: number | null): string {
+  return value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`;
 }
 
 function cell(entry: LedgerEntry, value: (entry: LedgerEntry) => string): string {
   if (entry.samples === 0) return 'n/a';
   // No run modified the deliverable: there is no comparable score, and 0% would read as a failure.
-  if (entry.attempts === 0) return 'n/a';
+  if (entry.attempts === 0 || entry.mean === null) return 'n/a';
   return value(entry);
 }
 
@@ -104,9 +104,13 @@ function promptCell(entry: LedgerEntry): string {
  * with another route's, and a subscription route has no cost to sum.
  */
 function routeLine(route: string, cells: LiveCell[]): string {
+  // A cell no run attempted has no score: it is neither at nor below 100%, and is counted on its own.
+  const notAttempted = cells.filter(cell => cell.entry.mean === null).length;
   const at100 = cells.filter(cell => cell.entry.mean === 1).length;
-  const below = cells.filter(cell => cell.entry.mean < 1).length;
-  const head = `- **${route}**: ${cells.length} live cell(s) — **${at100} at 100%**, ${below} below 100%.`;
+  const below = cells.filter(cell => cell.entry.mean !== null && cell.entry.mean < 1).length;
+  const head =
+    `- **${route}**: ${cells.length} live cell(s) — **${at100} at 100%**, ${below} below 100%` +
+    (notAttempted > 0 ? `, ${notAttempted} not attempted (n/a, no score).` : '.');
   const rows = cells.map(cell => cell.entry);
   if (!isMetered(rows[0].provider)) {
     return `${head} Subscription route, not priced: the CLI's notional cost is not recorded, so no cost is shown or summed.`;
@@ -293,7 +297,7 @@ export function renderQualityPage(ledger: Ledger, options: QualityPageOptions = 
           `| ${meanCell(entry)} ` +
           `| ${cell(entry, e => percent(e.min))} ` +
           `| ${cell(entry, e => percent(e.max))} ` +
-          `| ${cell(entry, e => e.stdDev.toFixed(1))} ` +
+          `| ${cell(entry, e => (e.stdDev ?? 0).toFixed(1))} ` +
           `| ${samplesCell(entry)} ` +
           `| ${behaviourCell(entry)} ` +
           `| ${entry.samples === 0 ? 'n/a' : `${entry.attempts}/${entry.samples}`} ` +

@@ -65,10 +65,14 @@ export type LedgerEntry = {
    */
   scenarioHash: string;
   samples: number;
-  mean: number;
-  min: number;
-  max: number;
-  stdDev: number;
+  /**
+   * The score stats over the ATTEMPTED runs. `null` when no run attempted the task (`attempts === 0`): there is
+   * no score, and a stored 0 was read as "0%" in the raw ledger although no run was ever scored.
+   */
+  mean: number | null;
+  min: number | null;
+  max: number | null;
+  stdDev: number | null;
   behaviourPassed: number;
   behaviourTotal: number;
   attempts: number;
@@ -229,8 +233,13 @@ export function upgradeEntry(entry: LedgerEntry): LedgerEntry {
     provider,
     subject: entry.subject ?? subjectOf(provider),
     scenarioHash: entry.scenarioHash ?? UNVERSIONED,
+    // A row with no attempted run has no score. Rows written before this rule stored 0 for it.
+    ...(entry.attempts === 0 ? NO_SCORE : {}),
   });
 }
+
+/** The stats of a cell no run attempted: absent, never 0. */
+const NO_SCORE = { mean: null, min: null, max: null, stdDev: null } as const;
 
 export function loadLedger(file: string): Ledger {
   const empty: Ledger = {
@@ -266,7 +275,7 @@ export function writeLedger(file: string, ledger: Ledger): void {
 }
 
 function statsOf(scores: number[]) {
-  if (scores.length === 0) return { mean: 0, min: 0, max: 0, stdDev: 0 };
+  if (scores.length === 0) return NO_SCORE;
   const mean = scores.reduce((sum, value) => sum + value, 0) / scores.length;
   const variance = scores.reduce((sum, value) => sum + (value - mean) ** 2, 0) / scores.length;
   return { mean, min: Math.min(...scores), max: Math.max(...scores), stdDev: Math.sqrt(variance) };
@@ -302,11 +311,18 @@ export function updateLedger(
   };
   ledger.entries.forEach(put);
 
-  for (const summary of report.perModelScenario) {
+  // Every (model, scenario) that has runs gets a row, read from the runs themselves. Not from
+  // `perModelScenario`: that summary holds attempted runs only, so a cell whose every run was a no-op never
+  // reached the ledger, and an earlier placeholder for the same key (samples 0) stayed in its place.
+  // Measured: use-case/input-file--features, three unattempted samples on 2026-12-03, recorded nowhere.
+  const cellsRun = new Map<string, { model: string; scenario: string }>();
+  for (const run of report.runs) {
+    cellsRun.set(`${run.model}\u0000${run.scenario}`, { model: run.model, scenario: run.scenario });
+  }
+  for (const summary of cellsRun.values()) {
     const runs = report.runs.filter(
       run => run.model === summary.model && run.scenario === summary.scenario,
     );
-    if (runs.length === 0) continue;
 
     // A run that never modified the deliverable says nothing about the skill, so it is excluded from
     // the score stats: counting it as a zero is the mirror image of the false floor a no-op used to
@@ -395,10 +411,7 @@ export function updateLedger(
         provider,
         subject,
         samples: 0,
-        mean: 0,
-        min: 0,
-        max: 0,
-        stdDev: 0,
+        ...NO_SCORE,
         behaviourPassed: 0,
         behaviourTotal: 0,
         attempts: 0,
