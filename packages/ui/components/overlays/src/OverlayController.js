@@ -291,7 +291,7 @@ export class OverlayController extends EventTarget {
     this.__originalAttrs = new Map();
     /** @private */
     this.__escKeyHandler = this.__escKeyHandler.bind(this);
-    this.updateConfig(config);
+    this.updateConfig({});
     this.__hasActiveBackdrop = true;
     /** @private */
     this.__cancelHandler = this.__cancelHandler.bind(this);
