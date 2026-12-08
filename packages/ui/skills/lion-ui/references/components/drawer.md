@@ -19,6 +19,9 @@ import { LionDrawer } from '@lion/ui/drawer.js';
 import { LionIcon } from '@lion/ui/icon.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 import { icons } from '@lion/ui/icon.js';
+// Docs demo helper, not part of @lion/ui: docs/components/drawer/src/demoStyle.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { demoStyle } from './src/demoStyle.js';
 
 icons.addIconResolver('lion', (iconset, name) => {
   switch (iconset) {
@@ -83,6 +86,9 @@ import { LionDrawer } from '@lion/ui/drawer.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 import { LionIcon } from '@lion/ui/icon.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// Docs demo helper, not part of @lion/ui: docs/components/drawer/src/demoStyle.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { demoStyle } from './src/demoStyle.js';
 
 icons.addIconResolver('lion', (iconset, name) => {
   switch (iconset) {

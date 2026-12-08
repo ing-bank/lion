@@ -159,7 +159,9 @@ whose `type` property is synchronized with the type of the `<lion-button-submit>
 import { html } from 'lit';
 import { LionButton } from '@lion/ui/button.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/button/src/icon.svg.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import iconSvg from './src/icon.svg.js';
 ```
 
 ### Icon button

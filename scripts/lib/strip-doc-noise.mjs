@@ -1,3 +1,5 @@
+import path from 'path';
+
 /**
  * Strip docs-site-only noise from a doc page before it is merged into a skill reference.
  *
@@ -11,7 +13,10 @@
  *   - `import { html as previewHtml } from '...'`      -> `import { html as previewHtml } from 'lit'`
  *   - `import { css, html } from '@mdjs/mdjs-preview'` -> `import { css, html } from 'lit'`
  *   - `<mdjs-preview>...</mdjs-preview>` wrappers      -> removed
- *   - relative demo modules (`./src/demoStyle.js`, `../listbox/src/listboxData.js`) -> removed
+ *   - relative demo modules (`./src/demoStyle.js`, `../listbox/src/listboxData.js`):
+ *       - side-effect imports and imports whose bindings no code block uses -> removed
+ *       - imports whose bindings the kept code calls -> kept, with a note naming the helper's source
+ *         file, so the kept code never calls an identifier that is not in scope
  */
 const LIT_BINDINGS = new Set(['html', 'css', 'svg', 'nothing', 'render', 'LitElement']);
 
@@ -21,7 +26,75 @@ const LIT_BINDINGS = new Set(['html', 'css', 'svg', 'nothing', 'render', 'LitEle
  */
 const LIT_DIRECTIVE_MODULES = new Map([['repeat', 'lit/directives/repeat.js']]);
 
-export function stripDocNoise(markdown) {
+/** A relative import that reaches into a `src/` folder: a docs demo module, not a consumer module. */
+const RELATIVE_SRC_SPECIFIER = String.raw`['"]((?:\.\.?\/)(?:[^'"]*\/)?src\/[^'"]*)['"]`;
+const RELATIVE_SRC_BINDING_IMPORT = new RegExp(
+  String.raw`^import\s+([^;'"]*?)\s+from\s*${RELATIVE_SRC_SPECIFIER};?[ \t]*$`,
+  'gm',
+);
+const RELATIVE_SRC_SIDE_EFFECT_IMPORT = new RegExp(
+  String.raw`^import\s*${RELATIVE_SRC_SPECIFIER};?[ \t]*$`,
+  'gm',
+);
+
+/**
+ * The local names an import clause binds: `a`, `{ a, b as c }`, `* as ns`, `a, { b }`.
+ * @param {string} clause
+ * @returns {string[]}
+ */
+function localBindings(clause) {
+  const names = [];
+  const named = clause.match(/\{([^}]*)\}/);
+  if (named) {
+    for (const part of named[1].split(',')) {
+      const name = part
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        ?.trim();
+      if (name) names.push(name);
+    }
+  }
+  const rest = clause.replace(/\{[^}]*\}/, '');
+  const namespace = rest.match(/\*\s*as\s+([\w$]+)/);
+  if (namespace) names.push(namespace[1]);
+  const defaultName = rest
+    .replace(/\*\s*as\s+[\w$]+/, '')
+    .split(',')[0]
+    .trim();
+  if (/^[\w$]+$/.test(defaultName)) names.push(defaultName);
+  return names;
+}
+
+/**
+ * The code a reader keeps: the contents of every fenced code block, without import statements.
+ * A binding counts as used only when this code references it; prose mentioning a name does not.
+ * @param {string} markdown
+ * @returns {string}
+ */
+function codeWithoutImports(markdown) {
+  const blocks = [...markdown.matchAll(/^(`{3,})[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm)].map(m => m[2]);
+  return blocks.join('\n').replace(/^import\s[^;]*;?[ \t]*$/gm, '');
+}
+
+/**
+ * @param {string} code
+ * @param {string} name
+ */
+function references(code, name) {
+  const escaped = name.replace(/\$/g, '\\$');
+  return new RegExp(String.raw`(?<![\w$.])${escaped}(?![\w$])`).test(code);
+}
+
+/**
+ * @param {string} markdown
+ * @param {object} [options]
+ * @param {string} [options.sourceDir] repo-relative directory of the doc page, e.g.
+ *   `docs/components/combobox`. When given, a kept demo-helper import is annotated with the helper's
+ *   repo path, since the relative specifier does not resolve from the consumer's code.
+ */
+export function stripDocNoise(markdown, { sourceDir } = {}) {
+  const code = codeWithoutImports(markdown);
   return (
     markdown
       .replace(
@@ -47,9 +120,19 @@ export function stripDocNoise(markdown) {
         },
       )
       // Relative demo modules: only paths that reach into a `src/` folder do not resolve for a consumer.
-      .replace(/^import\s+[^;]*from\s*['"](?:\.\.?\/)(?:[^'"]*\/)?src\/[^'"]*['"];?[ \t]*$/gm, '')
-      // Side-effect variant: `import './src/demoStyle.js';`
-      .replace(/^import\s*['"](?:\.\.?\/)(?:[^'"]*\/)?src\/[^'"]*['"];?[ \t]*$/gm, '')
+      // An import whose binding the kept code calls stays, or that code references an identifier
+      // that is not in scope; one whose bindings nothing uses is noise and goes.
+      .replace(RELATIVE_SRC_BINDING_IMPORT, (line, clause, specifier) => {
+        if (!localBindings(clause).some(name => references(code, name))) return '';
+        if (!sourceDir) return line;
+        const helperPath = path.posix.normalize(path.posix.join(sourceDir, specifier));
+        return (
+          `// Docs demo helper, not part of @lion/ui: ${helperPath} in the lion repository.\n` +
+          `// Copy it next to this code, or replace it with your own.\n${line}`
+        );
+      })
+      // Side-effect variant (`import './src/demoStyle.js';`) binds nothing the kept code can call.
+      .replace(RELATIVE_SRC_SIDE_EFFECT_IMPORT, '')
       .replace(/<\/?mdjs-preview[^>]*>/g, '')
       .replace(/\n{3,}/g, '\n\n')
   );

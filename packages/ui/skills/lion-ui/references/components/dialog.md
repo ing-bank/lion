@@ -12,6 +12,9 @@ import { html } from 'lit';
 import { LionDialog } from '@lion/ui/dialog.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 
+// Docs demo helper, not part of @lion/ui: docs/components/dialog/src/demoStyle.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { demoStyle } from './src/demoStyle.js';
 ```
 
 ```js preview-story
@@ -73,6 +76,9 @@ Its purpose is to make it easy to use our Overlay System declaratively.
 import { html } from 'lit';
 import { LionDialog } from '@lion/ui/dialog.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// Docs demo helper, not part of @lion/ui: docs/components/dialog/src/demoStyle.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { demoStyle } from './src/demoStyle.js';
 
 ```
 

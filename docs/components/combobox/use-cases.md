@@ -152,7 +152,7 @@ export const matchModeAll = () => html`
 
 When the preconfigurable `match-mode` conditions are not sufficient, a custom `matchCondition`
 function decides which options match. For example, an option can match when it starts with the same
-letter as the typed text and contains all typed letters in the same order, so that a typo such as
+letter as the typed text and differs from it by only a few spelling mistakes, so that a typo such as
 `Aple` still finds `Apple`.
 
 ## Disabled option

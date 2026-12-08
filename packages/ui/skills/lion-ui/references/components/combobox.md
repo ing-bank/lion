@@ -10,12 +10,16 @@
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 A combobox is a widget made up of the combination of two distinct elements:
@@ -79,12 +83,16 @@ import { LionCombobox } from '@lion/ui/combobox.js';
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 By default `requireOptionMatch` is set to true, which means that the listbox is leading. The textbox is a helping aid to quickly select an option/options. Unmatching input values become Unparseable, with the `MatchesOption` set as a default validator.
@@ -105,12 +113,16 @@ export const optionMatch = () => html`
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 Below you will find an overview of all possible `autocomplete` behaviors and how they correspond
@@ -185,12 +197,16 @@ export const autocompleteBoth = () => html`
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 When `match-mode="begin"` is applied, the entered text in the textbox only filters
@@ -221,21 +237,25 @@ export const matchModeAll = () => html`
 
 When the preconfigurable `match-mode` conditions are not sufficient, a custom `matchCondition`
 function decides which options match. For example, an option can match when it starts with the same
-letter as the typed text and contains all typed letters in the same order, so that a typo such as
+letter as the typed text and differs from it by only a few spelling mistakes, so that a typo such as
 `Aple` still finds `Apple`.
 
 ### Disabled option
 
 ```js script
 import { LitElement, html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 import { LionButton } from '@lion/ui/button.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 ```js preview-story
@@ -284,14 +304,18 @@ export const disabledState = () => html`<demo-disabled-state></demo-disabled-sta
 
 ```js script
 import { LitElement, html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 import { LionButton } from '@lion/ui/button.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 ```js preview-story
@@ -340,12 +364,16 @@ export const readonlyState = () => html`<demo-readonly-state></demo-readonly-sta
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 ```js preview-story
@@ -367,12 +395,16 @@ export const showAllOnEmpty = () => html`
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 By default `selection-follows-focus` will be true (aligned with the
@@ -415,12 +447,17 @@ export const noRotateKeyboardNavigation = () => html`
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 Add `multiple-choice` flag to allow multiple values to be selected.
@@ -480,13 +517,17 @@ export const multipleCustomizableChoice = () => html`
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { Required } from '@lion/ui/form-core.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 
 loadDefaultFeedbackMessages();
@@ -510,12 +551,16 @@ export const validation = () => html`
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 ```js preview-story
@@ -542,7 +587,9 @@ export const invokerButton = () => html`
 ```js script
 import { LitElement, html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
@@ -627,11 +674,15 @@ export const serverSideCompletion = () => html`<demo-server-side></demo-server-s
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo helper, not part of @lion/ui: docs/components/listbox/src/listboxData.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { listboxComplexData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 // <lion-option> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
+// Docs demo helper, not part of @lion/ui: docs/components/combobox/src/lazyRender.js in the lion repository.
+// Copy it next to this code, or replace it with your own.
+import { lazyRender } from './src/lazyRender.js';
 ```
 
 For performance reasons a complex object in the choiceValue property is unwanted. But it is possible to create more complex options.

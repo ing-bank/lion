@@ -191,27 +191,26 @@ export const GoogleSearch = () => {
 import { html } from '@mdjs/mdjs-preview';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+import levenshtein from './src/levenshtein.js';
 ```
 
 When the preconfigurable match-mode conditions are not sufficient, a custom `matchCondition` function
-decides which options match. This example matches when the option starts with the same letter as the
-typed text and contains all typed letters in the same order, so skipped letters are forgiven. Try typing
-`Aple` instead of `Apple`.
+decides which options match. This example matches when the typed text starts with the same letter as the
+option and their Levenshtein distance (the number of single-character insertions, deletions or
+substitutions between them) is below 3, so spelling mistakes are forgiven. Try typing `Aple` instead
+of `Apple`.
 
 ```js preview-story
 export const customMatchCondition = () => html`
   <lion-combobox
     name="combo"
-    label="Custom Match Mode 'letters in order'"
-    help-text="Skipped letters will be forgiven. Try typing 'Aple' instead of 'Apple'"
+    label="Custom Match Mode 'levenshtein'"
+    help-text="Spelling mistakes will be forgiven. Try typing 'Aple' instead of 'Apple'"
     .matchCondition="${({ choiceValue }, textboxValue) => {
-      const option = choiceValue.toLowerCase();
-      const typed = textboxValue.toLowerCase();
-      let pos = 0;
-      return (
-        option[0] === typed[0] &&
-        [...typed].every(char => (pos = option.indexOf(char, pos) + 1) > 0)
-      );
+      const oVal = choiceValue.toLowerCase();
+      const tVal = textboxValue.toLowerCase();
+      const t = 1; // treshold
+      return oVal.slice(0, t) === tVal.slice(0, t) && levenshtein(oVal, tVal) < 3;
     }}"
   >
     <lion-option .choiceValue="${'Apple'}">Apple</lion-option>

@@ -52,3 +52,40 @@ test('stripDocNoise keeps a lit directive that the kept body uses, from the modu
     "import { repeat as r } from 'lit/directives/repeat.js';",
   );
 });
+
+test('stripDocNoise keeps a relative demo import whose binding the kept code calls', () => {
+  // Dropping it left `levenshtein(` / `lazyRender(` in the kept code with nothing in scope.
+  const page = [
+    '```js script',
+    "import levenshtein from './src/levenshtein.js';",
+    "import { lazyRender as lr } from './src/lazyRender.js';",
+    "import { unused } from '../listbox/src/listboxData.js';",
+    "import './src/demo-selection-display.js';",
+    '```',
+    '',
+    'Prose naming `unused` does not count as a use.',
+    '',
+    '```js preview-story',
+    'export const demo = () => lr(levenshtein(a, b) < 3);',
+    '```',
+  ].join('\n');
+  const out = stripDocNoise(page);
+  assert.match(out, /^import levenshtein from '\.\/src\/levenshtein\.js';$/m);
+  assert.match(out, /^import \{ lazyRender as lr \} from '\.\/src\/lazyRender\.js';$/m);
+  assert.doesNotMatch(out, /listboxData\.js/);
+  assert.doesNotMatch(out, /demo-selection-display\.js/);
+});
+
+test('stripDocNoise names the repo path of a kept demo helper, including one outside the component', () => {
+  const page = [
+    '```js script',
+    "import { listboxData } from '../listbox/src/listboxData.js';",
+    '```',
+    '```js preview-story',
+    'export const demo = () => listboxData.map(x => x);',
+    '```',
+  ].join('\n');
+  const out = stripDocNoise(page, { sourceDir: 'docs/components/combobox' });
+  assert.match(out, /docs\/components\/listbox\/src\/listboxData\.js in the lion repository/);
+  assert.match(out, /^import \{ listboxData \} from '\.\.\/listbox\/src\/listboxData\.js';$/m);
+});

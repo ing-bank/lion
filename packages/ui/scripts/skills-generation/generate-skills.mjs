@@ -116,7 +116,11 @@ function mergeDocPages(dirPath) {
     const raw = fs.readFileSync(path.join(dirPath, file), 'utf8');
     const parsed = matter(raw);
     const order = parsed.data?.eleventyNavigation?.order ?? 999;
-    return { order, content: rewriteDefineImports(stripDocNoise(parsed.content).trim()) };
+    const sourceDir = path.relative(repoRoot, dirPath).split(path.sep).join('/');
+    return {
+      order,
+      content: rewriteDefineImports(stripDocNoise(parsed.content, { sourceDir }).trim()),
+    };
   });
 
   pages.sort((a, b) => a.order - b.order);
@@ -177,7 +181,11 @@ function writeSinglePageReferenceFile({ name, sourceFilePath }) {
   const relativeSource = path.relative(repoRoot, sourceFilePath);
   const parsed = matter(fs.readFileSync(sourceFilePath, 'utf8'));
   // The page's own `# Title` becomes `## Title` so the file keeps a single top-level heading.
-  const body = shiftHeadings(rewriteDefineImports(stripDocNoise(parsed.content).trim()), 1);
+  const sourceDir = path.dirname(relativeSource).split(path.sep).join('/');
+  const body = shiftHeadings(
+    rewriteDefineImports(stripDocNoise(parsed.content, { sourceDir }).trim()),
+    1,
+  );
 
   const fileContent = [
     `# ${toTitleCase(name)}`,
