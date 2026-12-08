@@ -39,6 +39,7 @@ export const main = () => html`
 ```
 
 ## Examples
+
 ```js script
 import { html } from 'lit';
 import '@lion/ui/define/lion-tabs.js';
@@ -50,7 +51,7 @@ You do not have to extend `LionTabs` to use tabs: the element switches its own p
 `tab` slot and each panel a `panel` slot.
 
 ```js preview-story
-export const main = () => html`
+export const plainTabs = () => html`
   <lion-tabs>
     <button slot="tab">Info</button>
     <p slot="panel">Info page with lots of information about us.</p>
