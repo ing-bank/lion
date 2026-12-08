@@ -12,7 +12,7 @@ const declaration = {
 describe('docs-to-unit coupling', () => {
   it('turns the declaration into a unit-to-files graph', () => {
     const graph = docsGraph(declaration);
-    assert.deepEqual([...graph.get('component/menu')], ['docs/components/menu/overview.md']);
+    assert.deepEqual([.../** @type {Set<string>} */ (graph.get('component/menu'))], ['docs/components/menu/overview.md']);
   });
 
   it('marks the coupled units affected when a doc changes', () => {

@@ -169,7 +169,8 @@ describe('Form Validation Integrations', () => {
       el.dirty = true;
       await localizeManager.loadingComplete;
       // Wait for the label the constructor kicked off, before asserting anything that depends on it.
-      await el.labelReady;
+      // `labelReady` is provided by the form-control mixin at runtime; the published types do not carry it.
+      await /** @type {{ labelReady?: Promise<unknown> }} */ (el).labelReady;
       await el.updateComplete;
       await el.feedbackComplete;
       const { _feedbackNode } = getFormControlMembers(el);
