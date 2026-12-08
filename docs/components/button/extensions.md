@@ -14,7 +14,7 @@ eleventyNavigation:
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
-import './assets/bootstrap-button.js';
+import './assets/bootstrap-button.js'; // @demo-only
 ```
 
 ## Bootstrap button

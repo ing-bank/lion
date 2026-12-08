@@ -181,7 +181,7 @@ import { LionInput } from '@lion/ui/input.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 import { Unparseable } from '@lion/ui/form-core.js';
 import { liveFormatPhoneNumber } from '@lion/ui/input-tel.js';
-import './assets/h-output.js';
+// Docs demo only, not part of @lion/ui: h-output is a docs element that prints the field's live state next to the demo; leave it out (docs/fundamentals/systems/form/assets/h-output.js in the lion repository)
 ```
 
 > For demo purposes, below we use `<lion-input>` which is a basic extension of `<lion-field>`.
@@ -432,7 +432,7 @@ import { LionInput } from '@lion/ui/input.js';
 import { LionInputDate } from '@lion/ui/input-date.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 import { Validator, Unparseable, MinDate, Required } from '@lion/ui/form-core.js';
-import './assets/h-output.js';
+// Docs demo only, not part of @lion/ui: h-output is a docs element that prints the field's live state next to the demo; leave it out (docs/fundamentals/systems/form/assets/h-output.js in the lion repository)
 ```
 
 `InteractionStateMixin` saves meta information about interaction states.

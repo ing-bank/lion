@@ -12,7 +12,7 @@ import { LionField } from '@lion/ui/form-core.js';
 // <lion-validation-feedback> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 
-import '../../fundamentals/systems/form/assets/h-output.js';
+// Docs demo only, not part of @lion/ui: h-output is a docs element that prints the field's live state next to the demo; leave it out (docs/fundamentals/systems/form/assets/h-output.js in the lion repository)
 
 // A) the custom [slot=input] or 'HTMLElementWithValue'
 class DummySlider extends LitElement {

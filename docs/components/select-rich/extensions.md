@@ -27,7 +27,8 @@ Inspired by:
 ```js script
 import { html } from '@mdjs/mdjs-preview';
 import { repeat } from 'lit/directives/repeat.js';
-import './src/intl-select-rich.js';
+import './src/intl-select-rich.js'; // @demo-only
+// @demo-only: regionMetaList is sample data, a list of region metadata objects; use your own list
 import { regionMetaList } from './src/regionMetaList.js';
 ```
 

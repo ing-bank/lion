@@ -63,12 +63,15 @@ import { html } from 'lit';
 import '@lion/ui/define/lion-item.js';
 import '@lion/ui/define/lion-menu.js';
 import '@lion/ui/define/lion-menuitem.js';
+// @demo-only: demo-tree is a docs example element built on the menu classes; build your own the same way
 import './src/DemoTree.js';
+// @demo-only: demo-toolbar is a docs example element built on the menu classes; build your own the same way
 import './src/DemoToolbar.js';
+// @demo-only: demo-spin-button is a docs example element used inside demo-toolbar; build your own the same way
 import './src/DemoSpinButton.js';
-import { applyMenuDemoStyles } from './applyMenuDemoStyles.js';
+import { applyMenuDemoStyles } from './applyMenuDemoStyles.js'; // @demo-only
 
-applyMenuDemoStyles();
+applyMenuDemoStyles(); // @demo-only
 ```
 
 ```js preview-story

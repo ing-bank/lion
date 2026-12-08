@@ -198,7 +198,7 @@ The input value is `1234.56`.
 ```js script
 import { html, css } from 'lit';
 import { formatNumber, formatNumberToParts } from '@lion/ui/localize.js';
-import allLocales from './assets/all-locales.js';
+// Docs demo only, not part of @lion/ui: allLocales is a docs list of locale codes (an object keyed by locale); use the locales your app supports (docs/fundamentals/systems/localize/assets/all-locales.js in the lion repository)
 
 const formatNumberDemoStyle = css`
   .demo-table {
@@ -429,7 +429,7 @@ The input value is `new Date('1987/05/12')`.
 ```js script
 import { css, html } from 'lit';
 import { formatNumber, formatNumberToParts, formatDate } from '@lion/ui/localize.js';
-import allLocales from './assets/all-locales.js';
+// Docs demo only, not part of @lion/ui: allLocales is a docs list of locale codes (an object keyed by locale); use the locales your app supports (docs/fundamentals/systems/localize/assets/all-locales.js in the lion repository)
 
 const formatDateDemoStyle = css`
   .demo-table {

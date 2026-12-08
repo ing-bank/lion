@@ -50,6 +50,7 @@ import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import { html } from 'lit';
 import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
 import { LitElement } from 'lit';
+import { MaxFileCount } from '@lion/ui/input-file.js';
 import { LionInputFile } from '@lion/ui/input-file.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 loadDefaultFeedbackMessages();

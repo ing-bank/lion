@@ -16,9 +16,11 @@ eleventyNavigation:
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -40,9 +42,11 @@ export const optionMatch = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -118,9 +122,11 @@ export const autocompleteBoth = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -159,11 +165,13 @@ letter as the typed text and differs from it by only a few spelling mistakes, so
 
 ```js script
 import { LitElement, html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 import '@lion/ui/define/lion-button.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -213,11 +221,13 @@ export const disabledState = () => html`<demo-disabled-state></demo-disabled-sta
 
 ```js script
 import { LitElement, html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 import '@lion/ui/define/lion-button.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -267,9 +277,11 @@ export const readonlyState = () => html`<demo-readonly-state></demo-readonly-sta
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -292,9 +304,11 @@ export const showAllOnEmpty = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -338,10 +352,12 @@ export const noRotateKeyboardNavigation = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
-import './src/demo-selection-display.js';
+import './src/demo-selection-display.js'; // @demo-only
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -360,6 +376,7 @@ This will:
 ```js preview-story
 export const multipleChoice = () => html`
   <lion-combobox name="combo" label="Multiple" multiple-choice>
+    <!-- @demo-only: the docs show the chosen options with an example element; to show them, put your own element in slot="selection-display" -->
     <demo-selection-display
       slot="selection-display"
       style="display: contents;"
@@ -383,6 +400,7 @@ Alternatively, the multi-choice flag can be combined with .requireMultipleMatch=
 ```js preview-story
 export const multipleCustomizableChoice = () => html`
   <lion-combobox name="combo" label="Multiple" .requireOptionMatch="${false}" multiple-choice>
+    <!-- @demo-only: the docs show the chosen options with an example element; to show them, put your own element in slot="selection-display" -->
     <demo-selection-display
       slot="selection-display"
       style="display: contents;"
@@ -402,10 +420,12 @@ export const multipleCustomizableChoice = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { Required } from '@lion/ui/form-core.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 
@@ -430,9 +450,11 @@ export const validation = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 
@@ -459,6 +481,7 @@ export const invokerButton = () => html`
 
 ```js script
 import { LitElement, html, repeat } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -543,9 +566,11 @@ export const serverSideCompletion = () => html`<demo-server-side></demo-server-s
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxComplexData is sample data, an array of { label, description } objects; use your own array
 import { listboxComplexData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 

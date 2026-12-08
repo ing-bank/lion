@@ -14,6 +14,7 @@ eleventyNavigation:
 
 ```js script
 import { html } from 'lit';
+// @demo-only: demo-navigation-bar is a docs example element built on the menu classes; build your own the same way
 import './src/DemoNavigationBar.js';
 
 // N.B. data structure designed to be compatible with existing extension layer

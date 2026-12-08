@@ -16,9 +16,9 @@ eleventyNavigation:
 import { html } from 'lit';
 import '@lion/ui/define/lion-item.js';
 import '@lion/ui/define/lion-menu.js';
-import { applyMenuDemoStyles } from './applyMenuDemoStyles.js';
+import { applyMenuDemoStyles } from './applyMenuDemoStyles.js'; // @demo-only
 
-applyMenuDemoStyles();
+applyMenuDemoStyles(); // @demo-only
 ```
 
 ## Default

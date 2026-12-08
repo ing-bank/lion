@@ -84,8 +84,8 @@ import { LionProgressIndicator } from '@lion/ui/progress-indicator.js';
 import { html } from 'lit';
 import { LionProgressIndicator } from '@lion/ui/progress-indicator.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-import './assets/my-indeterminate-progress-spinner.js';
-import './assets/my-determinate-progress-bar.js';
+// Docs demo only, not part of @lion/ui: my-indeterminate-progress-spinner is the docs example subclass shown on this page; define your own the same way (docs/components/progress-indicator/assets/my-indeterminate-progress-spinner.js in the lion repository)
+// Docs demo only, not part of @lion/ui: my-determinate-progress-bar is the docs example subclass shown on this page; define your own the same way (docs/components/progress-indicator/assets/my-determinate-progress-bar.js in the lion repository)
 
 const changeProgress = () => {
   const progressBar = document.getElementsByName('my-bar')[0];

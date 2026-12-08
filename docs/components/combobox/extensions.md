@@ -23,7 +23,7 @@ easily from an extended Lion component, just by:
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
-import './src/md-combobox/md-combobox.js';
+import './src/md-combobox/md-combobox.js'; // @demo-only
 ```
 
 ```js preview-story
@@ -42,7 +42,7 @@ export const MaterialDesign = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
-import './src/gh-combobox/gh-combobox.js';
+import './src/gh-combobox/gh-combobox.js'; // @demo-only
 ```
 
 ```js preview-story
@@ -61,7 +61,7 @@ export const Github = () => html`
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
-import './src/wa-combobox/wa-combobox.js';
+import './src/wa-combobox/wa-combobox.js'; // @demo-only
 ```
 
 ```js preview-story
@@ -128,7 +128,7 @@ export const Whatsapp = () => {
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
-import './src/google-combobox/google-combobox.js';
+import './src/google-combobox/google-combobox.js'; // @demo-only
 ```
 
 ```js preview-story
@@ -191,6 +191,7 @@ export const GoogleSearch = () => {
 import { html } from '@mdjs/mdjs-preview';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: levenshtein(a, b) returns the edit distance between two strings; use any implementation
 import levenshtein from './src/levenshtein.js';
 ```
 

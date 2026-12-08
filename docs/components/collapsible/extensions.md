@@ -22,8 +22,8 @@ regular flow does not need any of it.
 import { html } from '@mdjs/mdjs-preview';
 import '@lion/ui/define/lion-collapsible.js';
 import '@lion/ui/define/lion-button.js';
-import './assets/CustomCollapsible.js';
-import './assets/applyDemoCollapsibleStyles.js';
+import './assets/CustomCollapsible.js'; // @demo-only
+import './assets/applyDemoCollapsibleStyles.js'; // @demo-only
 ```
 
 ## Custom Invoker Template

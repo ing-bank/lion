@@ -14,9 +14,11 @@ eleventyNavigation:
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
 ```
 

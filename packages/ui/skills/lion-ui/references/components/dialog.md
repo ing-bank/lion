@@ -12,9 +12,7 @@ import { html } from 'lit';
 import { LionDialog } from '@lion/ui/dialog.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 
-// Docs demo helper, not part of @lion/ui: docs/components/dialog/src/demoStyle.js in the lion repository.
-// Copy it next to this code, or replace it with your own.
-import { demoStyle } from './src/demoStyle.js';
+// Docs demo only, not part of @lion/ui: demoStyle is a css block that styles the docs demo boxes; leave it out or use your own styles (docs/components/dialog/src/demoStyle.js in the lion repository)
 ```
 
 ```js preview-story
@@ -73,13 +71,10 @@ The `config` property uses a setter to merge the passed configuration with the c
 Its purpose is to make it easy to use our Overlay System declaratively.
 
 ```js script
-import { html } from 'lit';
+import { html, LitElement } from 'lit';
 import { LionDialog } from '@lion/ui/dialog.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-// Docs demo helper, not part of @lion/ui: docs/components/dialog/src/demoStyle.js in the lion repository.
-// Copy it next to this code, or replace it with your own.
-import { demoStyle } from './src/demoStyle.js';
-
+// Docs demo only, not part of @lion/ui: demoStyle is a css block that styles the docs demo boxes; leave it out or use your own styles (docs/components/dialog/src/demoStyle.js in the lion repository)
 ```
 
 ```html
@@ -128,7 +123,7 @@ export const alertDialog = () => {
 
 ```js preview-story
 export const externalTrigger = () => {
-  const externalTriggerDialog = () => {
+  if (!customElements.get('dialog-trigger-demo')) {
     class DialogTriggerDemo extends LitElement {
       static get properties() {
         return {
@@ -156,7 +151,8 @@ export const externalTrigger = () => {
         `;
       }
     }
-  };
+    customElements.define('dialog-trigger-demo', DialogTriggerDemo);
+  }
 
   return html`
     <style>

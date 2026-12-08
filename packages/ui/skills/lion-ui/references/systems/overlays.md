@@ -7,9 +7,8 @@
 ```js script
 import { html, render, LitElement } from 'lit';
 import { ref, createRef } from 'lit/directives/ref.js';
-import './assets/demo-el-using-overlaymixin.js';
-import './assets/applyDemoOverlayStyles.js';
-import './assets/demo-overlay-positioning.mjs';
+// Docs demo only, not part of @lion/ui: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-el-using-overlaymixin.js in the lion repository)
+// Docs demo only, not part of @lion/ui: demo-overlay-positioning and demo-overlay-el are docs example elements that visualise overlay placement; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-overlay-positioning.mjs in the lion repository)
 ```
 
 ### Notorious edge cases
@@ -270,9 +269,8 @@ import {
   withModalDialogConfig,
 } from '@lion/ui/overlays.js';
 
-import './assets/demo-el-using-overlaymixin.js';
-import './assets/demo-overlay-backdrop.js';
-import './assets/applyDemoOverlayStyles.js';
+// Docs demo only, not part of @lion/ui: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-el-using-overlaymixin.js in the lion repository)
+// Docs demo only, not part of @lion/ui: demo-overlay-backdrop is a docs example backdrop element; use your own backdrop node (docs/fundamentals/systems/overlays/assets/demo-overlay-backdrop.js in the lion repository)
 import { ref, createRef } from 'lit/directives/ref.js';
 ```
 
@@ -835,7 +833,7 @@ export const LocalWithArrow = () => {
 
 ```js script
 import { html } from 'lit';
-import './assets/demo-el-using-overlaymixin.js';
+// Docs demo only, not part of @lion/ui: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-el-using-overlaymixin.js in the lion repository)
 import { ref, createRef } from 'lit/directives/ref.js';
 ```
 
@@ -1154,9 +1152,8 @@ After a cost/benefit analysis, we choose to be temporarily incompatible with AXE
 ```js script
 import { html, render, LitElement } from 'lit';
 import { ref, createRef } from 'lit/directives/ref.js';
-import './assets/demo-el-using-overlaymixin.js';
-import './assets/applyDemoOverlayStyles.js';
-import './assets/demo-overlay-positioning.mjs';
+// Docs demo only, not part of @lion/ui: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-el-using-overlaymixin.js in the lion repository)
+// Docs demo only, not part of @lion/ui: demo-overlay-positioning and demo-overlay-el are docs example elements that visualise overlay placement; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-overlay-positioning.mjs in the lion repository)
 ```
 
 Overlays can have two different placement modes: relative to their anchor element and relative to the viewport.
@@ -1259,8 +1256,7 @@ export const placementGlobal = () => {
 
 ```js script
 import { html } from 'lit';
-import './assets/demo-el-using-overlaymixin.js';
-import './assets/applyDemoOverlayStyles.js';
+// Docs demo only, not part of @lion/ui: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin (docs/fundamentals/systems/overlays/assets/demo-el-using-overlaymixin.js in the lion repository)
 import { withDropdownConfig, withModalDialogConfig, withTooltipConfig } from '@lion/ui/overlays.js';
 ```
 

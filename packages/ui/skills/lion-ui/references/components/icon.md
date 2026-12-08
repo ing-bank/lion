@@ -51,9 +51,9 @@ import { LionIcon } from '@lion/ui/icon.js';
 ```js script
 import { html } from 'lit';
 import { icons } from '@lion/ui/icon.js';
-import './assets/iconset-bugs.js';
-import './assets/iconset-misc.js';
-import * as spaceSet from './assets/iconset-space.js';
+// Docs demo only, not part of @lion/ui: registers the docs example iconset lion:bugs; register your own iconset the same way (docs/components/icon/assets/iconset-bugs.js in the lion repository)
+// Docs demo only, not part of @lion/ui: registers the docs example iconset lion:misc; register your own iconset the same way (docs/components/icon/assets/iconset-misc.js in the lion repository)
+// Docs demo only, not part of @lion/ui: spaceSet is the docs example iconset lion:space (a map of icon name to svg template); use your own iconset (docs/components/icon/assets/iconset-space.js in the lion repository)
 
 import { LionIcon } from '@lion/ui/icon.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.

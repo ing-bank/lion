@@ -15,8 +15,11 @@ eleventyNavigation:
 ```js script
 import { html } from '@mdjs/mdjs-preview';
 import { icons } from '@lion/ui/icon.js';
+// @demo-only: registers the docs example iconset lion:bugs; register your own iconset the same way
 import './assets/iconset-bugs.js';
+// @demo-only: registers the docs example iconset lion:misc; register your own iconset the same way
 import './assets/iconset-misc.js';
+// @demo-only: spaceSet is the docs example iconset lion:space (a map of icon name to svg template); use your own iconset
 import * as spaceSet from './assets/iconset-space.js';
 
 import '@lion/ui/define/lion-icon.js';

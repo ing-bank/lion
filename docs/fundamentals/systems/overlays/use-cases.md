@@ -24,9 +24,11 @@ import {
   withModalDialogConfig,
 } from '@lion/ui/overlays.js';
 
+// @demo-only: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin
 import './assets/demo-el-using-overlaymixin.js';
+// @demo-only: demo-overlay-backdrop is a docs example backdrop element; use your own backdrop node
 import './assets/demo-overlay-backdrop.js';
-import './assets/applyDemoOverlayStyles.js';
+import './assets/applyDemoOverlayStyles.js'; // @demo-only
 import { ref, createRef } from 'lit/directives/ref.js';
 ```
 

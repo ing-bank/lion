@@ -20,7 +20,9 @@ import { localize } from '@lion/ui/localize.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import { PhoneUtilManager } from '@lion/ui/input-tel.js';
 import '@lion/ui/define/lion-input-tel.js';
+// @demo-only: h-region-code-table is a docs element that lists the supported region codes; leave it out
 import './src/h-region-code-table.js';
+// @demo-only: h-output is a docs element that prints the field's live state next to the demo; leave it out
 import '../../../docs/fundamentals/systems/form/assets/h-output.js';
 
 // TODO: make each example load/use the dependencies by default

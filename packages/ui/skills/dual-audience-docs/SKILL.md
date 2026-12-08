@@ -35,15 +35,48 @@ These facts are from `generate-skills.mjs` and are what your page becomes:
    regeneration).
 3. **Demo noise is stripped.** `stripDocNoise` rewrites `@mdjs/mdjs-preview` imports to `lit` and drops
    the `mdjs-preview` wrappers. It keeps only the bindings `html`, `css`, `svg`, `nothing`, `render` and
-   `LitElement`. It also removes **relative imports that reach into `./src/`**.
+   `LitElement`. It removes **only the lines you mark `@demo-only`** (see below). It drops nothing by
+   guessing from paths or usage: an unmarked `./src/` import stays in the reference.
 4. **Global define imports are rewritten** to the consumer form (`import { LionX } from '@lion/ui/x.js'`).
 5. **Nothing reorders by use.** `order` is the only sort key. The portal and the generated skill
    therefore show the same sequence today.
 
-Point 3 has consequences you must design for. A helper that a demo imports from `./src/` is removed from
-the generated code, but the code that calls it stays. The skill then reads `levenshtein(oVal, tVal)` with
-no `levenshtein` in scope. The same happens to any binding outside the kept list: `repeat` imported from
-`@mdjs/mdjs-preview` is dropped from the generated `lit` import while `repeat(` is still used below it.
+Point 3 has consequences you must design for. A binding outside the kept list is dropped from the
+generated `lit` import while the code below it still uses it, so keep to that list.
+
+### Mark demo material `@demo-only`
+
+Docs demos lean on material that is not part of `@lion/ui`: helpers in `./src/` or `./assets/`
+(`lazyRender`, `listboxData`, `demoStyle`, `iconSvg`), side-effect imports that register a demo element
+(`<demo-tree>`, `<demo-selection-display>`, `<h-output>`), and calls to docs styling helpers. Mark each
+such line with a plain comment, so the portal renders the demo unchanged:
+
+```js
+import './src/DemoToolbar.js'; // @demo-only
+applyMenuDemoStyles(); // @demo-only
+// @demo-only: lazyRender only defers rendering of the option templates; pass them directly
+import { lazyRender } from './src/lazyRender.js';
+```
+
+Inside an `html` template, use an HTML comment. On a line of its own it governs the next line, or the
+whole element when that line opens one:
+
+```html
+<!-- @demo-only: to show the chosen options, put your own element in slot="selection-display" -->
+<demo-selection-display slot="selection-display"></demo-selection-display>
+```
+
+- A trailing marker removes its own line. A marker on its own line removes the next line (an element or
+  a multi-line import up to its close).
+- **Without a note**, the line is gone from the reference. Use it when the kept code no longer needs it.
+- **With a note** (`@demo-only: <note>`), one comment replaces the line:
+  `// Docs demo only, not part of @lion/ui: <note> (<helper path> in the lion repository)`. Use a note
+  when the kept code still names the helper or element (`lazyRender(`, `<demo-tree>`): name it in the
+  note and say what the reader uses instead. A note in an `html` template must not contain a backtick.
+- `referenceScope.test.ts` (part of `npm run skills:check`) fails when the runnable code of a generated
+  page calls a name or renders an element that nothing imports, registers or documents and no note
+  names, or when a relative import survives. Its message says which page. The fix is a marker in the
+  doc source, never a hand edit of the reference.
 
 ## The rule: human-first pages, agent-usable references
 
@@ -81,9 +114,10 @@ What the source does today, checked against the generated reference, and the fix
 - **The definition is repeated.** Both `overview.md` and `use-cases.md` open with "A combobox is a widget
   made up of the combination of two distinct elements" (it appears twice in the generated file). Keep it
   in the overview; start the use-case page at `## Require option match`.
-- **Demo helpers leak.** `use-cases.md` imports `levenshtein` from `./src/levenshtein.js` and calls it in
-  the Match Mode example. The generated Match Mode section calls `levenshtein(...)` with no import. Write
-  the matching function inline in the example, or name it in prose as a dependency.
+- **Demo helpers are declared, not guessed.** Every section imports `listboxData` and `lazyRender` from
+  docs folders and calls both. Each import carries a `@demo-only: <note>` marker, so the generated
+  section says what the two names stand for, and the `<demo-selection-display>` in the Multiple choice
+  demo is replaced by a note about the `selection-display` slot.
 - **A link to a dropped page survives.** The overview ends with `[...show more](./extensions.md)`. The
   generator excludes `extensions.md`, so the link in the reference goes nowhere.
 - **Imports the generator keeps must be exact.** An `@lion/ui/…` import in an example survives into the
@@ -128,7 +162,8 @@ Match the detail to how fragile the behaviour is, as the best-practices guidance
 - [ ] Each `##` is a single task or property, phrased as one.
 - [ ] Every element name and entrypoint you mention exists in `references/entrypoints.md` (for lion, the
       list generated from `packages/ui/exports`).
-- [ ] No example depends on a `./src/` helper, `lazyRender`, or demo-only data. Inline it or name it.
+- [ ] Every line that is docs demo material (a `./src/` or `./assets/` import, a demo element, a docs
+      styling call) carries `@demo-only`, with a note when the kept code still names it.
 - [ ] Every binding an example uses is in the generator's kept list (`html`, `css`, `svg`, `nothing`,
       `render`, `LitElement`). For a list, use `html` with `.map()`, not `repeat`, which is dropped.
 - [ ] Each property names its default and its allowed values.

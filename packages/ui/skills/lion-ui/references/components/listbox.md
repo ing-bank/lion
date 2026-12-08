@@ -65,7 +65,7 @@ and no `<lion-options>`**.
 
 ```js script
 import { html } from 'lit';
-
+// Docs demo only, not part of @lion/ui: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array (docs/components/listbox/src/listboxData.js in the lion repository)
 import { Required } from '@lion/ui/form-core.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import { LionListbox } from '@lion/ui/listbox.js';

@@ -125,6 +125,7 @@ whose `type` property is synchronized with the type of the `<lion-button-submit>
 ```js script
 import { html } from '@mdjs/mdjs-preview';
 import '@lion/ui/define/lion-button.js';
+// @demo-only: iconSvg is the svg template of the docs demo icon; use your own icon
 import iconSvg from './src/icon.svg.js';
 ```
 

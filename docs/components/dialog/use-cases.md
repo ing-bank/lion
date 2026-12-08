@@ -16,12 +16,13 @@ eleventyNavigation:
 Its purpose is to make it easy to use our Overlay System declaratively.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html, LitElement } from '@mdjs/mdjs-preview';
 import '@lion/ui/define/lion-dialog.js';
+// @demo-only: demoStyle is a css block that styles the docs demo boxes; leave it out or use your own styles
 import { demoStyle } from './src/demoStyle.js';
-import './src/styled-dialog-content.js';
-import './src/slots-dialog-content.js';
-import './src/external-dialog.js';
+import './src/styled-dialog-content.js'; // @demo-only
+import './src/slots-dialog-content.js'; // @demo-only
+import './src/external-dialog.js'; // @demo-only
 ```
 
 ```html
@@ -70,7 +71,7 @@ export const alertDialog = () => {
 
 ```js preview-story
 export const externalTrigger = () => {
-  const externalTriggerDialog = () => {
+  if (!customElements.get('dialog-trigger-demo')) {
     class DialogTriggerDemo extends LitElement {
       static get properties() {
         return {
@@ -98,7 +99,8 @@ export const externalTrigger = () => {
         `;
       }
     }
-  };
+    customElements.define('dialog-trigger-demo', DialogTriggerDemo);
+  }
 
   return html`
     <style>

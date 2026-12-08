@@ -22,9 +22,9 @@ Learn how to create the `lea tabs` in our ["introducing lion" blogpost](../../bl
 
 ```js script
 import { LitElement, html } from '@mdjs/mdjs-preview';
-import './src/lea-tabs.js';
-import './src/lea-tab.js';
-import './src/lea-tab-panel.js';
+import './src/lea-tabs.js'; // @demo-only
+import './src/lea-tab.js'; // @demo-only
+import './src/lea-tab-panel.js'; // @demo-only
 ```
 
 ```js preview-story

@@ -27,6 +27,7 @@ The input value is `1234.56`.
 ```js script
 import { html, css } from '@mdjs/mdjs-preview';
 import { formatNumber, formatNumberToParts } from '@lion/ui/localize.js';
+// @demo-only: allLocales is a docs list of locale codes (an object keyed by locale); use the locales your app supports
 import allLocales from './assets/all-locales.js';
 
 const formatNumberDemoStyle = css`

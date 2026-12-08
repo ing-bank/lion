@@ -18,7 +18,7 @@ import { PhoneUtilManager } from '@lion/ui/input-tel.js';
 import { LionInputTel } from '@lion/ui/input-tel.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
-import '../../../docs/fundamentals/systems/form/assets/h-output.js';
+// Docs demo only, not part of @lion/ui: h-output is a docs element that prints the field's live state next to the demo; leave it out (docs/fundamentals/systems/form/assets/h-output.js in the lion repository)
 ```
 
 ```js preview-story
@@ -83,8 +83,8 @@ import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import { PhoneUtilManager } from '@lion/ui/input-tel.js';
 import { LionInputTel } from '@lion/ui/input-tel.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-
-import '../../../docs/fundamentals/systems/form/assets/h-output.js';
+// Docs demo only, not part of @lion/ui: h-region-code-table is a docs element that lists the supported region codes; leave it out (docs/components/input-tel/src/h-region-code-table.js in the lion repository)
+// Docs demo only, not part of @lion/ui: h-output is a docs element that prints the field's live state next to the demo; leave it out (docs/fundamentals/systems/form/assets/h-output.js in the lion repository)
 
 // TODO: make each example load/use the dependencies by default
 // loadDefaultFeedbackMessages();

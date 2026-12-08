@@ -58,10 +58,10 @@ import { LionMenu } from '@lion/ui/menu.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 // <lion-menuitem> is not a module of its own - look its entrypoint up in references/entrypoints.md.
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
+// Docs demo only, not part of @lion/ui: demo-tree is a docs example element built on the menu classes; build your own the same way (docs/components/menu/src/DemoTree.js in the lion repository)
+// Docs demo only, not part of @lion/ui: demo-toolbar is a docs example element built on the menu classes; build your own the same way (docs/components/menu/src/DemoToolbar.js in the lion repository)
+// Docs demo only, not part of @lion/ui: demo-spin-button is a docs example element used inside demo-toolbar; build your own the same way (docs/components/menu/src/DemoSpinButton.js in the lion repository)
 
-import { applyMenuDemoStyles } from './applyMenuDemoStyles.js';
-
-applyMenuDemoStyles();
 ```
 
 ```js preview-story
@@ -496,9 +496,7 @@ import { html } from 'lit';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 import { LionMenu } from '@lion/ui/menu.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
-import { applyMenuDemoStyles } from './applyMenuDemoStyles.js';
 
-applyMenuDemoStyles();
 ```
 
 ### Default

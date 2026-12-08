@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stripDocNoise } from '../../../scripts/lib/strip-doc-noise.mjs';
+import { DEMO_ONLY_NOTE_PREFIX, stripDocNoise } from '../../../scripts/lib/strip-doc-noise.mjs';
 
 test('stripDocNoise rewrites every mdjs-preview import shape to lit', () => {
   const cases = [
@@ -25,15 +25,23 @@ test('stripDocNoise rewrites every mdjs-preview import shape to lit', () => {
   }
 });
 
-test('stripDocNoise removes mdjs-only bindings and relative demo modules', () => {
+test('stripDocNoise removes mdjs-only bindings', () => {
   assert.equal(
     stripDocNoise("import { html, preview } from '@mdjs/mdjs-preview';"),
     "import { html } from 'lit';",
   );
   assert.equal(stripDocNoise("import { preview } from '@mdjs/mdjs-preview';"), '');
-  assert.equal(stripDocNoise("import './src/demoStyle.js';"), '');
-  assert.equal(stripDocNoise("import { listboxData } from '../listbox/src/listboxData.js';"), '');
-  assert.equal(stripDocNoise("import './my-app.js';"), "import './my-app.js';");
+});
+
+test('stripDocNoise drops nothing by guessing: an unmarked relative import is kept as written', () => {
+  // The reference-scope test reports it; the doc author marks it `@demo-only` or makes it resolve.
+  for (const line of [
+    "import './src/demoStyle.js';",
+    "import { listboxData } from '../listbox/src/listboxData.js';",
+    "import './my-app.js';",
+  ]) {
+    assert.equal(stripDocNoise(line), line);
+  }
 });
 
 test('stripDocNoise unwraps mdjs-preview elements and collapses blank runs', () => {
@@ -53,39 +61,88 @@ test('stripDocNoise keeps a lit directive that the kept body uses, from the modu
   );
 });
 
-test('stripDocNoise keeps a relative demo import whose binding the kept code calls', () => {
-  // Dropping it left `levenshtein(` / `lazyRender(` in the kept code with nothing in scope.
+test('a trailing @demo-only marker removes its own line', () => {
   const page = [
     '```js script',
-    "import levenshtein from './src/levenshtein.js';",
-    "import { lazyRender as lr } from './src/lazyRender.js';",
-    "import { unused } from '../listbox/src/listboxData.js';",
-    "import './src/demo-selection-display.js';",
-    '```',
-    '',
-    'Prose naming `unused` does not count as a use.',
-    '',
-    '```js preview-story',
-    'export const demo = () => lr(levenshtein(a, b) < 3);',
+    "import { html } from '@mdjs/mdjs-preview';",
+    "import './src/demo-selection-display.js'; // @demo-only",
+    "import { applyMenuDemoStyles } from './applyMenuDemoStyles.js'; // @demo-only",
+    'applyMenuDemoStyles(); // @demo-only',
     '```',
   ].join('\n');
-  const out = stripDocNoise(page);
-  assert.match(out, /^import levenshtein from '\.\/src\/levenshtein\.js';$/m);
-  assert.match(out, /^import \{ lazyRender as lr \} from '\.\/src\/lazyRender\.js';$/m);
-  assert.doesNotMatch(out, /listboxData\.js/);
-  assert.doesNotMatch(out, /demo-selection-display\.js/);
+  assert.equal(
+    stripDocNoise(page),
+    ['```js script', "import { html } from 'lit';", '```'].join('\n'),
+  );
 });
 
-test('stripDocNoise names the repo path of a kept demo helper, including one outside the component', () => {
+test('an own-line @demo-only marker governs the next line, and a note replaces it', () => {
   const page = [
     '```js script',
-    "import { listboxData } from '../listbox/src/listboxData.js';",
-    '```',
-    '```js preview-story',
-    'export const demo = () => listboxData.map(x => x);',
+    '// @demo-only: lazyRender only defers rendering; pass the templates directly',
+    "import { lazyRender } from './src/lazyRender.js';",
+    '// @demo-only',
+    "import levenshtein from './src/levenshtein.js';",
+    'export const kept = 1;',
     '```',
   ].join('\n');
   const out = stripDocNoise(page, { sourceDir: 'docs/components/combobox' });
+  assert.equal(
+    out,
+    [
+      '```js script',
+      `// ${DEMO_ONLY_NOTE_PREFIX} lazyRender only defers rendering; pass the templates directly` +
+        ' (docs/components/combobox/src/lazyRender.js in the lion repository)',
+      'export const kept = 1;',
+      '```',
+    ].join('\n'),
+  );
+});
+
+test('the note names a helper outside the component folder by its repo path', () => {
+  const out = stripDocNoise(
+    "// @demo-only: sample data\nimport { listboxData } from '../listbox/src/listboxData.js';",
+    { sourceDir: 'docs/components/combobox' },
+  );
   assert.match(out, /docs\/components\/listbox\/src\/listboxData\.js in the lion repository/);
-  assert.match(out, /^import \{ listboxData \} from '\.\.\/listbox\/src\/listboxData\.js';$/m);
+  assert.doesNotMatch(out, /^import/m);
+});
+
+test('an html @demo-only marker governs a multi-line element through its closing tag', () => {
+  const template = [
+    '  <lion-combobox multiple-choice>',
+    '    <!-- @demo-only: put your own element in slot="selection-display" -->',
+    '    <demo-selection-display',
+    '      slot="selection-display"',
+    '    ></demo-selection-display>',
+    '    <lion-option>A</lion-option>',
+    '  </lion-combobox>',
+  ].join('\n');
+  assert.equal(
+    stripDocNoise(template),
+    [
+      '  <lion-combobox multiple-choice>',
+      `    <!-- ${DEMO_ONLY_NOTE_PREFIX} put your own element in slot="selection-display" -->`,
+      '    <lion-option>A</lion-option>',
+      '  </lion-combobox>',
+    ].join('\n'),
+  );
+  // Without a note the element goes, and nothing replaces it.
+  assert.equal(
+    stripDocNoise('<!-- @demo-only -->\n<demo-tree>\n  <p>x</p>\n</demo-tree>\n<p>kept</p>'),
+    '<p>kept</p>',
+  );
+});
+
+test('a multi-line import under an own-line marker is removed whole', () => {
+  const out = stripDocNoise("// @demo-only\nimport {\n  a,\n  b,\n} from './src/ab.js';\nkept();");
+  assert.equal(out, 'kept();');
+});
+
+test('a marker that governs nothing is an authoring error, not a silent no-op', () => {
+  assert.throws(() => stripDocNoise('x();\n// @demo-only'), /governs no line/);
+  assert.throws(
+    () => stripDocNoise('/* @demo-only */ x();'),
+    /neither on its own line nor trailing/,
+  );
 });
