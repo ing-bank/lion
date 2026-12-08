@@ -88,7 +88,11 @@ const deniedMemberNames = new Set(['localizeNamespaces']);
  * but it places the expansion on the setter parameter instead of the member, and it lists the members of
  * `Function` types as if they were properties, so it is not used.
  */
-const typeProgram = getTsProgram(ts, modules.map(m => m.fileName), 'tsconfig.json');
+const typeProgram = getTsProgram(
+  ts,
+  modules.map(m => m.fileName),
+  'tsconfig.json',
+);
 const typeChecker = typeProgram.getTypeChecker();
 
 /**
@@ -96,9 +100,14 @@ const typeChecker = typeProgram.getTypeChecker();
  * is declared more than once is left out, because the type it refers to would be ambiguous.
  */
 const projectTypeDeclarations = new Map();
-for (const sourceFile of typeProgram.getSourceFiles()) {
-  if (sourceFile.fileName.includes('node_modules')) continue;
-  if (!path.resolve(sourceFile.fileName).startsWith(process.cwd())) continue;
+const projectSourceFiles = typeProgram
+  .getSourceFiles()
+  .filter(
+    sourceFile =>
+      !sourceFile.fileName.includes('node_modules') &&
+      path.resolve(sourceFile.fileName).startsWith(process.cwd()),
+  );
+for (const sourceFile of projectSourceFiles) {
   for (const statement of sourceFile.statements) {
     if (
       (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) &&
@@ -109,6 +118,13 @@ for (const sourceFile of typeProgram.getSourceFiles()) {
     }
   }
 }
+
+/**
+ * Whether the single-bit `flag` is set in `flags` (the arithmetic form of `(flags & flag) !== 0`).
+ * @param {number} flags
+ * @param {number} flag a power of two
+ */
+const hasFlag = (flags, flag) => Math.floor(flags / flag) % 2 === 1;
 
 /** How deep a configuration type is expanded: `OverlayConfig` -> `popperConfig` -> its members. */
 const CONFIG_EXPANSION_DEPTH = 3;
@@ -134,11 +150,13 @@ function renderType(type, { depth, indent, stack, partial }) {
   const properties = typeChecker.getPropertiesOfType(type);
   const expandable =
     depth < CONFIG_EXPANSION_DEPTH &&
-    (type.flags & ts.TypeFlags.Object) !== 0 &&
+    hasFlag(type.flags, ts.TypeFlags.Object) &&
     properties.length > 0 &&
     !type.isUnion() &&
     type.getCallSignatures().length === 0 &&
-    !['Function', 'Array', 'ReadonlyArray', 'Map', 'Set', 'Promise'].includes(type.getSymbol()?.name) &&
+    !['Function', 'Array', 'ReadonlyArray', 'Map', 'Set', 'Promise'].includes(
+      type.getSymbol()?.name,
+    ) &&
     !isLibType(type) &&
     !stack.includes(type);
   if (!expandable) {
@@ -147,8 +165,10 @@ function renderType(type, { depth, indent, stack, partial }) {
 
   const pad = '  '.repeat(indent + 1);
   const lines = properties.map(prop => {
-    const optional = partial || (prop.flags & ts.SymbolFlags.Optional) !== 0;
-    const name = /^[A-Za-z_$][\w$]*$/.test(prop.getName()) ? prop.getName() : JSON.stringify(prop.getName());
+    const optional = partial || hasFlag(prop.flags, ts.SymbolFlags.Optional);
+    const name = /^[A-Za-z_$][\w$]*$/.test(prop.getName())
+      ? prop.getName()
+      : JSON.stringify(prop.getName());
     let propType = typeChecker.getTypeOfSymbol(prop);
     if (optional) propType = typeChecker.getNonNullableType(propType);
     const rendered = renderType(propType, {
@@ -170,27 +190,37 @@ function renderType(type, { depth, indent, stack, partial }) {
  */
 function resolveConfigShapes(manifest) {
   const typeReference = /^(?:Partial<(\w+)>|(\w+))$/;
+
+  /**
+   * The `resolvedType` for one member, if its type names exactly one project object type.
+   * @returns {{ text: string } | undefined}
+   */
+  const resolvedTypeOf = member => {
+    const match = member.type?.text?.match(typeReference);
+    const typeName = match?.[1] ?? match?.[2];
+    const candidates = typeName ? projectTypeDeclarations.get(typeName) : undefined;
+    if (!candidates || candidates.length !== 1) return undefined;
+    const [statement] = candidates;
+    const type = typeChecker.getTypeAtLocation(statement.name);
+    // Only object types have members to list: a `string` alias has apparent `String` methods, not props
+    if (!hasFlag(type.flags, ts.TypeFlags.Object)) return undefined;
+    if (typeChecker.getPropertiesOfType(type).length === 0) return undefined;
+    return { text: renderType(type, { depth: 0, indent: 0, stack: [], partial: !!match[1] }) };
+  };
+
   let resolved = 0;
   for (const mod of manifest.modules) {
-    for (const declaration of mod.declarations ?? []) {
-      if (declaration.kind !== 'class') continue;
-      for (const member of declaration.members ?? []) {
-        // Consumers read the public surface; protected/private shapes have no consumer (the API tables
-        // and the subclasser companion render `type.text` only), so they are not expanded.
-        if (member.privacy !== 'public') continue;
-        const match = member.type?.text?.match(typeReference);
-        const typeName = match?.[1] ?? match?.[2];
-        const candidates = typeName ? projectTypeDeclarations.get(typeName) : undefined;
-        if (!candidates || candidates.length !== 1) continue;
-        const [statement] = candidates;
-        const type = typeChecker.getTypeAtLocation(statement.name);
-        // Only object types have members to list: a `string` alias has apparent `String` methods, not props
-        if (!(type.flags & ts.TypeFlags.Object)) continue;
-        if (typeChecker.getPropertiesOfType(type).length === 0) continue;
-        member.resolvedType = {
-          text: renderType(type, { depth: 0, indent: 0, stack: [], partial: !!match[1] }),
-        };
-        resolved += 1;
+    const classDeclarations = (mod.declarations ?? []).filter(d => d.kind === 'class');
+    for (const declaration of classDeclarations) {
+      // Consumers read the public surface; protected/private shapes have no consumer (the API tables
+      // and the subclasser companion render `type.text` only), so they are not expanded.
+      const publicMembers = (declaration.members ?? []).filter(m => m.privacy === 'public');
+      for (const member of publicMembers) {
+        const resolvedType = resolvedTypeOf(member);
+        if (resolvedType) {
+          member.resolvedType = resolvedType;
+          resolved += 1;
+        }
       }
     }
   }
