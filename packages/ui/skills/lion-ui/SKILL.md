@@ -87,10 +87,11 @@ import { LionButton } from '@lion/ui/button.js';
 <lion-button>Click me</lion-button>
 ```
 
-Prefer the `define/*` entrypoints (`<lion-x>`) when you just need the custom
-element registered; import the class directly (e.g. `@lion/ui/button.js`) only when you need to
-extend or reference the class itself. **Copy the exact import path from the component's reference
-doc — never infer it from the tag name.**
+Import the class from the entrypoint the component's reference doc names (e.g. `@lion/ui/button.js`)
+and register it where it renders - in the host's scoped registry, or in your own component's
+`static scopedElements`. **Never use a `@lion/ui/define/*` entrypoint:** it registers a tag globally
+and opts out of the scoped registry. **Copy the exact import path from the reference doc - never
+infer it from the tag name.**
 
 ## Form Controls
 
