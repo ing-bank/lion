@@ -13,6 +13,7 @@ import * as portalMdjs from '../src/mdjs.mjs';
 import { createPortalRemarkPlugins } from '../src/remark.mjs';
 import { remarkExtendPages } from '../src/plugins/extend-pages.mjs';
 import { remarkDedupePageImports } from '../src/plugins/dedupe-page-imports.mjs';
+import { remarkSeparateScriptBlocks } from '../src/plugins/separate-script-blocks.mjs';
 import { remarkProcessDemos } from '../src/plugins/process-demos.mjs';
 import { remarkModifiedTime } from '../src/plugins/modified-time.mjs';
 import { remarkRewriteMdLinks } from '../src/plugins/rewrite-md-links.mjs';
@@ -82,7 +83,7 @@ describe('@lion/portal', () => {
   });
 
   describe('remark pipeline', () => {
-    it('runs the steps in order: extend, dedupe, the mdjs collectors, demos, then the page plugins', () => {
+    it('runs the steps in order: extend, dedupe, separate, the mdjs collectors, demos, then the page plugins', () => {
       const plugins = createPortalRemarkPlugins({
         rootDir: fixturesRoot,
         mdjsSetupConfig: portalMdjs.createMdjsSetupConfig(),
@@ -90,6 +91,7 @@ describe('@lion/portal', () => {
       expect(plugins.map(plugin => (Array.isArray(plugin) ? plugin[0] : plugin))).to.deep.equal([
         remarkExtendPages,
         remarkDedupePageImports,
+        remarkSeparateScriptBlocks,
         core.mdjsParse,
         core.mdjsStoryParse,
         core.mdjsSetupCode,
@@ -142,6 +144,26 @@ describe('@lion/portal', () => {
       expect(moduleSyntaxError(file.data.setupJsCode)).to.match(
         /Identifier 'html' has already been declared/,
       );
+    });
+
+    it('keeps the first line of a script block that follows a block ending in a line comment', async () => {
+      // mdjsParse joins the script blocks without a separator, so `import './x.js'; // @demo-only`
+      // followed by the next block used to comment out that block's first statement.
+      const file = await runPage(
+        createPortalRemarkPlugins({
+          rootDir: fixturesRoot,
+          mdjsSetupConfig: portalMdjs.createMdjsSetupConfig(),
+          portalRoot,
+        }),
+        path.join(fixturesRoot, 'components', 'demo', 'trailing-comment.md'),
+      );
+      const program = parse(file.data.setupJsCode, { ecmaVersion: 'latest', sourceType: 'module' });
+      const imported = program.body
+        .filter(node => node.type === 'ImportDeclaration')
+        .map(node => node.source.value);
+      expect(imported).to.include('@lion/ui/define/lion-tabs.js');
+      // the second `import { html } from 'lit';` is an exact duplicate, so dedupe drops it
+      expect(imported.filter(source => source === 'lit')).to.have.length(1);
     });
 
     it('drops a repeated identical import once and renames nothing, because the duplicate is exact', async () => {
