@@ -10,7 +10,7 @@
  * server output and hydration mismatches.
  */
 import { expect } from 'chai';
-import { html as litHtml, LitElement } from 'lit';
+import { html, LitElement } from 'lit';
 import { html as serverHtml } from '@lit-labs/ssr';
 
 import {
@@ -33,7 +33,7 @@ describe('lit-ssr: element directives', () => {
   });
 
   it('runs an element directive while rendering on the server', () => {
-    const result = renderToString(litHtml`<ssr-directive-host></ssr-directive-host>`);
+    const result = renderToString(html`<ssr-directive-host></ssr-directive-host>`);
 
     expect(result).to.contain('<ssr-directive-host');
     // The directive actually executed on the server.
@@ -41,13 +41,13 @@ describe('lit-ssr: element directives', () => {
   });
 
   it('serializes the attributes an element directive sets on a shadow DOM element', () => {
-    const result = renderToString(litHtml`<ssr-directive-host></ssr-directive-host>`);
+    const result = renderToString(html`<ssr-directive-host></ssr-directive-host>`);
 
     expect(result).to.contain('data-part="root"');
   });
 
   it('lets element directives read attributes back through part.element.getAttribute()', () => {
-    const result = renderToString(litHtml`<ssr-directive-host></ssr-directive-host>`);
+    const result = renderToString(html`<ssr-directive-host></ssr-directive-host>`);
 
     expect(invocationLog).to.include('round-trip:data-rt');
     expect(result).to.contain('data-rt="round-trip"');
@@ -56,14 +56,14 @@ describe('lit-ssr: element directives', () => {
   });
 
   it('exposes the custom element host to element directives via part.options.host', () => {
-    const result = renderToString(litHtml`<ssr-directive-host></ssr-directive-host>`);
+    const result = renderToString(html`<ssr-directive-host></ssr-directive-host>`);
 
     expect(invocationLog).to.include('host:data-host');
     expect(result).to.contain('data-host="ssr-directive-host"');
   });
 
   it('renders element directives that live in light DOM (renderLight)', () => {
-    const result = renderToString(litHtml`<ssr-light-dom-part-host></ssr-light-dom-part-host>`);
+    const result = renderToString(html`<ssr-light-dom-part-host></ssr-light-dom-part-host>`);
 
     expect(invocationLog).to.include('part:root');
     expect(result).to.contain('class="light"');
