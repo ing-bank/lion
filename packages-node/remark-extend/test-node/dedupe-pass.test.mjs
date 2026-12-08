@@ -53,3 +53,28 @@ describe('dedupe pass as its own step', () => {
     expect(scriptNodes.length).to.equal(2);
   });
 });
+
+describe('dedupe pass on import lines with a trailing comment', () => {
+  it('reads `import ...; // comment` as a terminated import and drops its exact duplicate', () => {
+    const page = [
+      '```js script',
+      "import { html } from 'lit';",
+      "import './src/demo-element.js'; // @demo-only",
+      '```',
+      '',
+      '```js script',
+      "import { html } from 'lit';",
+      "import '@lion/ui/define/lion-tabs.js';",
+      '```',
+    ].join('\n');
+    const processor = unified().use(markdown).use(remarkDedupePageImports);
+    const tree = processor.runSync(processor.parse(page));
+    const scripts = tree.children
+      .filter(node => node.type === 'code' && node.meta === 'script')
+      .map(node => node.value);
+    expect(scripts).to.deep.equal([
+      "import { html } from 'lit';\nimport './src/demo-element.js'; // @demo-only",
+      "import '@lion/ui/define/lion-tabs.js';",
+    ]);
+  });
+});

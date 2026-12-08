@@ -52,6 +52,18 @@ function normalizeCode(text) {
 }
 
 /**
+ * Drops a line comment that follows an import's closing quote or `;`
+ * (`import './x.js'; // @demo-only`). The comment does not change where the statement ends or
+ * what it declares. Only a `//` after the quote or `;` counts, so a url inside a specifier is
+ * left alone.
+ * @param {string} line
+ * @returns {string}
+ */
+function stripTrailingLineComment(line) {
+  return line.replace(/(['";])\s*\/\/.*$/, '$1');
+}
+
+/**
  * Line ranges (inclusive) of the top level import statements in `lines`.
  * A statement runs from its `import` line to the line that closes it - the first `;` at the
  * end of a line, or, for a single-line side effect import, the line that ends with its
@@ -72,7 +84,7 @@ function importStatementLineRanges(lines) {
       let end = index;
       let terminated = false;
       while (end < lines.length) {
-        const line = lines[end].trimEnd();
+        const line = stripTrailingLineComment(lines[end]).trimEnd();
         if (/;\s*$/.test(line) || (end === start && /['"]\s*;?$/.test(line))) {
           terminated = true;
           break;
@@ -394,7 +406,12 @@ function dedupePageLevelImportStatements(tree) {
     const lines = node.value.split('\n');
     const ranges = importStatementLineRanges(lines);
     const statements = (ranges || []).map(([start, end]) => {
-      const text = normalizeCode(lines.slice(start, end + 1).join('\n'));
+      const text = normalizeCode(
+        lines
+          .slice(start, end + 1)
+          .map(stripTrailingLineComment)
+          .join('\n'),
+      );
       return { start, end, text, parsed: parseImportStatement(text), drop: false, renames: [] };
     });
     blocks.push({
