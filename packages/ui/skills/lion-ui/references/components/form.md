@@ -109,7 +109,6 @@ import { LionForm } from '@lion/ui/form.js';
 ## Use Cases
 
 ```js script
-import { html as previewHtml } from 'lit';
 import { Required } from '@lion/ui/form-core.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import { LionFieldset } from '@lion/ui/fieldset.js';

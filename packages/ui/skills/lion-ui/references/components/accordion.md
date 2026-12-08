@@ -6,10 +6,6 @@
 
 <p class="lion-paragraph--emphasis">An accordion is a vertically stacked set of interactive headings that each contain a title representing a section of content. It allows users to toggle the display of sections of content.</p>
 
-```js script
-import { html as previewHtml } from 'lit';
-```
-
 ```js preview-story
 import { html, LitElement } from 'lit';
 import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
@@ -56,7 +52,7 @@ class MyComponent extends ScopedElementsMixin(LitElement) {
 
 customElements.define('my-component', MyComponent);
 
-export const overview = () => previewHtml`<my-component></my-component>`;
+export const overview = () => html`<my-component></my-component>`;
 ```
 
 ### When to use
@@ -138,8 +134,6 @@ class MyComponent extends ScopedElementsMixin(LitElement) {
 ## Use Cases
 
 ```js script
-import { html as previewHtml } from 'lit';
-
 import { LionAccordion } from '@lion/ui/accordion.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 ```
@@ -424,7 +418,7 @@ export const distributeNewElement = () => {
   }
   customElements.define('demo-distribute', DemoDistribute);
 
-  return previewHtml`<demo-distribute></demo-distribute>`;
+  return html`<demo-distribute></demo-distribute>`;
 };
 ```
 

@@ -13,8 +13,6 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html as previewHtml } from 'lit';
-
 import '@lion/ui/define/lion-accordion.js';
 ```
 
@@ -298,6 +296,6 @@ export const distributeNewElement = () => {
   }
   customElements.define('demo-distribute', DemoDistribute);
 
-  return previewHtml`<demo-distribute></demo-distribute>`;
+  return html`<demo-distribute></demo-distribute>`;
 };
 ```

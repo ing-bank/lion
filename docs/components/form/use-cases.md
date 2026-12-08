@@ -13,7 +13,6 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html as previewHtml } from 'lit';
 import { Required } from '@lion/ui/form-core.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import '@lion/ui/define/lion-fieldset.js';

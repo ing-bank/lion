@@ -11,7 +11,6 @@
 <p class="lion-paragraph--emphasis">The Switch is used to toggle a property or feature on or off.</p>
 
 ```js script
-import { html as previewHtml } from 'lit';
 import { LionSwitch } from '@lion/ui/switch.js';
 // Rendered through the host's scoped registry (ScopedElementsMixin), never a global define entrypoint.
 ```
@@ -31,7 +30,7 @@ class MyComponent extends ScopedElementsMixin(LitElement) {
 }
 customElements.define('my-component', MyComponent);
 
-export const main = () => previewHtml`<my-component></my-component>`;
+export const main = () => html`<my-component></my-component>`;
 ```
 
 ### When to use
