@@ -14,7 +14,7 @@ eleventyNavigation:
 # Interaction States
 
 ```js script
-import { html, render } from '@mdjs/mdjs-preview';
+import { html, render } from 'lit';
 import { renderLitAsNode } from '@lion/ui/helpers.js';
 import '@lion/ui/define/lion-input.js';
 import '@lion/ui/define/lion-input-date.js';

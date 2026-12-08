@@ -49,7 +49,7 @@ export class MyElem extends ScopedElementsMixin(LitElement) {
 exports it — `@lion/ui/core.js` in particular does not.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-progress-indicator.js';
 ```
 

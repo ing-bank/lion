@@ -13,7 +13,7 @@ eleventyNavigation:
 # Extensions
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-select-rich.js';
 import './src/intl-input-tel-dropdown.js'; // @demo-only
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';

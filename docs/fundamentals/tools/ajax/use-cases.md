@@ -14,7 +14,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { renderLitAsNode } from '@lion/ui/helpers.js';
 import { ajax, createCacheInterceptors } from '@lion/ajax';
 import '@lion/ui/define-helpers/sb-action-logger.js';

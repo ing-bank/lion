@@ -16,7 +16,7 @@ eleventyNavigation:
 # Configuration: Positioning
 
 ```js script
-import { html, render, LitElement } from '@mdjs/mdjs-preview';
+import { html, render, LitElement } from 'lit';
 import { ref, createRef } from 'lit/directives/ref.js';
 // @demo-only: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin
 import './assets/demo-el-using-overlaymixin.js';

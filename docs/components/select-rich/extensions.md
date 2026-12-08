@@ -25,7 +25,7 @@ Inspired by:
 - [intl-tel-input](https://intl-tel-input.com/)
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import './src/intl-select-rich.js'; // @demo-only
 // @demo-only: regionMetaList is sample data, a list of region metadata objects; use your own list
@@ -49,7 +49,7 @@ export const IntlSelectRich = () => html`
 # Examples
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-select-rich.js';
 import '@lion/ui/define/lion-option.js';
 ```

@@ -13,7 +13,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { icons } from '@lion/ui/icon.js';
 // @demo-only: registers the docs example iconset lion:bugs; register your own iconset the same way
 import './assets/iconset-bugs.js';

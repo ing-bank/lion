@@ -19,7 +19,7 @@ regular flow does not need any of it.
 # Examples
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-tooltip.js';
 ```
 

@@ -15,7 +15,7 @@ eleventyNavigation:
 ```js script
 import { Required, Validator } from '@lion/ui/form-core.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { ScopedElementsMixin } from '@open-wc/scoped-elements/lit-element.js';
 import { LitElement } from 'lit';
 import { MaxFileCount } from '@lion/ui/input-file.js';

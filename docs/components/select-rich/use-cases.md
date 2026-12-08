@@ -13,7 +13,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { LitElement, html } from '@mdjs/mdjs-preview';
+import { LitElement, html } from 'lit';
 import '@lion/ui/define/lion-select-rich.js';
 import '@lion/ui/define/lion-option.js';
 ```

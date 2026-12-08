@@ -15,7 +15,7 @@ eleventyNavigation:
 A web component that allows users to quickly move between a small number of equally important views.
 
 ```js script
-import { LitElement, html } from '@mdjs/mdjs-preview';
+import { LitElement, html } from 'lit';
 import '@lion/ui/define/lion-tabs.js';
 ```
 

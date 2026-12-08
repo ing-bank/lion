@@ -13,7 +13,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-button.js';
 import '@lion/ui/define/lion-button-reset.js';
 import '@lion/ui/define/lion-button-submit.js';
@@ -123,7 +123,7 @@ whose `type` property is synchronized with the type of the `<lion-button-submit>
 # Examples
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-button.js';
 // @demo-only: iconSvg is the svg template of the docs demo icon; use your own icon
 import iconSvg from './src/icon.svg.js';

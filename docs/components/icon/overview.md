@@ -15,7 +15,7 @@ eleventyNavigation:
 A web component for displaying icons.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { icons } from '@lion/ui/icon.js';
 import '@lion/ui/define/lion-icon.js';
 

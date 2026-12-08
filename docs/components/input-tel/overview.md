@@ -15,7 +15,7 @@ eleventyNavigation:
 Input field for entering phone numbers, including validation, formatting and mobile keyboard support.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 import { PhoneUtilManager } from '@lion/ui/input-tel.js';

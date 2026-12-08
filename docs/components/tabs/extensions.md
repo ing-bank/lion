@@ -21,7 +21,7 @@ tabs your own tag name and styling.
 Learn how to create the `lea tabs` in our ["introducing lion" blogpost](../../blog/ing-open-sources-lion.md).
 
 ```js script
-import { LitElement, html } from '@mdjs/mdjs-preview';
+import { LitElement, html } from 'lit';
 import './src/lea-tabs.js'; // @demo-only
 import './src/lea-tab.js'; // @demo-only
 import './src/lea-tab-panel.js'; // @demo-only
@@ -40,7 +40,7 @@ export const main = () => html`
 
 ## Examples
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-tabs.js';
 ```
 

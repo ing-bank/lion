@@ -15,7 +15,7 @@ eleventyNavigation:
 A web component based on the file input field.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-input-file.js';
 ```
 

@@ -19,7 +19,7 @@ regular flow does not need any of it.
 # Examples
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-collapsible.js';
 import '@lion/ui/define/lion-button.js';
 import './assets/CustomCollapsible.js'; // @demo-only

@@ -26,7 +26,7 @@ By default, there are only a few `OverlayMixin` methods you need to override to 
 - `_teardownOpenCloseListeners`, use this lifecycle hook to ensure that the listeners are removed when the OverlayController is tearing down. For example when the Web Component is disconnected from the DOM.
 
 ```js
-import { LitElement } from '@mdjs/mdjs-preview';
+import { LitElement } from 'lit';
 import { OverlayMixin } from '@lion/ui/overlays.js';
 
 class MyOverlayWC extends OverlayMixin(LitElement) {

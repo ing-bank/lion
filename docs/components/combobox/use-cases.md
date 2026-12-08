@@ -15,7 +15,7 @@ eleventyNavigation:
 ## Require option match
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -41,7 +41,7 @@ export const optionMatch = () => html`
 ## Autocomplete
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -121,7 +121,7 @@ export const autocompleteBoth = () => html`
 ## Match Mode
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -164,7 +164,7 @@ letter as the typed text and differs from it by only a few spelling mistakes, so
 ## Disabled option
 
 ```js script
-import { LitElement, html } from '@mdjs/mdjs-preview';
+import { LitElement, html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
@@ -220,7 +220,7 @@ export const disabledState = () => html`<demo-disabled-state></demo-disabled-sta
 ## Readonly option
 
 ```js script
-import { LitElement, html } from '@mdjs/mdjs-preview';
+import { LitElement, html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
@@ -276,7 +276,7 @@ export const readonlyState = () => html`<demo-readonly-state></demo-readonly-sta
 ## Options
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -303,7 +303,7 @@ export const showAllOnEmpty = () => html`
 ### Changing defaults
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -351,7 +351,7 @@ export const noRotateKeyboardNavigation = () => html`
 ## Multiple choice
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -419,7 +419,7 @@ export const multipleCustomizableChoice = () => html`
 ## Validation
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { Required } from '@lion/ui/form-core.js';
@@ -449,7 +449,7 @@ export const validation = () => html`
 ## Invoker button
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
@@ -480,7 +480,8 @@ export const invokerButton = () => html`
 ## Server interaction
 
 ```js script
-import { LitElement, html, repeat } from '@mdjs/mdjs-preview';
+import { LitElement, html } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
@@ -565,7 +566,7 @@ export const serverSideCompletion = () => html`<demo-server-side></demo-server-s
 ## Complex options
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxComplexData is sample data, an array of { label, description } objects; use your own array
 import { listboxComplexData } from '../listbox/src/listboxData.js';
 import { LionCombobox } from '@lion/ui/combobox.js';

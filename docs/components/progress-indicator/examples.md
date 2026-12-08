@@ -13,7 +13,7 @@ eleventyNavigation:
 # Examples
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-progress-indicator.js';
 // @demo-only: my-indeterminate-progress-spinner is the docs example subclass shown on this page; define your own the same way
 import './assets/my-indeterminate-progress-spinner.js';

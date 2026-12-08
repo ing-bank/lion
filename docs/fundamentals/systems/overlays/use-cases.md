@@ -14,7 +14,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html, render, LitElement } from '@mdjs/mdjs-preview';
+import { html, render, LitElement } from 'lit';
 import { renderLitAsNode } from '@lion/ui/helpers.js';
 import {
   ArrowMixin,

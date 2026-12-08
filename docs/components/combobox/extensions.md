@@ -22,7 +22,7 @@ easily from an extended Lion component, just by:
 ## Material Design
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import './src/md-combobox/md-combobox.js'; // @demo-only
 ```
 
@@ -41,7 +41,7 @@ export const MaterialDesign = () => html`
 ## Github
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import './src/gh-combobox/gh-combobox.js'; // @demo-only
 ```
 
@@ -60,7 +60,7 @@ export const Github = () => html`
 ## Whatsapp
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import './src/wa-combobox/wa-combobox.js'; // @demo-only
 ```
 
@@ -127,7 +127,7 @@ export const Whatsapp = () => {
 ## Google Search
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import './src/google-combobox/google-combobox.js'; // @demo-only
 ```
 
@@ -188,7 +188,7 @@ export const GoogleSearch = () => {
 ## Custom match condition
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
 // @demo-only: levenshtein(a, b) returns the edit distance between two strings; use any implementation

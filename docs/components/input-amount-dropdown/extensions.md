@@ -16,7 +16,7 @@ This page is the **extension surface**: subclassing the component to change how 
 developer composing `lion-input-amount-dropdown` in the regular consumption flow does not need any of it.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 import { LionInputAmountDropdown } from '@lion/ui/input-amount-dropdown.js';
 import '@lion/ui/define/lion-input-amount-dropdown.js';

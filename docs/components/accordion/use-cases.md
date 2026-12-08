@@ -13,7 +13,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html as previewHtml } from '@mdjs/mdjs-preview';
+import { html as previewHtml } from 'lit';
 
 import '@lion/ui/define/lion-accordion.js';
 ```

@@ -13,7 +13,7 @@ eleventyNavigation:
 # Overview
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 // @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';

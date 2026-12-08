@@ -13,7 +13,7 @@ eleventyNavigation:
 # Overview
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-input.js';
 ```
 
