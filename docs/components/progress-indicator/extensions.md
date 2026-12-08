@@ -16,6 +16,20 @@ eleventyNavigation:
 adds a bar or a spinner. **This page is about subclassing** — a consumer that only needs a progressbar uses the
 plain element (`overview.md`) and does not extend anything.
 
+```js script
+import { html } from 'lit';
+// @demo-only: my-indeterminate-progress-spinner is the docs example subclass shown on this page; define your own the same way
+import './assets/my-indeterminate-progress-spinner.js';
+// @demo-only: my-determinate-progress-bar is the docs example subclass shown on this page; define your own the same way
+import './assets/my-determinate-progress-bar.js';
+
+const changeProgress = ev => {
+  // the demo renders in a shadow root, so look the bar up next to the button, not in document
+  const progressBar = ev.target.getRootNode().querySelector('[name="my-bar"]');
+  progressBar.value = Math.floor(Math.random() * 101);
+};
+```
+
 ## Styled progress bar example
 
 Add custom styles and more features by extending the `LionProgressIndicator`.
