@@ -220,7 +220,7 @@ export function runSelectRichSuite({
         expect(el.singleOption).to.be.false;
         expect(_overlayCtrl.config.isActivated).to.be.true;
         expect(_overlayCtrl.__hasSetup).to.be.true;
-        expect(_invokerNode.getAttribute('aria-expanded')).to.equal('false');
+        expect(_invokerNode.getAttribute('aria-expanded')).to.equal(modalOverlay ? null : 'false');
         expect(getComputedStyle(_listboxNode).display).to.not.equal('none');
 
         secondOption.remove();
@@ -245,9 +245,8 @@ export function runSelectRichSuite({
 
         expect(_overlayCtrl.config.isActivated).to.be.false;
         expect(_overlayCtrl.__hasSetup).to.be.false;
-        // role stays 'button' (2 options, not singleOption), so aria-expanded is still valid
-        // ARIA here — it just never flips to 'true' since the overlay can't be opened.
-        expect(_invokerNode.getAttribute('aria-expanded')).to.equal('false');
+        // Non-modal invokers retain aria-expanded even when the overlay is inactive.
+        expect(_invokerNode.getAttribute('aria-expanded')).to.equal(modalOverlay ? null : 'false');
       });
 
       it('sets and removes the button role and aria attributes on change of singleOption', async () => {
