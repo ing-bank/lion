@@ -1,6 +1,7 @@
 import { LitElement } from 'lit';
 import { expect, html, fixture as _fixture, unsafeStatic } from '@open-wc/testing';
-import { InteractiveListMixin } from '../src/InteractiveListMixin.js';
+import { InteractiveListMixin, LionItem } from '../src/InteractiveListMixin.js';
+import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
 import { mimicKeyPress } from '../test-helpers/mimicKeyPress.js';
 import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
@@ -84,7 +85,6 @@ export function runInteractiveListMixinSuite({ classes = {}, tagString: legacyTa
         // @ts-ignore - test element with InteractiveListMixin properties
         const listSlotNode = Array.from(el.children).find(c => c.slot === 'list');
 
-        // @ts-ignore - test element with InteractiveListMixin properties
         // @ts-ignore - test element with InteractiveListMixin properties
         expect(el.listItems[0].hasAttribute('id')).to.be.true;
         // @ts-ignore - test element with InteractiveListMixin properties
@@ -518,6 +518,60 @@ export function runInteractiveListMixinSuite({ classes = {}, tagString: legacyTa
           expect(el.activeIndex).to.equal(0);
           mimicKeyPress(_listNode, 'End');
           expect(el.activeIndex).to.equal(2);
+        });
+
+        it('supports CustomElements with a focusableNode', async () => {
+          class TestItem extends LionItem {
+            /** @type {any} */
+            static get properties() {
+              return {
+                item: { Object },
+              };
+            }
+
+            get _focusableNode() {
+              return this.shadowRoot?.querySelector('a');
+            }
+
+            constructor() {
+              super();
+              this.item = { link: '', title: '' };
+            }
+
+            focus() {
+              this._focusableNode?.focus();
+            }
+
+            // @ts-ignore
+            render() {
+              return html`<a href="${this.item.link}">${this.item.title}</a>`;
+            }
+          }
+          customElements.define('test-item', TestItem);
+
+          const el = await fixture(html`
+            <${tag} ._activeMode="${'tabbable-disclosure'}">
+              <test-item .item="${{ link: '#0', title: 'item0' }}"></test-item>
+              <test-item .item="${{ link: '#1', title: 'item1' }}"></test-item>
+              <test-item .item="${{ link: '#2', title: 'item2' }}"></test-item>
+            </${tag}>
+          `);
+
+          // @ts-expect-error [allow-protected-in-tests]
+          const { _listNode } = el;
+
+          // Normalize
+          el.activeIndex = 0;
+
+          mimicKeyPress(_listNode, 'ArrowDown');
+          expect(el.activeIndex).to.be.equal(1);
+          expect(isActiveElement(el.listItems[1])).to.be.true;
+          mimicKeyPress(_listNode, 'ArrowDown');
+          expect(el.activeIndex).to.be.equal(2);
+          expect(isActiveElement(el.listItems[2])).to.be.true;
+          mimicKeyPress(_listNode, 'ArrowUp');
+          expect(el.activeIndex).to.be.equal(1);
+          expect(isActiveElement(el.listItems[1])).to.be.true;
         });
       });
     });

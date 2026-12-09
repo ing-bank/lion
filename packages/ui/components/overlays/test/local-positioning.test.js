@@ -209,6 +209,58 @@ describe('Local Positioning', () => {
       expect(ctrl._popper.state.modifiersData.offset.auto).to.eql({ x: 0, y: 16 });
     });
 
+    it('preserves initial Popper modifiers across placement-only updates', () => {
+      const modifiers = [
+        { name: 'arrow', enabled: true, options: { padding: 8 } },
+        { name: 'offset', enabled: true, options: { offset: [0, 16] } },
+      ];
+      const ctrl = new OverlayController({
+        ...withLocalTestConfig(),
+        popperConfig: { placement: 'left', strategy: 'absolute', modifiers },
+      });
+      const initialModifiers = ctrl.config.popperConfig?.modifiers;
+
+      expect(initialModifiers?.map(modifier => modifier.name)).to.eql([
+        'preventOverflow',
+        'flip',
+        'offset',
+        'arrow',
+        'arrow',
+        'offset',
+      ]);
+      expect(initialModifiers?.slice(-2)).to.eql(modifiers);
+      expect(ctrl.config.popperConfig?.placement).to.equal('left');
+      expect(ctrl.config.popperConfig?.strategy).to.equal('absolute');
+
+      for (const placement of /** @type {const} */ (['bottom', 'right'])) {
+        ctrl.updateConfig({ popperConfig: { placement } });
+        expect(ctrl.config.popperConfig?.modifiers).to.eql(initialModifiers);
+        expect(ctrl.config.popperConfig?.placement).to.equal(placement);
+        expect(ctrl.config.popperConfig?.strategy).to.equal('absolute');
+      }
+    });
+
+    it('applies added Popper modifiers after default and shared modifiers', async () => {
+      const sharedOffset = { name: 'offset', enabled: true, options: { offset: [0, 16] } };
+      const addedOffset = { name: 'offset', enabled: true, options: { offset: [0, 24] } };
+      const ctrl = new OverlayController({
+        ...withLocalTestConfig(),
+        popperConfig: { modifiers: [sharedOffset] },
+      });
+
+      await ctrl.show();
+      // @ts-ignore [popper-instance-access-in-test]
+      expect(ctrl._popper.state.modifiersData.offset.auto).to.eql({ x: 0, y: 16 });
+      await ctrl.hide();
+
+      ctrl.updateConfig({ popperConfig: { modifiers: [addedOffset] } });
+      expect(ctrl.config.popperConfig?.modifiers?.slice(-2)).to.eql([sharedOffset, addedOffset]);
+      await ctrl.show();
+      // @ts-ignore [popper-instance-access-in-test]
+      expect(ctrl._popper.state.modifiersData.offset.auto).to.eql({ x: 0, y: 24 });
+      await ctrl.hide();
+    });
+
     it('positions the Popper element correctly on show', async () => {
       const ctrl = new OverlayController({
         ...withLocalTestConfig(),
