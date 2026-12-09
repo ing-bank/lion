@@ -97,7 +97,7 @@
     "gray-matter": "^4.0.3",
     "husky": "^9.1.6",
     "lint-staged": "^15.2.10",
-    "markdownlint-cli": "^0.49.1",
+    "markdownlint-cli": "^0.50.1",
     "mocha": "^10.7.3",
     "patch-package": "^8.0.1",
     "postinstall-postinstall": "^2.1.0",
