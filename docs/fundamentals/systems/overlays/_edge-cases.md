@@ -15,10 +15,12 @@ eleventyNavigation:
 # Edge cases
 
 ```js script
-import { html, render, LitElement } from '@mdjs/mdjs-preview';
+import { html, render, LitElement } from 'lit';
 import { ref, createRef } from 'lit/directives/ref.js';
+// @demo-only: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin
 import './assets/demo-el-using-overlaymixin.js';
-import './assets/applyDemoOverlayStyles.js';
+import './assets/applyDemoOverlayStyles.js'; // @demo-only
+// @demo-only: demo-overlay-positioning and demo-overlay-el are docs example elements that visualise overlay placement; build your own with OverlayMixin
 import './assets/demo-overlay-positioning.mjs';
 ```
 

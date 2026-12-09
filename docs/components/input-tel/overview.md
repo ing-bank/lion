@@ -15,12 +15,13 @@ eleventyNavigation:
 Input field for entering phone numbers, including validation, formatting and mobile keyboard support.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 import { PhoneUtilManager } from '@lion/ui/input-tel.js';
 import '@lion/ui/define/lion-input-tel.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
+// @demo-only: h-output is a docs element that prints the field's live state next to the demo; leave it out
 import '../../../docs/fundamentals/systems/form/assets/h-output.js';
 ```
 

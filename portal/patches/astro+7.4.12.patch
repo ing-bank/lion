@@ -1,0 +1,13 @@
+diff --git a/node_modules/astro/dist/core/build/image-service.js b/node_modules/astro/dist/core/build/image-service.js
+index 87c0002..c70c136 100644
+--- a/node_modules/astro/dist/core/build/image-service.js
++++ b/node_modules/astro/dist/core/build/image-service.js
+@@ -52,7 +52,7 @@ export async function loadBuildImageService(builder, settings) {
+ 	let service;
+ 	try {
+ 		const output = await builder.build(builder.environments[IMAGE_SERVICE_ENVIRONMENT_NAME]);
+-		const entry = viteBuildReturnToRolldownOutputs(output).flatMap((o) => o.output).find((chunk) => chunk.type === "chunk" && chunk.isEntry);
++		const entry = viteBuildReturnToRolldownOutputs(output).flatMap((o) => o.output).find((chunk) => chunk.type === "chunk" && chunk.isEntry && chunk.facadeModuleId === RESOLVED_IMAGE_SERVICE_ENTRY_ID);
+ 		if (!entry) throw new Error("The image service build produced no entry chunk.");
+ 		const url = new URL(entry.fileName, getImageServiceOutputDirectory(settings));
+ 		service = (await import(url.href)).default;

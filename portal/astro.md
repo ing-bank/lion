@@ -4,7 +4,6 @@
 > portal now lives in `portal/` (`portal/src`, `portal/public`) and its commands are run from there
 > (`cd portal && npm run dev|build|preview`). Kept for the reasoning, not as a current how-to.
 
-
 ```
 npm create astro@latest -- --template minimal
 ```
@@ -86,7 +85,7 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
 
 ### remark-extend
 
-`remark-extend` is setup by `src/utils/remark-plugins/wrapper-for-rocket-preset-extend-lion-docs/wrapper.js`
+`remark-extend` runs in the portal's ordered remark pipeline, `createPortalRemarkPlugins` in `@lion/portal` (`packages-node/portal`). Its extend pass comes first, followed by the dedupe pass that gives each page one declaration per import. See `packages-node/portal/README.md`.
 
 ### babel-plugin-extend-docs
 

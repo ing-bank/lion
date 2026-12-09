@@ -13,7 +13,8 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
 import { listboxData } from './src/listboxData.js';
 import { Required } from '@lion/ui/form-core.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';

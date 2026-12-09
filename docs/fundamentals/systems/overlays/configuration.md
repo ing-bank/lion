@@ -14,9 +14,10 @@ eleventyNavigation:
 # Configuration
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
+// @demo-only: demo-el-using-overlaymixin is a docs example element: a LitElement with OverlayMixin that renders an invoker slot and a content slot; build your own with OverlayMixin
 import './assets/demo-el-using-overlaymixin.js';
-import './assets/applyDemoOverlayStyles.js';
+import './assets/applyDemoOverlayStyles.js'; // @demo-only
 import { withDropdownConfig, withModalDialogConfig, withTooltipConfig } from '@lion/ui/overlays.js';
 ```
 

@@ -14,11 +14,12 @@ eleventyNavigation:
 # Interaction States
 
 ```js script
-import { html, render } from '@mdjs/mdjs-preview';
+import { html, render } from 'lit';
 import { renderLitAsNode } from '@lion/ui/helpers.js';
 import '@lion/ui/define/lion-input.js';
 import '@lion/ui/define/lion-input-date.js';
 import { Validator, Unparseable, MinDate, Required } from '@lion/ui/form-core.js';
+// @demo-only: h-output is a docs element that prints the field's live state next to the demo; leave it out
 import './assets/h-output.js';
 ```
 

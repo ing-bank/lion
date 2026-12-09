@@ -36,8 +36,9 @@ always formatted as an instant in the local time zone (or the explicitly supplie
 The input value is `new Date('1987/05/12')`.
 
 ```js script
-import { css, html } from '@mdjs/mdjs-preview';
+import { css, html } from 'lit';
 import { formatNumber, formatNumberToParts, formatDate } from '@lion/ui/localize.js';
+// @demo-only: allLocales is a docs list of locale codes (an object keyed by locale); use the locales your app supports
 import allLocales from './assets/all-locales.js';
 
 const formatDateDemoStyle = css`

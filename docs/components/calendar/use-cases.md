@@ -13,7 +13,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html, css } from '@mdjs/mdjs-preview';
+import { html, css } from 'lit';
 import '@lion/ui/define/lion-calendar.js';
 ```
 

@@ -54,7 +54,9 @@ those packages adds a runtime dependency, add it here too.
 The lit/`@mdjs`/**`@lit-labs`** versions are pinned or overridden in this package to the ones the
 published site is built with, and `postinstall` applies the repository's `patches/`
 (`patch-package --patch-dir ../patches`): the `lit` and `@lit-labs/ssr` patches are required for
-`astro build` to work at all, so the portal must not install without them.
+`astro build` to work at all, so the portal must not install without them. It then applies
+`portal/patches/`, which holds the patches for packages only the portal installs (astro). See
+`portal/patches/README.md` for why those can't live in the shared `patches/`.
 
 ## Preview a branch
 

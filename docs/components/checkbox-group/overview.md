@@ -18,7 +18,7 @@ Its purpose is to provide a way for users to check **multiple** options amongst 
 > You should use our `checkbox` elements as children in checkbox group.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-checkbox-group.js';
 import '@lion/ui/define/lion-checkbox.js';
 ```
@@ -49,3 +49,9 @@ import '@lion/ui/define/lion-checkbox-group.js';
 import '@lion/ui/define/lion-checkbox-indeterminate.js';
 import '@lion/ui/define/lion-checkbox.js';
 ```
+
+## Entrypoints
+
+`@lion/ui/checkbox-group.js` ships `LionCheckboxGroup`, `LionCheckbox` and `LionCheckboxIndeterminate` - the
+elements `<lion-checkbox-group>`, `<lion-checkbox>` and `<lion-checkbox-indeterminate>`. Import all three from
+that one module: **there is no `@lion/ui/checkbox.js`**.

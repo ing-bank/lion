@@ -12,14 +12,6 @@ eleventyNavigation:
 
 # Extensions
 
-```js script
-import { html } from '@mdjs/mdjs-preview';
-import './src/md-combobox/md-combobox.js';
-import './src/gh-combobox/gh-combobox.js';
-import './src/wa-combobox/wa-combobox.js';
-import './src/google-combobox/google-combobox.js';
-```
-
 Below several extensions can be found. They illustrate that complex UI components can be created
 easily from an extended Lion component, just by:
 
@@ -28,6 +20,11 @@ easily from an extended Lion component, just by:
 - **overriding**: replace html/styles/logic of the extended element with your own
 
 ## Material Design
+
+```js script
+import { html } from 'lit';
+import './src/md-combobox/md-combobox.js'; // @demo-only
+```
 
 ```js preview-story
 export const MaterialDesign = () => html`
@@ -43,6 +40,11 @@ export const MaterialDesign = () => html`
 
 ## Github
 
+```js script
+import { html } from 'lit';
+import './src/gh-combobox/gh-combobox.js'; // @demo-only
+```
+
 ```js preview-story
 export const Github = () => html`
   <gh-combobox name="combo" label="Switch branches/tags">
@@ -56,6 +58,11 @@ export const Github = () => html`
 ```
 
 ## Whatsapp
+
+```js script
+import { html } from 'lit';
+import './src/wa-combobox/wa-combobox.js'; // @demo-only
+```
 
 ```js preview-story
 export const Whatsapp = () => {
@@ -119,6 +126,11 @@ export const Whatsapp = () => {
 
 ## Google Search
 
+```js script
+import { html } from 'lit';
+import './src/google-combobox/google-combobox.js'; // @demo-only
+```
+
 ```js preview-story
 export const GoogleSearch = () => {
   return html`
@@ -172,3 +184,41 @@ export const GoogleSearch = () => {
   - using autocomplete 'list' as a fundament (we don't want inline completion in textbox)
   - enhancing `_showOverlayCondition`: open on focus
   - enhancing `_syncToTextboxCondition`: always sync to textbox when navigating by keyboard (this needs to be enabled, since it's not provided in the "autocomplete=list" preset)
+
+## Custom match condition
+
+```js script
+import { html } from 'lit';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: levenshtein(a, b) returns the edit distance between two strings; use any implementation
+import levenshtein from './src/levenshtein.js';
+```
+
+When the preconfigurable match-mode conditions are not sufficient, a custom `matchCondition` function
+decides which options match. This example matches when the typed text starts with the same letter as the
+option and their Levenshtein distance (the number of single-character insertions, deletions or
+substitutions between them) is below 3, so spelling mistakes are forgiven. Try typing `Aple` instead
+of `Apple`.
+
+```js preview-story
+export const customMatchCondition = () => html`
+  <lion-combobox
+    name="combo"
+    label="Custom Match Mode 'levenshtein'"
+    help-text="Spelling mistakes will be forgiven. Try typing 'Aple' instead of 'Apple'"
+    .matchCondition="${({ choiceValue }, textboxValue) => {
+      const oVal = choiceValue.toLowerCase();
+      const tVal = textboxValue.toLowerCase();
+      const t = 1; // treshold
+      return oVal.slice(0, t) === tVal.slice(0, t) && levenshtein(oVal, tVal) < 3;
+    }}"
+  >
+    <lion-option .choiceValue="${'Apple'}">Apple</lion-option>
+    <lion-option .choiceValue="${'Artichoke'}">Artichoke</lion-option>
+    <lion-option .choiceValue="${'Asparagus'}">Asparagus</lion-option>
+    <lion-option .choiceValue="${'Banana'}">Banana</lion-option>
+    <lion-option .choiceValue="${'Beets'}">Beets</lion-option>
+  </lion-combobox>
+`;
+```

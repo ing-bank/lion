@@ -1,10 +1,9 @@
 import lit from '@lion/astro-lit';
 import { defineConfig } from 'astro/config';
-import { mdjsParse, mdjsStoryParse, mdjsSetupCode } from '@mdjs/core';
 import pagefind from 'astro-pagefind';
-import { remarkProcessDemos } from './src/utils/remark-plugins/remark-process-demos.mjs';
-import { remarkModifiedTime } from './src/utils/remark-plugins/remark-modified-time.mjs';
-import { remarkRewriteMdLinks } from './src/utils/remark-plugins/remark-rewrite-md-links.mjs';
+import path from 'path';
+import { createMdjsSetupConfig } from '@lion/portal/mdjs';
+import { createPortalRemarkPlugins } from '@lion/portal/remark';
 
 // The portal is published under a prefix: '/' for the production site (astro owns the site root,
 // the legacy rocket site moved to '/prev'), and another prefix for a branch preview (see
@@ -15,37 +14,24 @@ import { remarkRewriteMdLinks } from './src/utils/remark-plugins/remark-rewrite-
 // to be correct for both.
 const base = process.env.ASTRO_BASE_URL || '/';
 
-const mdjsSetupConfig = {
-  simulationSettings: {
-    simulatorUrl: `${base.replace(/\/$/, '')}/simulator`,
-    languages: [
-      { key: 'de-DE', name: 'German' },
-      { key: 'en-GB', name: 'English (United Kingdom)' },
-      { key: 'en-US', name: 'English (United States)' },
-      { key: 'nl-NL', name: 'Dutch' },
-    ],
-  },
-};
+// The portal is its own (non-workspace) package, yet it renders the repository's own site: the
+// pages are the library's `docs/` tree (see src/content.config.ts), and the `::import` directives and
+// the demos resolve against the repository root.
+const repoRoot = path.resolve(import.meta.dirname, '..');
 
 // https://astro.build/config
 export default defineConfig({
   base,
   trailingSlash: 'never',
-  // The portal is its own (non-workspace) package, yet it renders the repository's own site:
-  // the pages are the library's `docs/` tree (see src/content.config.ts) and the built site lands
-  // in the repository root, where the root deploy and the preview script expect it.
+  // The built site lands in the repository root, where the root deploy and the preview script expect it.
   outDir: '../_site',
   integrations: [lit(), pagefind()],
   markdown: {
-    // ing-web
-    remarkPlugins: [
-      mdjsParse,
-      mdjsStoryParse,
-      [mdjsSetupCode, mdjsSetupConfig],
-      remarkProcessDemos,
-      remarkModifiedTime,
-      remarkRewriteMdLinks,
-    ],
+    // The ordered remark pipeline of the portal extension layer, see packages-node/portal.
+    remarkPlugins: createPortalRemarkPlugins({
+      rootDir: repoRoot,
+      mdjsSetupConfig: createMdjsSetupConfig({ base }),
+    }),
     shikiConfig: {
       themes: {
         light: 'github-light',

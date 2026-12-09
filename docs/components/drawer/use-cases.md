@@ -13,10 +13,11 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { icons } from '@lion/ui/icon.js';
 import '@lion/ui/define/lion-drawer.js';
 import '@lion/ui/define/lion-icon.js';
+// @demo-only: demoStyle is a css block that styles the docs demo boxes; leave it out or use your own styles
 import { demoStyle } from './src/demoStyle.js';
 
 icons.addIconResolver('lion', (iconset, name) => {

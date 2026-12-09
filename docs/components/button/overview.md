@@ -15,7 +15,7 @@ eleventyNavigation:
 A button web component that is easily stylable and accessible.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-button.js';
 ```
 

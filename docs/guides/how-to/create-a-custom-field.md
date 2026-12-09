@@ -13,11 +13,12 @@ eleventyNavigation:
 # Create a custom field
 
 ```js script
-import { html, css, LitElement } from '@mdjs/mdjs-preview';
+import { html, css, LitElement } from 'lit';
 import { LionField } from '@lion/ui/form-core.js';
 import '@lion/ui/define/lion-field.js';
 import '@lion/ui/define/lion-validation-feedback.js';
 
+// @demo-only: h-output is a docs element that prints the field's live state next to the demo; leave it out
 import '../../fundamentals/systems/form/assets/h-output.js';
 
 // A) the custom [slot=input] or 'HTMLElementWithValue'

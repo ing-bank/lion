@@ -12,34 +12,17 @@ eleventyNavigation:
 
 # Use Cases
 
-A combobox is a widget made up of the combination of two distinct elements:
-
-- a single-line textbox
-- an associated listbox overlay
-
-Based on the combobox configuration and entered textbox value, options in the listbox will be
-filtered, checked, focused and the textbox value may be autocompleted.
-Optionally the combobox contains a graphical button adjacent to the textbox, indicating the
-availability of the popup.
-
-> Fore more information, consult [Combobox wai-aria design pattern](https://www.w3.org/TR/wai-aria-practices/#combobox)
+## Require option match
 
 ```js script
-import { LitElement, html, repeat } from '@mdjs/mdjs-preview';
-import { listboxData, listboxComplexData } from '../listbox/src/listboxData.js';
-import { LionCombobox } from '@lion/ui/combobox.js';
-import { Required } from '@lion/ui/form-core.js';
-import '@lion/ui/define/lion-button.js';
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
 import '@lion/ui/define/lion-combobox.js';
 import '@lion/ui/define/lion-option.js';
-import './src/demo-selection-display.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
 import { lazyRender } from './src/lazyRender.js';
-import levenshtein from './src/levenshtein.js';
-import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
-loadDefaultFeedbackMessages();
 ```
-
-## Require option match
 
 By default `requireOptionMatch` is set to true, which means that the listbox is leading. The textbox is a helping aid to quickly select an option/options. Unmatching input values become Unparseable, with the `MatchesOption` set as a default validator.
 
@@ -56,6 +39,16 @@ export const optionMatch = () => html`
 ```
 
 ## Autocomplete
+
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
 
 Below you will find an overview of all possible `autocomplete` behaviors and how they correspond
 to the configurable values `none`, `list`, `inline` and `both`.
@@ -127,6 +120,16 @@ export const autocompleteBoth = () => html`
 
 ## Match Mode
 
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
+
 When `match-mode="begin"` is applied, the entered text in the textbox only filters
 options whose values begin with the entered text. For instance, the entered text 'ch' will match
 with value 'Chard', but not with 'Artichoke'.
@@ -153,31 +156,24 @@ export const matchModeAll = () => html`
 `;
 ```
 
-When the preconfigurable `match-mode` conditions are not sufficient,
-one can define a custom matching function.
-The example below matches when the Levenshtein distance is below 3 (including some other conditions).
-
-```js preview-story
-export const customMatchCondition = () => html`
-  <lion-combobox
-    name="combo"
-    label="Custom Match Mode 'levenshtein'"
-    help-text="Spelling mistakes will be forgiven. Try typing 'Aple' instead of 'Apple'"
-    .matchCondition="${({ choiceValue }, textboxValue) => {
-      const oVal = choiceValue.toLowerCase();
-      const tVal = textboxValue.toLowerCase();
-      const t = 1; // treshold
-      return oVal.slice(0, t) === tVal.slice(0, t) && levenshtein(oVal, tVal) < 3;
-    }}"
-  >
-    ${lazyRender(
-      listboxData.map(entry => html` <lion-option .choiceValue="${entry}">${entry}</lion-option> `),
-    )}
-  </lion-combobox>
-`;
-```
+When the preconfigurable `match-mode` conditions are not sufficient, a custom `matchCondition`
+function decides which options match. For example, an option can match when it starts with the same
+letter as the typed text and differs from it by only a few spelling mistakes, so that a typo such as
+`Aple` still finds `Apple`.
 
 ## Disabled option
+
+```js script
+import { LitElement, html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import { LionCombobox } from '@lion/ui/combobox.js';
+import '@lion/ui/define/lion-button.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
 
 ```js preview-story
 class DemoDisabledState extends LitElement {
@@ -223,6 +219,18 @@ export const disabledState = () => html`<demo-disabled-state></demo-disabled-sta
 
 ## Readonly option
 
+```js script
+import { LitElement, html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import { LionCombobox } from '@lion/ui/combobox.js';
+import '@lion/ui/define/lion-button.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
+
 ```js preview-story
 class DemoReadonlyState extends LitElement {
   static get properties() {
@@ -267,6 +275,16 @@ export const readonlyState = () => html`<demo-readonly-state></demo-readonly-sta
 
 ## Options
 
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
+
 ```js preview-story
 export const showAllOnEmpty = () => html`
   <lion-combobox
@@ -283,6 +301,16 @@ export const showAllOnEmpty = () => html`
 ```
 
 ### Changing defaults
+
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
 
 By default `selection-follows-focus` will be true (aligned with the
 wai-aria examples and the native `<datalist>`).
@@ -322,6 +350,17 @@ export const noRotateKeyboardNavigation = () => html`
 
 ## Multiple choice
 
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+import './src/demo-selection-display.js'; // @demo-only
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
+
 Add `multiple-choice` flag to allow multiple values to be selected.
 This will:
 
@@ -337,6 +376,7 @@ This will:
 ```js preview-story
 export const multipleChoice = () => html`
   <lion-combobox name="combo" label="Multiple" multiple-choice>
+    <!-- @demo-only: the docs show the chosen options with an example element; to show them, put your own element in slot="selection-display" -->
     <demo-selection-display
       slot="selection-display"
       style="display: contents;"
@@ -360,6 +400,7 @@ Alternatively, the multi-choice flag can be combined with .requireMultipleMatch=
 ```js preview-story
 export const multipleCustomizableChoice = () => html`
   <lion-combobox name="combo" label="Multiple" .requireOptionMatch="${false}" multiple-choice>
+    <!-- @demo-only: the docs show the chosen options with an example element; to show them, put your own element in slot="selection-display" -->
     <demo-selection-display
       slot="selection-display"
       style="display: contents;"
@@ -377,6 +418,20 @@ export const multipleCustomizableChoice = () => html`
 
 ## Validation
 
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import { Required } from '@lion/ui/form-core.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
+
+loadDefaultFeedbackMessages();
+```
+
 The combobox works with a `Required` validator to check if it is empty.
 
 By default the a check is made which makes sure the value matches an option. This only works if `requireOptionMatch` is set to true.
@@ -392,6 +447,16 @@ export const validation = () => html`
 ```
 
 ## Invoker button
+
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
 
 ```js preview-story
 export const invokerButton = () => html`
@@ -413,6 +478,16 @@ export const invokerButton = () => html`
 ```
 
 ## Server interaction
+
+```js script
+import { LitElement, html } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import { LionCombobox } from '@lion/ui/combobox.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+```
 
 It's possible to fetch data from server side. When options are rerendered into the combobox,
 the autocompletion (highlighting/selecting etc.) functionality of the combobox is triggered.
@@ -489,6 +564,16 @@ export const serverSideCompletion = () => html`<demo-server-side></demo-server-s
 ```
 
 ## Complex options
+
+```js script
+import { html } from 'lit';
+// @demo-only: listboxComplexData is sample data, an array of { label, description } objects; use your own array
+import { listboxComplexData } from '../listbox/src/listboxData.js';
+import { LionCombobox } from '@lion/ui/combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
 
 For performance reasons a complex object in the choiceValue property is unwanted. But it is possible to create more complex options.
 

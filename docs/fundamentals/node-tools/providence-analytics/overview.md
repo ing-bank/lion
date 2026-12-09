@@ -14,7 +14,7 @@ eleventyNavigation:
 # Overview
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 ```
 
 Providence is the 'All Seeing Eye' that generates usage statistics by analyzing code.

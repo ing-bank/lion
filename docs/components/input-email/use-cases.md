@@ -13,7 +13,7 @@ eleventyNavigation:
 # Use Cases
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import { Validator } from '@lion/ui/form-core.js';
 import '@lion/ui/define/lion-input-email.js';
 ```

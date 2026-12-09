@@ -13,8 +13,8 @@ eleventyNavigation:
 # Extensions
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
-import './assets/bootstrap-button.js';
+import { html } from 'lit';
+import './assets/bootstrap-button.js'; // @demo-only
 ```
 
 ## Bootstrap button

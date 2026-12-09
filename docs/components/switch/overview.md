@@ -15,7 +15,6 @@ eleventyNavigation:
 <p class="lion-paragraph--emphasis">The Switch is used to toggle a property or feature on or off.</p>
 
 ```js script
-import { html as previewHtml } from '@mdjs/mdjs-preview';
 import '@lion/ui/define/lion-switch.js';
 ```
 
@@ -34,7 +33,7 @@ class MyComponent extends ScopedElementsMixin(LitElement) {
 }
 customElements.define('my-component', MyComponent);
 
-export const main = () => previewHtml`<my-component></my-component>`;
+export const main = () => html`<my-component></my-component>`;
 ```
 
 ## When to use

@@ -15,7 +15,7 @@ eleventyNavigation:
 Extension of Input Tel that prefixes a dropdown list that shows all possible regions / countries.
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-input-tel-dropdown.js';
 import { loadDefaultFeedbackMessages } from '@lion/ui/validate-messages.js';
 ```

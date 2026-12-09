@@ -32,8 +32,8 @@ See [lion-dialog](../../../components/dialog/overview.md) and [lion-tooltip](../
   - Show content when clicking the invoker
   - Have a `.config` object to set or update the OverlayController's configuration
 - [**OverlaysManager**](./use-cases.md#overlaysmanager), a global repository keeping track of all different types of overlays
-- [**OverlayController**](./use-cases.md#overlaycontroller), a single controller class for handling overlays
-- [**OverlayMixin**](./use-cases.md#overlaymixin), a mixin that can be used to create webcomponents that use the OverlayController under the hood
+- [**OverlayController**](./controller.md#overlaycontroller), a single controller class for handling overlays
+- [**OverlayMixin**](./extensions.md#overlaymixin), a mixin that can be used to create webcomponents that use the OverlayController under the hood
 
 Usually you will use `lion-dialog` (or `lion-tooltip` if this makes more sense).
 

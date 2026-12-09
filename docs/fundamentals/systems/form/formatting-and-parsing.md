@@ -14,10 +14,11 @@ eleventyNavigation:
 # Formatting and Parsing
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-input.js';
 import { Unparseable } from '@lion/ui/form-core.js';
 import { liveFormatPhoneNumber } from '@lion/ui/input-tel.js';
+// @demo-only: h-output is a docs element that prints the field's live state next to the demo; leave it out
 import './assets/h-output.js';
 ```
 

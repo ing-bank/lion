@@ -16,7 +16,7 @@ eleventyNavigation:
 ## As a function
 
 ```js script
-import { html, render, LitElement } from '@mdjs/mdjs-preview';
+import { html, render, LitElement } from 'lit';
 import { localize, formatNumber, formatDate, LocalizeMixin } from '@lion/ui/localize.js';
 import '@lion/ui/define-helpers/sb-locale-switcher.js';
 ```

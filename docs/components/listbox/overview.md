@@ -19,7 +19,7 @@ multiple options to be selected is a `multi-select listbox`.
 > From [listbox wai-aria best practices](https://www.w3.org/TR/wai-aria-practices/#Listbox)
 
 ```js script
-import { html } from '@mdjs/mdjs-preview';
+import { html } from 'lit';
 import '@lion/ui/define/lion-listbox.js';
 import '@lion/ui/define/lion-option.js';
 ```
@@ -52,3 +52,9 @@ npm i --save @lion/ui
 import '@lion/ui/define/lion-listbox.js';
 import '@lion/ui/define/lion-option.js';
 ```
+
+## Entrypoints
+
+`@lion/ui/listbox.js` ships `LionListbox`, `LionOption` and `LionOptions` - the elements `<lion-listbox>`,
+`<lion-option>` and `<lion-options>`. Import them from that one module: **there is no `@lion/ui/option.js`
+and no `@lion/ui/options.js`**.

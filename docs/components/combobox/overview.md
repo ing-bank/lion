@@ -12,6 +12,16 @@ eleventyNavigation:
 
 # Overview
 
+```js script
+import { html } from 'lit';
+// @demo-only: listboxData is sample data, an array of option labels ('Apple', 'Artichoke', ...); use your own array
+import { listboxData } from '../listbox/src/listboxData.js';
+import '@lion/ui/define/lion-combobox.js';
+import '@lion/ui/define/lion-option.js';
+// @demo-only: lazyRender(templates) only defers rendering of the option templates to speed up the docs page; pass the templates directly
+import { lazyRender } from './src/lazyRender.js';
+```
+
 A combobox is a widget made up of the combination of two distinct elements:
 
 - a single-line textbox
@@ -23,14 +33,6 @@ Optionally, the combobox contains a graphical button adjacent to the textbox, in
 availability of the pop-up.
 
 > Fore more information, consult [Combobox wai-aria design pattern](https://www.w3.org/TR/wai-aria-practices/#combobox)
-
-```js script
-import { html } from '@mdjs/mdjs-preview';
-import { listboxData } from '../listbox/src/listboxData.js';
-import '@lion/ui/define/lion-combobox.js';
-import '@lion/ui/define/lion-option.js';
-import { lazyRender } from './src/lazyRender.js';
-```
 
 ```js preview-story
 export const main = () => html`
