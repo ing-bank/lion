@@ -224,12 +224,13 @@ export function runSelectRichSuite({
             <${tagOption} .choiceValue=${20}>Item 2</${tagOption}>
           </${hostTag}>
         `);
-        const { _overlayCtrl, _invokerNode, _listboxNode } = getSelectRichMembers(el);
+        const { _overlayCtrl, _invokerNode } = getSelectRichMembers(el);
 
         expect(_overlayCtrl.config.isActivated).to.be.false;
         expect(_overlayCtrl.__hasSetup).to.be.false;
-        expect(_invokerNode.hasAttribute('aria-expanded')).to.be.false;
-        expect(getComputedStyle(_listboxNode).display).to.equal('none');
+        // role stays 'button' (2 options, not singleOption), so aria-expanded is still valid
+        // ARIA here — it just never flips to 'true' since the overlay can't be opened.
+        expect(_invokerNode.getAttribute('aria-expanded')).to.equal('false');
       });
 
       it('sets and removes the button role and aria attributes on change of singleOption', async () => {

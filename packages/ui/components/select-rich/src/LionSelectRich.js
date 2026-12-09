@@ -30,7 +30,7 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
     return [
       ...(super.styles || []),
       css`
-        :host([data-overlay-inactive]) ::slotted([slot='input']) {
+        :host([single-option]) ::slotted([slot='input']) {
           display: none;
         }
       `,
@@ -407,20 +407,11 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
   /** @private */
   __syncOverlayActivation() {
     const isActivated = !this.singleOption && this.config?.isActivated !== false;
-    this.toggleAttribute('data-overlay-inactive', !isActivated);
-    if (!this._overlayCtrl) return;
+    if (!this._overlayCtrl || this._overlayCtrl.config.isActivated === isActivated) return;
 
-    if (!isActivated && this.opened) {
-      this.opened = false;
-    }
-    if (this._overlayCtrl.config.isActivated !== isActivated) {
-      this._overlayCtrl.updateConfig({ isActivated });
-      if (isActivated) {
-        this._alignInvokerWidth();
-      }
-    }
-    if (!isActivated) {
-      this._invokerNode.removeAttribute('aria-expanded');
+    this._overlayCtrl.updateConfig({ isActivated });
+    if (isActivated) {
+      this._alignInvokerWidth();
     }
   }
 
