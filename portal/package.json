@@ -8,7 +8,7 @@
   "scripts": {
     "build": "astro build --force && node ./src/utils/rewrite-links.mjs",
     "dev": "astro dev --force",
-    "postinstall": "patch-package --patch-dir ../patches",
+    "postinstall": "patch-package --patch-dir ../patches && patch-package --patch-dir patches",
     "links": "node ./src/utils/rewrite-links.mjs",
     "preview": "node ./scripts/deploy-portal-preview.mjs",
     "sync": "astro sync"
