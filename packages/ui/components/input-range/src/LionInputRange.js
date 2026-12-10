@@ -56,11 +56,12 @@ export class LionInputRange extends LocalizeMixin(LionInput) {
 
   /**
    * @param {CSSResult} scope
+   * @param {CSSResult} scopeId
    */
-  static scopedStyles(scope) {
+  static scopedStyles(scope, scopeId) {
     return css`
       /* Custom input range styling comes here, be aware that this won't work for polyfilled browsers */
-      .${scope} .form-control {
+      #${scopeId} .form-control {
         width: 100%;
         box-shadow: none;
         outline: none;
