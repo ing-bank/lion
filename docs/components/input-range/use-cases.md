@@ -105,22 +105,26 @@ The pseudo-elements associated with the slider track/thumb are not tree-abiding,
 ::slotted(.form-control)::-webkit-slider-runnable-track
 ```
 
-This means you will need to style the slotted native input from the LightDOM,
-and for this we added added our ScopedStylesController as a controller to `LionInputRange`.
-This controller inserts a `<style>` element
-that emulates scoping by generating a uniquely generated class on the LionInputRange component.
-This prevents the styling from conflicting with other elements on the page.
+This means you will need to style the slotted native input from the LightDOM.
+`LionInputRange` uses `ScopedStylesController` to insert a `<style>` element scoped to the host.
+The controller passes the host's ID as the second argument to `scopedStyles`; if the host has
+no ID, it assigns its generated scope name as the ID. Prefer this ID for scoping because
+its specificity is higher than class-based selectors. Keep the host ID unchanged after connection.
 
-To use it when extending, override `static scopedStyles(scope)`:
+To use it when extending, override `static scopedStyles(scope, scopeId)`:
 
 ```js
 class MyInputRange extends LionInputRange {
-  static scopedStyles(scope) {
+  static scopedStyles(scope, scopeId) {
     return css`
-      .${scope} .form-control::-webkit-slider-runnable-track {
+      #${scopeId} .form-control::-webkit-slider-runnable-track {
         background-color: lightgreen;
       }
     `;
   }
 }
 ```
+
+Class-based scoping through the first argument is deprecated, but remains supported for existing
+selectors: `.${scope}` expands to the generated class repeated three times. ID selectors can still
+be overridden by stronger selectors or other cascade rules.

@@ -9,11 +9,12 @@ export class ScopedStylesController {
   #hasConnected = false;
 
   /**
-   * @param {import('lit').CSSResult} scope
+   * @param {import('lit').CSSResult} scope Deprecated class scope. Use scopeId instead.
+   * @param {import('lit').CSSResult} scopeId Escaped host ID, for use in an ID selector.
    * @return {import('lit').CSSResultGroup}
    */
   // eslint-disable-next-line no-unused-vars
-  static scopedStyles(scope) {
+  static scopedStyles(scope, scopeId) {
     return css``;
   }
 
@@ -30,20 +31,18 @@ export class ScopedStylesController {
   hostConnected() {
     if (!this.#hasConnected) {
       this.host.classList.add(this.scopedClass);
+      this.host.id = this.host.id || this.scopedClass;
       this.__setupStyleTag();
       this.#hasConnected = true;
     }
   }
 
   __setupStyleTag() {
-    // Make it win from other elements on the page.
-    // TODO: consider adding an id here to always win, since we are simulating shadow dom
-    // behavior here.
-    const highSpecifictyScope = `${this.scopedClass}.${this.scopedClass}`;
+    const highSpecificityScope = `${this.scopedClass}.${this.scopedClass}.${this.scopedClass}`;
     this.__styleTag.textContent = /** @type {typeof ScopedStylesController} */ (
       this.host.constructor
     )
-      .scopedStyles(unsafeCSS(highSpecifictyScope))
+      .scopedStyles(unsafeCSS(highSpecificityScope), unsafeCSS(CSS.escape(this.host.id)))
       .toString();
     this.host.insertBefore(this.__styleTag, this.host.childNodes[0]);
   }

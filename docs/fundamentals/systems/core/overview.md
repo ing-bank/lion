@@ -32,9 +32,18 @@ import { LitElement, html, render } from 'lit-element';
 - Mixin to handle disabled (DisabledMixin)
 - Mixin to handle disabled AND tabIndex (DisabledWithTabIndexMixin)
 - Mixin to manage auto-generated needed slot elements in light dom (SlotMixin)
-- Mixin to create scoped styles in LightDOM-using components (ScopedStylesMixin)
+- Controller to create scoped styles in LightDOM-using components (ScopedStylesController)
 
 > These features are not well documented - care to help out?
+
+### Scoped styles
+
+`ScopedStylesController` passes a class scope and an escaped host ID to
+`static scopedStyles(scope, scopeId)`. Prefer `#${scopeId}` to scope styles: the ID selector
+has higher specificity than class-only selectors. The controller preserves an existing host ID
+or assigns the generated scope name when none exists; keep the ID unchanged after connection.
+Class-based scoping with `.${scope}` is deprecated, but remains supported for existing styles
+and repeats the scope class three times.
 
 ## Installation
 
