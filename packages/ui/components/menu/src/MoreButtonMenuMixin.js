@@ -162,7 +162,7 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
 
     doItemsFit() {
       this.style.display = 'none';
-      const parentWidth = /** @type {HTMLElement} */ (this.parentElement).clientWidth;
+      const parentWidth = /** @type {HTMLElement} */ (this.parentElement)?.clientWidth;
       this.style.display = '';
       return (
         this._listNode.scrollWidth === this._listNode.clientWidth &&
