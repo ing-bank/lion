@@ -127,6 +127,36 @@ async function preloadPopper() {
 const childDialogsClosedInEventLoopWeakmap = new WeakMap();
 
 /**
+ * @param {HTMLElement | null | undefined} node
+ * @returns {boolean} whether node is a native `<button>`/`<summary>`, which get an implicit
+ * role of `button` and thus support `aria-expanded`
+ * (https://www.w3.org/TR/wai-aria-1.2/#aria-expanded "Used in Roles").
+ */
+function isButton(node) {
+  return Boolean(node) && ['BUTTON', 'SUMMARY'].includes(node.tagName);
+}
+
+/**
+ * @param {HTMLElement | null | undefined} node
+ * @returns {boolean} whether node is a native `<a href>`, which gets an implicit role of
+ * `link` and thus supports `aria-expanded`.
+ */
+function isLink(node) {
+  return Boolean(node) && node.tagName === 'A' && node.hasAttribute('href');
+}
+
+/**
+ * @param {HTMLElement | null | undefined} node
+ * @returns {boolean} whether the node has an explicit [role] or a known implicit one that
+ * supports `aria-expanded`. Not exhaustive — e.g. `<select>`, `<input type="button">` are
+ * not handled — but covers the common disclosure-invoker tags.
+ */
+function hasRoleSupportingAriaExpanded(node) {
+  if (!node) return false;
+  return node.hasAttribute('role') || isButton(node) || isLink(node);
+}
+
+/**
  * @param {HTMLElement | null} el
  * @param {string} selector
  * @returns {HTMLElement | null}
@@ -158,6 +188,15 @@ export class OverlayController extends EventTarget {
 
   /** @private */
   __sharedConfig;
+
+  /** @private */
+  __hasInitializedConfig = false;
+
+  /** @private */
+  __hasIsActivatedOverride = false;
+
+  /** @type {boolean | undefined} @private */
+  __isActivatedOverride;
 
   /** @type {Element | null} @private */
   __activeElementRightBeforeHide;
@@ -547,6 +586,16 @@ export class OverlayController extends EventTarget {
    * @param { OverlayConfig } cfgToAdd
    */
   updateConfig(cfgToAdd) {
+    // Keep explicit activation changes across later partial config updates.
+    if (
+      this.__hasInitializedConfig &&
+      Object.prototype.hasOwnProperty.call(cfgToAdd, 'isActivated')
+    ) {
+      this.__hasIsActivatedOverride = cfgToAdd.isActivated !== undefined;
+      this.__isActivatedOverride = cfgToAdd.isActivated;
+    }
+    this.__hasInitializedConfig = true;
+
     /**
      * @type {OverlayConfig}
      * @private
@@ -569,6 +618,9 @@ export class OverlayController extends EventTarget {
         ],
       },
     };
+    if (this.__hasIsActivatedOverride) {
+      newConfig.isActivated = this.__isActivatedOverride;
+    }
 
     const shouldUpdate = !this.__hasSetup || !isEqualConfig(prevConfig, newConfig);
     if (!shouldUpdate) return;
@@ -583,7 +635,7 @@ export class OverlayController extends EventTarget {
     /** @protected */
     this._init();
 
-    if (!this.#isRegisteredOnManager()) {
+    if (this.__hasSetup && !this.#isRegisteredOnManager()) {
       this.manager.add(this);
     }
   }
@@ -872,6 +924,13 @@ export class OverlayController extends EventTarget {
       }
     } else if (phase === 'teardown') {
       this.__restoreOriginalAttrs();
+      // aria-expanded is only valid on roles that support it (button, link, etc. — see
+      // https://www.w3.org/TR/wai-aria-1.2/#aria-expanded "Used in Roles"). If the invoker
+      // lost its role while we were torn down, don't leave a stale aria-expanded behind
+      // just because that was its value before setup.
+      if (this.invokerNode && !hasRoleSupportingAriaExpanded(this.invokerNode)) {
+        this.invokerNode.removeAttribute('aria-expanded');
+      }
     }
   }
 
@@ -913,6 +972,8 @@ export class OverlayController extends EventTarget {
    * @param {HTMLElement} elementToFocusAfterHide
    */
   async show(elementToFocusAfterHide = this.elementToFocusAfterHide) {
+    if (!this.config.isActivated) return;
+
     // Subsequent shows could happen, make sure we await it first.
     // Otherwise it gets replaced before getting resolved, and places awaiting it will time out.
     if (this._showComplete) {
@@ -1625,6 +1686,8 @@ export class OverlayController extends EventTarget {
     if (phase === 'init' || phase === 'teardown') {
       this.__setupTeardownAccessibility({ phase });
     }
+    if (phase === 'teardown') return;
+
     const isModal = this.trapsKeyboardFocus;
     if (this.invokerNode && !this.isTooltip && !isModal) {
       this.invokerNode.setAttribute('aria-expanded', `${phase === 'show'}`);

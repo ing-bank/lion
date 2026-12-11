@@ -1,25 +1,25 @@
-import { html } from 'lit/static-html.js';
-import { LionSelectInvoker, LionSelectRich } from '@lion/ui/select-rich.js';
-import { getSelectRichMembers } from '@lion/ui/select-rich-test-helpers.js';
+import { LionOption } from '@lion/ui/listbox.js';
 import { mimicClick } from '@lion/ui/overlays-test-helpers.js';
 import { OverlayController } from '@lion/ui/overlays.js';
-import { LionOption } from '@lion/ui/listbox.js';
+import { getSelectRichMembers } from '@lion/ui/select-rich-test-helpers.js';
+import { LionSelectInvoker, LionSelectRich } from '@lion/ui/select-rich.js';
 import { LionTabs } from '@lion/ui/tabs.js';
-import { LitElement, nothing } from 'lit';
-import sinon from 'sinon';
 import {
   fixture as _fixture,
-  unsafeStatic,
-  nextFrame,
   aTimeout,
   defineCE,
   expect,
+  nextFrame,
+  unsafeStatic,
   waitUntil,
 } from '@open-wc/testing';
+import { LitElement, nothing } from 'lit';
 import { cache } from 'lit/directives/cache.js';
-import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
+import { html } from 'lit/static-html.js';
+import sinon from 'sinon';
 import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
 import { isElementVisible } from '../../core/test-helpers/isElementVisible.js';
+import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
 /**
  * @typedef {import('../../form-core/types/FormControlMixinTypes.js').FormControlHost} FormControlHost
@@ -187,6 +187,66 @@ export function runSelectRichSuite({
         const { _invokerNode } = getSelectRichMembers(el);
         expect(el.singleOption).to.be.true;
         expect(_invokerNode.hasAttribute('single-option')).to.be.true;
+      });
+
+      it('does not initialize the overlay for a single option and hides its listbox', async () => {
+        const el = await fixture(html`
+          <${hostTag}>
+            <${tagOption} .choiceValue=${10}>Item 1</${tagOption}>
+          </${hostTag}>
+        `);
+        const { _overlayCtrl, _invokerNode, _listboxNode } = getSelectRichMembers(el);
+
+        await el.updateComplete;
+        expect(el.singleOption).to.be.true;
+        expect(_overlayCtrl.config.isActivated).to.be.false;
+        expect(_overlayCtrl.__hasSetup).to.be.false;
+        expect(_invokerNode.hasAttribute('aria-expanded')).to.be.false;
+        expect(getComputedStyle(_listboxNode).display).to.equal('none');
+      });
+
+      it('activates the overlay when a second option is added', async () => {
+        const el = await fixture(html`
+          <${hostTag}>
+            <${tagOption} .choiceValue=${10}>Item 1</${tagOption}>
+          </${hostTag}>
+        `);
+        const { _overlayCtrl, _invokerNode, _listboxNode } = getSelectRichMembers(el);
+        const secondOption = /** @type {LionOption} */ (document.createElement(tagNameOption));
+        secondOption.choiceValue = 20;
+        el.appendChild(secondOption);
+        await el.updateComplete;
+
+        expect(el.singleOption).to.be.false;
+        expect(_overlayCtrl.config.isActivated).to.be.true;
+        expect(_overlayCtrl.__hasSetup).to.be.true;
+        expect(_invokerNode.getAttribute('aria-expanded')).to.equal(modalOverlay ? null : 'false');
+        expect(getComputedStyle(_listboxNode).display).to.not.equal('none');
+
+        secondOption.remove();
+        el.requestUpdate();
+        await el.updateComplete;
+
+        expect(el.singleOption).to.be.true;
+        expect(_overlayCtrl.config.isActivated).to.be.false;
+        expect(_overlayCtrl.__hasSetup).to.be.false;
+        expect(_invokerNode.hasAttribute('aria-expanded')).to.be.false;
+        expect(getComputedStyle(_listboxNode).display).to.equal('none');
+      });
+
+      it('does not activate the overlay when multiple options have been configured inactive', async () => {
+        const el = await fixture(html`
+          <${hostTag} .config=${{ isActivated: false }}>
+            <${tagOption} .choiceValue=${10}>Item 1</${tagOption}>
+            <${tagOption} .choiceValue=${20}>Item 2</${tagOption}>
+          </${hostTag}>
+        `);
+        const { _overlayCtrl, _invokerNode } = getSelectRichMembers(el);
+
+        expect(_overlayCtrl.config.isActivated).to.be.false;
+        expect(_overlayCtrl.__hasSetup).to.be.false;
+        // Non-modal invokers retain aria-expanded even when the overlay is inactive.
+        expect(_invokerNode.getAttribute('aria-expanded')).to.equal(modalOverlay ? null : 'false');
       });
 
       it('sets and removes the button role and aria attributes on change of singleOption', async () => {
