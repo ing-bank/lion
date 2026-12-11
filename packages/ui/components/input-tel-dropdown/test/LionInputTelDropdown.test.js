@@ -4,12 +4,15 @@ import {
   runInputTelDropdownParenthesesSuite,
 } from '@lion/ui/test-suites/input-tel-dropdown.js';
 import { LionInputTelDropdown } from '@lion/ui/input-tel-dropdown.js';
-import { aTimeout, expect, fixture } from '@open-wc/testing';
+import { aTimeout, defineCE, expect, fixture, fixtureSync, unsafeStatic } from '@open-wc/testing';
 import { LionSelectRich } from '@lion/ui/select-rich.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { LionOption } from '@lion/ui/listbox.js';
+import { getLocalizeManager } from '@lion/ui/localize-no-side-effects.js';
 import { ref } from 'lit/directives/ref.js';
 import { html } from 'lit';
+import { html as staticHtml } from 'lit/static-html.js';
+import sinon from 'sinon';
 
 import { mockPhoneUtilManager, restorePhoneUtilManager } from '@lion/ui/input-tel-test-helpers.js';
 import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
@@ -69,6 +72,97 @@ runInputTelDropdownSuite({
   hasParentheses: true,
 });
 runInputTelDropdownParenthesesSuite();
+
+describe('LionInputTelDropdown localization', () => {
+  it('renders without an extra microtask when its namespaces are cached', async () => {
+    await fixture(html`<lion-input-tel-dropdown></lion-input-tel-dropdown>`);
+    const el = /** @type {LionInputTelDropdown} */ (
+      fixtureSync(html`<lion-input-tel-dropdown></lion-input-tel-dropdown>`)
+    );
+
+    await new Promise(resolve => {
+      queueMicrotask(() => resolve(undefined));
+    });
+    expect(el.hasUpdated).to.be.true;
+  });
+
+  it('waits for its own new-locale namespace before rendering', async () => {
+    const manager = getLocalizeManager();
+    const originalLocale = manager.locale;
+    /** @type {(value: object) => void} */
+    let resolveFrench = () => {
+      throw new Error('French namespace loader was not initialized');
+    };
+    const frenchLoading = new Promise(resolve => {
+      resolveFrench = resolve;
+    });
+    class LocalizedTelDropdown extends LionInputTelDropdown {
+      static get localizeNamespaces() {
+        return [
+          ...super.localizeNamespaces,
+          {
+            /** @param {string} locale */
+            'tel-locale-regression': locale =>
+              locale === 'fr-BE' ? frenchLoading : Promise.resolve({}),
+          },
+        ];
+      }
+    }
+    const tag = unsafeStatic(defineCE(LocalizedTelDropdown));
+    const el = /** @type {LocalizedTelDropdown} */ (
+      await fixture(staticHtml`<${tag} .allowedRegions=${['NL']}></${tag}>`)
+    );
+    const spy = sinon.spy(LocalizedTelDropdown.templates, 'dropdown');
+
+    try {
+      manager.locale = 'fr-BE';
+      el.label = 'Updated label';
+      let updated = false;
+      el.updateComplete.then(() => {
+        updated = true;
+      });
+      await aTimeout(0);
+      expect(updated).to.be.false;
+      resolveFrench({});
+      await el.updateComplete;
+      expect(spy.lastCall.firstArg.data.regionMetaList[0].nameForLocale).to.equal('Pays-Bas');
+    } finally {
+      resolveFrench({});
+      await el.updateComplete;
+      spy.restore();
+      manager.locale = originalLocale;
+    }
+  });
+
+  it('updates while an unrelated namespace is still loading', async () => {
+    const el = /** @type {LionInputTelDropdown} */ (
+      await fixture(html`<lion-input-tel-dropdown></lion-input-tel-dropdown>`)
+    );
+    const manager = getLocalizeManager();
+    /** @type {(value: object) => void} */
+    let resolveLoading = () => {
+      throw new Error('Namespace loader was not initialized');
+    };
+    const pending = new Promise(resolve => {
+      resolveLoading = resolve;
+    });
+    const loading = manager.loadNamespace({ 'unrelated-tel-test': () => pending });
+
+    try {
+      el.label = 'Updated label';
+      const updated = await Promise.race([
+        el.updateComplete.then(() => true),
+        aTimeout(1000).then(() => false),
+      ]);
+      expect(updated).to.be.true;
+      expect(el.label).to.equal('Updated label');
+    } finally {
+      resolveLoading({});
+      await loading;
+      await el.updateComplete;
+    }
+  });
+});
 
 describe('WithFormControlInputTelDropdown', () => {
   // Runs it for LionSelectRich, which uses .modelValue/@model-value-changed instead of .value/@change
