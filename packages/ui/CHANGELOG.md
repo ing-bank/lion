@@ -1,5 +1,16 @@
 # @lion/ui
 
+## 0.28.2
+
+### Patch Changes
+
+- 9238b0a: [input-tel-dropdown] Avoid waiting for unrelated localization namespaces when updating.
+- a9507c8: ScopedStylesController increases its class scope specificity and passes the escaped host ID
+  as a second `scopedStyles` argument for use in ID selectors. Existing host IDs are preserved;
+  hosts without an ID receive the generated scoped class name as their ID.
+  Class-based scoping through the first argument is deprecated; use the ID argument instead.
+- b50df7e: [menu] run MoreButtonMemuMixin without a parent should work
+
 ## 0.28.1
 
 ### Patch Changes
