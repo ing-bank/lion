@@ -36,6 +36,32 @@ export default defineConfig({
   // in the repository root, where the root deploy and the preview script expect it.
   outDir: '../_site',
   integrations: [lit(), pagefind()],
+  vite: {
+    build: {
+      rollupOptions: {
+        output: {
+          // The demo setup files live in three separate pages/*/​_demos/ directories
+          // (components, fundamentals, guides). Vite resolves each `import(\`./_demos/${x}.js\`)`
+          // as its own glob-import island, so the default automatic chunking only dedupes shared
+          // modules *within* one island - lit core and mdjs-core end up duplicated once per
+          // section (measured: lit-element, directive-helpers, async-directive, dedupeMixin,
+          // repeat, ref, id, define, demoStyle each shipped in 2 near-identical chunks).
+          // Force everything from lit/@lion/astro-lit/@mdjs's own runtime into one shared chunk
+          // regardless of which _demos island pulled it in, so there is exactly one copy site-wide.
+          manualChunks(id) {
+            if (
+              /\/node_modules\/(lit|lit-element|lit-html|@lit\b|@lit-labs)\//.test(id) ||
+              /\/node_modules\/@mdjs\//.test(id) ||
+              /\/node_modules\/@lion\/astro-lit\//.test(id)
+            ) {
+              return 'lit-mdjs-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
+  },
   markdown: {
     // ing-web
     remarkPlugins: [

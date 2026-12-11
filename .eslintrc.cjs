@@ -44,6 +44,19 @@ module.exports = {
         'import/no-extraneous-dependencies': 'off',
       },
     },
+    {
+      // eslint-plugin-import@2.31.0's no-extraneous-dependencies rule has no support for
+      // package.json "imports" subpaths: it strips the leading '#' and treats
+      // '#awesome-phonenumber' as the external package 'awesome-phonenumber', which is never a
+      // dependency (it is a local alias into ./generated/awesome-phonenumber, see
+      // packages/ui/package.json's "imports" map). import/no-unresolved is already off repo-wide
+      // for the same exports/imports-map gap; this is its no-extraneous-dependencies counterpart,
+      // scoped to the one file importing the subpath.
+      files: ['packages/ui/components/input-tel/src/PhoneUtilManager.js'],
+      rules: {
+        'import/no-extraneous-dependencies': 'off',
+      },
+    },
   ],
   settings: {
     'import/resolver': {
