@@ -67,6 +67,18 @@ const file4 = /** @type {InputFile} */ (
   })
 );
 
+class ExternalFileInput extends LionInputFile {
+  /**
+   * @param {InputFile} selectedFile
+   * @return {boolean}
+   * @protected
+   */
+  // eslint-disable-next-line class-methods-use-this
+  _shouldCreateDownloadUrl(selectedFile) {
+    return selectedFile.type !== 'application/x-external-file';
+  }
+}
+
 /**
  * Runs the `lion-input-file` behavioural suite, moved out of `test/lion-input-file.test.js` so a Subclasser can run
  * the same guarantees against its own element. Pass `tagString` to point it at your
@@ -516,7 +528,49 @@ export function runInputFileSuite({
       filesListChanged(el, fileListChangedEvent);
 
       // @ts-expect-error [allow-protected-in-test]
-      expect(el._selectedFilesMetaData[0].downloadUrl).to.exist;
+      expect(el._selectedFilesMetaData[0].downloadUrl).to.match(/^blob:/);
+    });
+
+    it('allows subclasses to skip download URLs for external files without changing file processing', async () => {
+      const externalFile = /** @type {InputFile} */ ({
+        name: 'external.txt',
+        size: 2,
+        type: 'application/x-external-file',
+      });
+      const invalidExternalFile = /** @type {InputFile} */ ({
+        name: 'too-large.txt',
+        size: 4,
+        type: 'application/x-external-file',
+      });
+      const regularFile = /** @type {InputFile} */ (
+        new File(['ok'], 'regular.txt', { type: 'text/plain' })
+      );
+      const externalFileTag = unsafeStatic(resolveSuiteTag(ExternalFileInput));
+      const el = await fixture(html`
+        <${externalFileTag} multiple max-file-size="3"></${externalFileTag}>
+      `);
+
+      const fileListChangedEventPromise = oneEvent(el, 'file-list-changed');
+      // @ts-expect-error [allow-protected-in-tests]
+      el._processFiles([externalFile, regularFile, invalidExternalFile]);
+      const fileListChangedEvent = await fileListChangedEventPromise;
+
+      // @ts-expect-error [allow-protected-in-tests]
+      expect(el._selectedFilesMetaData[0].systemFile).to.equal(externalFile);
+      // @ts-expect-error [allow-protected-in-tests]
+      expect(el._selectedFilesMetaData[0].downloadUrl).to.be.undefined;
+      // @ts-expect-error [allow-protected-in-tests]
+      expect(el._selectedFilesMetaData[1].systemFile).to.equal(regularFile);
+      // @ts-expect-error [allow-protected-in-tests]
+      expect(el._selectedFilesMetaData[1].downloadUrl).to.match(/^blob:/);
+      // @ts-expect-error [allow-protected-in-tests]
+      expect(el._selectedFilesMetaData[2].status).to.equal('FAIL');
+      expect(el.uploadResponse.map(({ status }) => status)).to.deep.equal([
+        'SUCCESS',
+        'SUCCESS',
+        'FAIL',
+      ]);
+      expect(fileListChangedEvent.detail.newFiles).to.deep.equal([externalFile, regularFile]);
     });
 
     describe('format', () => {
