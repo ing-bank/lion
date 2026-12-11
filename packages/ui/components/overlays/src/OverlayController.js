@@ -133,7 +133,7 @@ const childDialogsClosedInEventLoopWeakmap = new WeakMap();
  * (https://www.w3.org/TR/wai-aria-1.2/#aria-expanded "Used in Roles").
  */
 function isButton(node) {
-  return Boolean(node) && ['BUTTON', 'SUMMARY'].includes(node.tagName);
+  return node !== null && node !== undefined && ['BUTTON', 'SUMMARY'].includes(node.tagName);
 }
 
 /**
@@ -142,7 +142,7 @@ function isButton(node) {
  * `link` and thus supports `aria-expanded`.
  */
 function isLink(node) {
-  return Boolean(node) && node.tagName === 'A' && node.hasAttribute('href');
+  return node !== null && node !== undefined && node.tagName === 'A' && node.hasAttribute('href');
 }
 
 /**
