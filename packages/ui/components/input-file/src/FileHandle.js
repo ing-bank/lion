@@ -31,8 +31,9 @@ export class FileHandle {
   /**
    * @param {SystemFile} systemFile
    * @param {{ allowedFileTypes: Array<string>; allowedFileExtensions: Array<string>; maxFileSize: number; }} _acceptCriteria
+   * @param {boolean} [shouldCreateDownloadUrl=true]
    */
-  constructor(systemFile, _acceptCriteria) {
+  constructor(systemFile, _acceptCriteria, shouldCreateDownloadUrl = true) {
     /**
      * @type {Array<string>}
      */
@@ -40,7 +41,7 @@ export class FileHandle {
     this.systemFile = systemFile;
     this._acceptCriteria = _acceptCriteria;
     this.uploadFileStatus();
-    if (this.failedProp.length === 0) {
+    if (this.failedProp.length === 0 && shouldCreateDownloadUrl) {
       this.createDownloadUrl(systemFile);
     }
   }

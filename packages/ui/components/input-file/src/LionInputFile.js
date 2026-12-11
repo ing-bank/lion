@@ -582,6 +582,18 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
   }
 
   /**
+   * Determines whether a selected file should get a download URL.
+   *
+   * @param {InputFile} file
+   * @return {boolean}
+   * @protected
+   */
+  // eslint-disable-next-line no-unused-vars, class-methods-use-this
+  _shouldCreateDownloadUrl(file) {
+    return true;
+  }
+
+  /**
    * @protected
    */
   __syncAriaLabelledByAttributesToButton() {
@@ -636,7 +648,11 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
     let fileObj;
     for (const selectedFile of newFiles.values()) {
       // @ts-ignore
-      fileObj = new FileHandle(selectedFile, this._acceptCriteria);
+      fileObj = new FileHandle(
+        selectedFile,
+        this._acceptCriteria,
+        this._shouldCreateDownloadUrl(selectedFile),
+      );
       if (fileObj.failedProp?.length) {
         this._handleErroredFiles(fileObj);
         this.uploadResponse = [
