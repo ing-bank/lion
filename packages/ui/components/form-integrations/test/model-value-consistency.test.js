@@ -578,3 +578,130 @@ describe('detail.isTriggeredByUser', () => {
     });
   });
 });
+
+describe('clear() and reset()', () => {
+  // FormGroups (lion-fieldset, lion-form) are left out: they have clearGroup() and resetGroup(),
+  // which also reset interaction states.
+  const regularFields = [
+    'field',
+    'input',
+    'input-amount',
+    'input-date',
+    'input-datepicker',
+    'input-email',
+    'input-iban',
+    'input-range',
+    'input-stepper',
+    'input-tel',
+    'input-tel-dropdown',
+    'textarea',
+    'select',
+  ];
+  const choiceFields = ['checkbox', 'radio', 'switch'];
+  const choiceGroupFields = ['listbox', 'select-rich', 'combobox', 'checkbox-group', 'radio-group'];
+  // lion-checkbox-group and lion-radio-group are FormGroups: they have resetGroup() instead of reset()
+  const choiceGroupFieldsWithReset = ['listbox', 'select-rich', 'combobox'];
+
+  /**
+   * @typedef {FormControl & {clear: () => void, reset: () => void, touched: boolean, dirty: boolean, _isEmpty: () => boolean, formElements: Array<FormControl & {checked: boolean}>}} ClearableFormControl
+   */
+
+  /**
+   * @param {string} controlName
+   * @returns {Promise<ClearableFormControl>}
+   */
+  async function controlFixture(controlName) {
+    const tag = unsafeStatic(`lion-${controlName}`);
+    let el;
+    if (controlName === 'field') {
+      el = await fixture(html`<lion-field name="test"><input slot="input" /></lion-field>`);
+    } else if (controlName === 'select') {
+      el = await fixture(html`
+        <lion-select name="test">
+          <select slot="input">
+            <option value="">Please select</option>
+            <option value="option1">Option 1</option>
+            <option value="option2">Option 2</option>
+          </select>
+        </lion-select>
+      `);
+    } else if (choiceFields.includes(controlName)) {
+      el = await fixture(html`<${tag} name="test" .choiceValue="${'option1'}"></${tag}>`);
+    } else {
+      const childName = controlName.endsWith('-group') ? controlName.split('-group')[0] : 'option';
+      const childTag = unsafeStatic(`lion-${childName}`);
+      const name = controlName === 'checkbox-group' ? 'test[]' : 'test';
+      el = await fixture(html`
+        <${tag} name="${name}">
+          <${childTag} .choiceValue="${'option1'}">Option 1</${childTag}>
+          <${childTag} .choiceValue="${'option2'}">Option 2</${childTag}>
+        </${tag}>
+      `);
+      // @ts-ignore
+      await el.registrationComplete;
+    }
+    return /** @type {ClearableFormControl} */ (el);
+  }
+
+  /**
+   * Changes the value, which makes the control dirty, and leaves it, which makes it touched
+   * @param {string} controlName
+   * @param {ClearableFormControl} el
+   */
+  async function interact(controlName, el) {
+    if (controlName === 'select') {
+      // eslint-disable-next-line no-param-reassign
+      el.modelValue = 'option2';
+    } else if (regularFields.includes(controlName)) {
+      // eslint-disable-next-line no-param-reassign
+      el.modelValue = 'foo';
+    } else if (choiceFields.includes(controlName)) {
+      // eslint-disable-next-line no-param-reassign
+      el.checked = true;
+    } else {
+      // eslint-disable-next-line no-param-reassign
+      el.formElements[1].checked = true;
+    }
+    el.dispatchEvent(new Event('blur'));
+    await el.updateComplete;
+    expect(el.dirty).to.be.true;
+    expect(el.touched).to.be.true;
+  }
+
+  /**
+   * @param {string} controlName
+   * @param {ClearableFormControl} el
+   */
+  function expectCleared(controlName, el) {
+    if (choiceFields.includes(controlName)) {
+      expect(el.checked).to.be.false;
+    } else {
+      expect(el._isEmpty()).to.be.true;
+    }
+  }
+
+  [...regularFields, ...choiceFields, ...choiceGroupFields].forEach(controlName => {
+    it(`lion-${controlName} clears its value and keeps its interaction states on clear()`, async () => {
+      const el = await controlFixture(controlName);
+      await interact(controlName, el);
+
+      el.clear();
+      await el.updateComplete;
+      expectCleared(controlName, el);
+      expect(el.dirty).to.be.true;
+      expect(el.touched).to.be.true;
+    });
+  });
+
+  [...regularFields, ...choiceFields, ...choiceGroupFieldsWithReset].forEach(controlName => {
+    it(`lion-${controlName} resets its interaction states on reset()`, async () => {
+      const el = await controlFixture(controlName);
+      await interact(controlName, el);
+
+      el.reset();
+      await el.updateComplete;
+      expect(el.dirty).to.be.false;
+      expect(el.touched).to.be.false;
+    });
+  });
+});
