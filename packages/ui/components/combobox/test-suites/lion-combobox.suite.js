@@ -4000,73 +4000,80 @@ export function runComboboxSuite({
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['test.com']);
 
+        /** @param {string} value */
+        function fillSearch(value) {
+          const { _inputNode } = getComboboxMembers(el);
+          _inputNode.value = value;
+          _inputNode.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        }
+
         // Test parentheses
-        await mimicUserTyping(el, '(arg)');
+        fillSearch('(arg)');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['func(arg)']);
 
         // Test square brackets
-        await mimicUserTyping(el, '[0]');
+        fillSearch('[0]');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['array[0]']);
 
         // Test plus sign
-        await mimicUserTyping(el, '+');
+        fillSearch('+');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['C++', 'user+tag@example.com', '(a+b)*c^2$']);
 
         // Test asterisk
-        await mimicUserTyping(el, '*');
+        fillSearch('*');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['a * b', '(a+b)*c^2$']);
 
         // Test question mark
-        await mimicUserTyping(el, '?');
+        fillSearch('?');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['What?', 'test|value?[x]']);
 
         // Test dollar sign
-        await mimicUserTyping(el, '$');
+        fillSearch('$');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['$100', '(a+b)*c^2$']);
 
         // Test caret
-        await mimicUserTyping(el, '^2');
+        fillSearch('^2');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['x^2', '(a+b)*c^2$']);
 
         // Test pipe
-        await mimicUserTyping(el, '|');
+        fillSearch('|');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['a | b', 'test|value?[x]', 'file.{txt|md}\\n']);
 
         // Test backslash
-        await mimicUserTyping(el, '\\');
+        fillSearch('\\');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['path\\file', 'file.{txt|md}\\n']);
 
         // Test curly braces
-        await mimicUserTyping(el, '{name}');
+        fillSearch('{name}');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['{name}']);
 
         // Test complex combination with multiple special characters
-        await mimicUserTyping(el, '(a+b)*c');
+        fillSearch('(a+b)*c');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['(a+b)*c^2$']);
 
         // Test email with plus and dot
-        await mimicUserTyping(el, 'user+tag@example.com');
+        fillSearch('user+tag@example.com');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['user+tag@example.com']);
 
         // Test combination with brackets, pipe and question mark
-        await mimicUserTyping(el, 'value?[x]');
+        fillSearch('value?[x]');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['test|value?[x]']);
 
         // Test combination with dot, curly braces, pipe and backslash
-        await mimicUserTyping(el, '.{txt|md}');
+        fillSearch('.{txt|md}');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['file.{txt|md}\\n']);
       });

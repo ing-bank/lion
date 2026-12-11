@@ -183,10 +183,12 @@ export class LionInputTelDropdown extends LionInputTel {
   }
 
   async scheduleUpdate() {
-    // LionInputTelDropdown needs the loading of the localizeManager to be complete before rendering.
-    // If loading is not completed, incorrect / previous data might be used in `this.__namesForLocale`.
-    // (see usage of the `locale`property of `this._localizeManager` in `onLocaleUpdated()`)
-    await this._localizeManager.loadingComplete;
+    const ctor = /** @type {typeof LionInputTelDropdown} */ (this.constructor);
+    // Wait for this locale's translations before onLocaleUpdated prepares region names.
+    // @ts-expect-error we allow calling protected members from siblings within the same system
+    if (!this._localizeManager._areNamespacesInCache(ctor.localizeNamespaces)) {
+      await this.localizeNamespacesLoaded;
+    }
 
     return super.scheduleUpdate();
   }
