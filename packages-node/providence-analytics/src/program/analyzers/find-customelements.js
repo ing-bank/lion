@@ -23,14 +23,14 @@ import { Analyzer } from '../core/Analyzer.js';
  * @property {string} tagName
  * @property {string} constructorIdentifier
  * @property {RootFile} [rootFile]
- * @property {{ astPath: SwcPath }} [__tmp]
+ * @property {{ astPath: OxcPath }} [__tmp]
  */
 /**
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
  * @typedef {import('../../../types/index.js').AnalyzerName} AnalyzerName
  * @typedef {import('../../../types/index.js').RootFile} RootFile
  * @typedef {import('../../../types/index.js').PathFromSystemRoot} PathFromSystemRoot
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
+ * @typedef {import('../../../types/index.js').OxcPath} OxcPath
  * @typedef {import('@babel/types').File} File
  */
 
@@ -56,7 +56,7 @@ async function trackdownRoot(transformedEntry, relativePath, projectPath) {
   const fullCurrentFilePath = path.resolve(projectPath, relativePath);
 
   for (const definitionObj of transformedEntry) {
-    const tmp = /** @type {{ astPath: SwcPath }} */ (definitionObj.__tmp);
+    const tmp = /** @type {{ astPath: OxcPath }} */ (definitionObj.__tmp);
     const rootFile = await trackDownIdentifierFromScope(
       tmp.astPath,
       definitionObj.constructorIdentifier,
