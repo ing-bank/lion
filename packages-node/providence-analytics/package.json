@@ -60,11 +60,7 @@
     "parse5": "^8.0.0",
     "semver": "^7.7.3"
   },
-  "optionalDependencies": {
-    "@babel/parser": "^7.29.0"
-  },
   "devDependencies": {
-    "@babel/traverse": "^7.29.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@types/mocha": "^10.0.10",
     "lit-element": "^4.1.1",
@@ -89,7 +85,6 @@
   },
   "comments": {
     "dependencies": {
-      "@babel/parser": "Lazily imported by AstService (the `--fallback-to-babel` parser) and referenced from the emitted declarations, so optional",
       "@rollup/plugin-node-resolve": "Dev-only: the suites mock the file system with mock-fs, which a native resolver cannot see, so test-helpers swaps it in through importResolver.setResolver",
       "oxc-parser": "Pin it as long as the api is unstable, to prevent unpredictable behavior",
       "oxc-resolver": "Resolves import specifiers from a directory (exporter.sync(dir, specifier)) with the ESM conditions and `module` field, at ~0.008ms/call versus ~1.7ms/call for a fresh @rollup/plugin-node-resolve instance; miniDevServer (src/program/utils/mini-dev-server.js) reuses it to resolve bare specifiers for the browser",

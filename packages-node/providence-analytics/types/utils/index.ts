@@ -1,9 +1,8 @@
 /**
  * The AST node shape the traversal works with, shared by every parser this package can use.
  *
- * `AstService.getAst` returns oxc's ESTree for each shipped analyzer and babel's AST behind
- * `--fallback-to-babel`; the traversal only ever reads `type` plus the child fields its visitors
- * add, and narrows through casts. Keeping the node structural - instead of one parser's node union -
+ * `AstService.getAst` returns oxc's ESTree for every shipped analyzer; the traversal only ever
+ * reads `type` plus the child fields its visitors add, and narrows through casts. Keeping the node structural - instead of one parser's node union -
  * is what lets the parser itself be an optional runtime dependency, and keeps our shipped
  * declarations free of a parser's typings.
  */

@@ -18,7 +18,6 @@ import {
   restoreMockedProjects,
   mockProject,
 } from '../../test-helpers/mock-project-helpers.js';
-import { AstService } from '../../src/index.js';
 
 /**
  * @typedef {import('../../types/index.js').QueryResult} QueryResult
@@ -198,10 +197,6 @@ describe('CLI helpers', () => {
       // This fails after InputDataService.addAstToProjectsData is memoized
       // (it does pass when run in isolation however, as a quick fix we disable memoization cache here...)
       memoize.disableCaching();
-      // Since we use the print method here, we need to force Babel, bc swc-to-babel output is not compatible
-      // with @babel/generate
-      const initialAstServiceFallbackToBabel = AstService.fallbackToBabel;
-      AstService.fallbackToBabel = true;
 
       const theirProjectFiles = {
         './package.json': JSON.stringify({
@@ -328,8 +323,6 @@ describe('CLI helpers', () => {
           },
         },
       ]);
-
-      AstService.fallbackToBabel = initialAstServiceFallbackToBabel;
     });
 
     it('does not check for match compatibility (target and reference) in monorepo targets', async () => {

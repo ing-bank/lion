@@ -1,7 +1,7 @@
 import { Analyzer } from '../../src/program/core/Analyzer.js';
 
 /**
- * @typedef {import('@babel/types').File} File
+ * @typedef {import("../../types/index.js").AstNode} AstModule
  * @typedef {import('../../types/index.js').AnalyzerName} AnalyzerName
  * @typedef {import('../../types/index.js').QueryOutputEntry} QueryOutputEntry
  * @typedef {import('../../types/index.js').AnalyzerConfig} AnalyzerConfig
@@ -33,13 +33,13 @@ const options = {
  * corresponds to one file.
  * The contents of this function should be designed in such a way that they
  * can be directly pasted and edited in https://astexplorer.net/
- * @param {File} ast
+ * @param {AstModule} ast
  */
 // eslint-disable-next-line no-unused-vars
 function getResultPerAstFile(ast) {
   // Visit AST...
   const transformedEntryResult = [];
-  // Do the traverse: https://babeljs.io/docs/en/babel-traverse
+  // Do the traverse: see providence-analytics/src/program/utils/oxc-traverse.js
   // Inside of ypur traverse function, add when there is a match wrt intended analysis
   transformedEntryResult.push({ matched: 'entry' });
   return transformedEntryResult;
