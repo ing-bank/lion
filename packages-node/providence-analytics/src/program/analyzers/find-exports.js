@@ -39,7 +39,7 @@ import { Analyzer } from '../core/Analyzer.js';
  * @property {string} [normalizedSource]
  * @property {string} [assertionType]
  * @property {(RootFileMapEntry|undefined)[]} [rootFileMap]
- * @property {{ astPath: SwcPath }} [__tmp]
+ * @property {{ astPath: OxcPath }} [__tmp]
  */
 /**
  * @typedef {object} FindExportsConfig
@@ -59,10 +59,8 @@ import { Analyzer } from '../core/Analyzer.js';
  * @typedef {import('../../../types/index.js').AstNode} AstVariableDeclaration
  * @typedef {import('../../../types/index.js').AnalyzerName} AnalyzerName
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
- * @typedef {import('../../../types/index.js').SwcBinding} SwcBinding
- * @typedef {import('../../../types/index.js').SwcVisitor} SwcVisitor
- * @typedef {import('../../../types/index.js').SwcScope} SwcScope
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
+ * @typedef {import('../../../types/index.js').OxcVisitor} OxcVisitor
+ * @typedef {import('../../../types/index.js').OxcPath} OxcPath
  * @typedef {import("../../../types/index.js").AstNode} AstModule
  * @typedef {import("../../../types/index.js").AstNode} AstNode
  */
@@ -226,10 +224,10 @@ function findExportsPerAstFile(oxcAst, { skipFileImports }) {
   // Unfortunately, we cannot have async functions in babel traverse.
   // Therefore, we store a temp reference to path that we use later for
   // async post processing (tracking down original export Identifier)
-  /** @type {{[key:string]:SwcBinding}|undefined} */
-  let globalScopeBindings;
+  /** @type {OxcPath|undefined} */
+  let programPath;
 
-  const exportHandler = (/** @type {SwcPath} */ astPath) => {
+  const exportHandler = (/** @type {OxcPath} */ astPath) => {
     const { node } = /** @type {{ node: LooseNode }} */ (astPath);
     const exportSpecifiers = getExportSpecifiers(node);
     const localMap = getLocalNameSpecifiers(node);
@@ -249,7 +247,7 @@ function findExportsPerAstFile(oxcAst, { skipFileImports }) {
     transformedFile.push(entry);
   };
 
-  const exportDefaultHandler = (/** @type {SwcPath} */ astPath) => {
+  const exportDefaultHandler = (/** @type {OxcPath} */ astPath) => {
     const exportSpecifiers = ['[default]'];
     const { node } = /** @type {{ node: LooseNode }} */ (astPath);
     /** @type {string|undefined} */
@@ -262,16 +260,15 @@ function findExportsPerAstFile(oxcAst, { skipFileImports }) {
       node.declaration?.type === 'Identifier'
     ) {
       // It is a reference to an identifier like "export { x } from 'y';"
-      const bindings = /** @type {{[key:string]:SwcBinding}} */ (globalScopeBindings);
       const importOrDeclPath = getReferencedDeclaration({
         referencedIdentifierName: /** @type {string} */ (
           node.decl?.value || node.expression?.value || node.declaration?.name
         ),
-        globalScopeBindings: bindings,
+        scopePath: /** @type {OxcPath} */ (programPath),
       });
-      const declPath = /** @type {SwcPath} */ (/** @type {unknown} */ (importOrDeclPath));
+      const declPath = /** @type {OxcPath} */ (/** @type {unknown} */ (importOrDeclPath));
       if (isImportingSpecifier(/** @type {LooseNode} */ (declPath))) {
-        const { parentPath } = /** @type {{ parentPath: SwcPath }} */ (
+        const { parentPath } = /** @type {{ parentPath: OxcPath }} */ (
           /** @type {unknown} */ (declPath)
         );
         source = /** @type {LooseNode} */ (parentPath.node).source?.value;
@@ -280,11 +277,11 @@ function findExportsPerAstFile(oxcAst, { skipFileImports }) {
     transformedFile.push({ exportSpecifiers, source, __tmp: { astPath } });
   };
 
-  const globalScopeHandler = (/** @type {SwcPath} */ astPath) => {
-    globalScopeBindings = /** @type {SwcScope} */ (astPath.scope).bindings;
+  const globalScopeHandler = (/** @type {OxcPath} */ astPath) => {
+    programPath = astPath;
   };
 
-  /** @type {SwcVisitor} */
+  /** @type {OxcVisitor} */
   const visitor = {
     // for oxc and babel
     Program: globalScopeHandler,

@@ -13,7 +13,7 @@ import { memoize } from './memoize.js';
  * @typedef {import('../../../types/index.js').SpecifierSource} SpecifierSource
  * @typedef {import('../../../types/index.js').IdentifierName} IdentifierName
  * @typedef {import('../../../types/index.js').RootFile} RootFile
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
+ * @typedef {import('../../../types/index.js').OxcPath} OxcPath
  * @typedef {import('../../../types/index.js').AstNode & {
  *   source?: AstNode;
  *   local?: AstNode;
@@ -47,27 +47,27 @@ function isExternalProject(source, projectName) {
 }
 
 /**
- * Other than with import, no binding is created for MyClass by Babel(?)
- * This means 'path.scope.getBinding('MyClass')' returns undefined
+ * Other than with import, no binding is created for MyClass by the scope tracker.
+ * This means 'path.scope.getBinding('MyClass')' returns null
  * and we have to find a different way to retrieve this value.
- * @param {SwcPath} swcPath Babel ast traversal path
+ * @param {OxcPath} oxcPath ast traversal path
  * @param {IdentifierName} identifierName the name that should be tracked (and that exists inside scope of astPath)
- * @returns {[string|undefined, string|undefined, SwcPath|undefined]}
+ * @returns {[string|undefined, string|undefined, OxcPath|undefined]}
  */
-function getBindingAndSourceReexports(swcPath, identifierName) {
+function getBindingAndSourceReexports(oxcPath, identifierName) {
   // Get to root node of file and look for exports like `export { identifierName } from 'src';`
   let source;
   let bindingType;
   let bindingPath;
 
-  let curPath = swcPath;
+  let curPath = oxcPath;
   while (curPath.parentPath) {
     curPath = curPath.parentPath;
   }
   const rootPath = curPath;
 
   oxcTraverse(rootPath.node, {
-    ExportSpecifier(/** @type {SwcPath} */ astPath) {
+    ExportSpecifier(/** @type {OxcPath} */ astPath) {
       const astNode = /** @type {AstNode} */ (astPath.node);
       // eslint-disable-next-line arrow-body-style
       const found =
@@ -92,7 +92,7 @@ function getBindingAndSourceReexports(swcPath, identifierName) {
  * We might be an import that was locally renamed.
  * Since we are traversing, we are interested in the imported name. Or in case of a re-export,
  * the local name.
- * @param {SwcPath} astPath Babel ast traversal path
+ * @param {OxcPath} astPath ast traversal path
  * @param {string} identifierName the name that should be tracked (and that exists inside scope of astPath)
  * @returns {{ source:string, importedIdentifierName:string }}
  */
@@ -103,27 +103,31 @@ export function getImportSourceFromAst(astPath, identifierName) {
   let importedIdentifierName;
 
   // TODO: use (smth like) getReferencedDeclaration if we want to catch renamed variables
-  const binding = astPath.scope?.getBinding(identifierName);
+  const decl = astPath.scope?.getBinding(identifierName);
 
-  let bindingType = binding?.path.type;
-  let bindingPath = binding?.path;
-  const matchingTypes = ['ImportSpecifier', 'ImportDefaultSpecifier', 'ExportSpecifier'];
+  /** @type {string|undefined} */
+  let bindingType;
+  /** @type {AstNode|undefined} */
+  let bindingNode;
+  const importSpecifierTypes = ['ImportSpecifier', 'ImportDefaultSpecifier'];
 
-  if (bindingType && matchingTypes.includes(bindingType)) {
-    const boundNode = /** @type {AstNode|undefined} */ (binding?.path?.parentPath?.node);
-    source = nameOf(/** @type {AstNode} */ (boundNode?.source));
+  if (decl?.type === 'Import' && importSpecifierTypes.includes(decl.node.type)) {
+    bindingType = decl.node.type;
+    bindingNode = decl.node;
+    source = nameOf(/** @type {AstNode} */ (decl.importNode)?.source);
   } else {
-    // no binding
+    // Not bound to an import in this file: maybe it's a re-export of a locally declared identifier
+    let bindingPath;
     [source, bindingType, bindingPath] = getBindingAndSourceReexports(astPath, identifierName);
+    bindingNode = bindingPath?.node;
   }
 
   const shouldLookForDefaultExport = bindingType === 'ImportDefaultSpecifier';
   if (shouldLookForDefaultExport) {
     importedIdentifierName = '[default]';
   } else if (source) {
-    const node = /** @type {AstNode} */ (bindingPath?.node);
     importedIdentifierName =
-      nameOf(importedOf(node)) || nameOf(/** @type {AstNode} */ (node.local));
+      nameOf(importedOf(bindingNode)) || nameOf(/** @type {AstNode} */ (bindingNode)?.local);
   }
 
   return /** @type {{ source: string; importedIdentifierName: string }} */ ({
@@ -228,7 +232,7 @@ async function trackDownIdentifierFn(
   /** @type {Promise<RootFile>|undefined} */
   let pendingTrackDownPromise;
 
-  const handleExportDefaultDeclOrExpr = (/** @type {SwcPath} */ astPath) => {
+  const handleExportDefaultDeclOrExpr = (/** @type {OxcPath} */ astPath) => {
     if (!shouldLookForDefaultExport) return;
 
     const astNode = /** @type {AstNode} */ (astPath.node);
@@ -261,7 +265,7 @@ async function trackDownIdentifierFn(
     astPath.stop();
   };
   const handleExportDeclOrNamedDecl = {
-    enter(/** @type {SwcPath} */ astPath) {
+    enter(/** @type {OxcPath} */ astPath) {
       if (reexportMatch || shouldLookForDefaultExport) return;
 
       const astNode = /** @type {AstNode} */ (astPath.node);
@@ -313,7 +317,7 @@ async function trackDownIdentifierFn(
       );
       astPath.stop();
     },
-    exit(/** @type {SwcPath} */ astPath) {
+    exit(/** @type {OxcPath} */ astPath) {
       if (!reexportMatch) {
         // We didn't find a re-exported Identifier, that means the reference is declared
         // in current file...
@@ -355,7 +359,7 @@ async function trackDownIdentifierFn(
 trackDownIdentifier = memoize(trackDownIdentifierFn);
 
 /**
- * @param {SwcPath} astPath
+ * @param {OxcPath} astPath
  * @param {string} identifierNameInScope
  * @param {PathFromSystemRoot} fullCurrentFilePath
  * @param {PathFromSystemRoot} projectPath
