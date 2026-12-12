@@ -3,7 +3,7 @@ import path from 'path';
 import { readFile } from 'fs/promises';
 // @ts-ignore
 import { init, parse } from 'es-module-lexer';
-import glob from 'glob';
+import { hasMagic, globSync } from 'glob';
 
 /**
  * Get export specifiers, declared in a js file given with `filePath`
@@ -54,8 +54,8 @@ export async function getPublicApiOfPkg(pkgJsonPath) {
       .join('/')
       .replace(/\*/, '**');
 
-    if (glob.hasMagic(globifiedEntryPointFilePath)) {
-      for (const entryPointFile of glob.sync(globifiedEntryPointFilePath, { nodir: true })) {
+    if (hasMagic(globifiedEntryPointFilePath)) {
+      for (const entryPointFile of globSync(globifiedEntryPointFilePath, { nodir: true })) {
         const fullPkgExportPath = path.join(pkgPath, pkgExportPath).split(path.sep).join('/');
         const reg = new RegExp(`^${fullPkgExportPath.replace('*', '(.*)')}$`);
         const match = reg.exec(entryPointFile);
