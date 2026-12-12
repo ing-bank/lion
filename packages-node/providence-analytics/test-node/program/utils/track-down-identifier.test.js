@@ -8,7 +8,7 @@ import { AstService } from '#core/AstService.js';
 import { trackDownIdentifier, trackDownIdentifierFromScope } from '#utils/track-down-identifier.js';
 
 /**
- * @typedef {import('../../../types/index.js').SwcPath} NodePath
+ * @typedef {import('../../../types/index.js').OxcPath} NodePath
  */
 
 setupAnalyzerTest();
