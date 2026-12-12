@@ -184,6 +184,15 @@ describe('formatNumber', () => {
     expect(formatNumber(12.4, { style: 'decimal', maximumFractionDigits: 0 })).to.equal('12');
   });
 
+  it('uses a group separator when Intl rounds or scales the number to 1000 or more', () => {
+    expect(formatNumber(999.9999)).to.equal('1,000');
+    expect(formatNumber(-999.6, { maximumFractionDigits: 0 })).to.equal('−1,000');
+    expect(formatNumber(12.34, { style: 'percent' })).to.equal('1,234%');
+    expect(formatNumber(999.6, currencyCode('JPY'))).to.equal('JPY 1,000');
+    expect(formatNumber(999.6, { locale: 'nl-NL', maximumFractionDigits: 0 })).to.equal('1.000');
+    expect(formatNumber(9999.6, { locale: 'es-ES', maximumFractionDigits: 0 })).to.equal('10.000');
+  });
+
   it('formats numbers correctly', () => {
     localizeManager.locale = 'nl-NL';
     expect(formatNumber(0, { style: 'decimal', minimumFractionDigits: 2 })).to.equal('0,00');

@@ -48,9 +48,17 @@ export function formatNumberToParts(number, options = {}) {
   }
   let formattedParts = [];
 
-  const formattedNumber = Intl.NumberFormat(computedLocale, options).format(parsedNumber);
+  const numberFormat = Intl.NumberFormat(computedLocale, options);
+  const formattedNumber = numberFormat.format(parsedNumber);
+  // Intl may round or scale the number (e.g. 999.6 => '1,000', 12.34 => '1,234%'),
+  // so the separator detection must be based on the integer that is actually displayed
+  const displayedInteger = numberFormat
+    .formatToParts(parsedNumber)
+    .filter(part => part.type === 'integer')
+    .map(part => part.value)
+    .join('');
   const { decimalSeparator, groupSeparator } = getSeparatorsFromNumber(
-    parsedNumber,
+    Number(displayedInteger),
     formattedNumber,
     options,
   );
