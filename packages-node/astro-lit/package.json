@@ -1,7 +1,7 @@
 {
+  "private": true,
   "name": "@lion/astro-lit",
   "version": "0.1.0",
-  "private": true,
   "description": "Astro integration that server-renders and hydrates Lit components. In-repo so it can follow this repo's lit-labs/ssr version and patch.",
   "license": "MIT",
   "author": "ing-bank",
@@ -23,7 +23,7 @@
   ],
   "scripts": {
     "test": "npm run test:node",
-    "test:node": "mocha 'test-node/**/*.test.js'"
+    "test:node": "mocha \"test-node/**/*.test.js\""
   },
   "dependencies": {
     "@lit-labs/ssr": "^4.1.0",
@@ -36,8 +36,8 @@
     "lit": "^3.3.2"
   },
   "keywords": [
-    "lion-tools",
     "astro",
+    "lion-tools",
     "lit",
     "ssr"
   ]
