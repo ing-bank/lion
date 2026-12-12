@@ -15,44 +15,53 @@ export type AstNode = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [childNode: string]: any;
 };
-import { IdentifierName } from '../index.js';
-
-export type SwcScope = {
-  id: number;
-  parentScope?: SwcScope;
-  bindings: { [key: string]: SwcBinding };
-  path: SwcPath | null;
-  getBinding: (IdentifierName: string) => SwcBinding;
-  dispose: () => void;
-  _pendingRefsWithoutBinding: AstNode[];
-  _isIsolatedBlockStatement: boolean;
+/**
+ * What an identifier resolves to, as reported by `oxc-walker`'s `ScopeTracker.getDeclaration()`.
+ * Kept structural (not imported from `oxc-walker` itself) for the same reason `AstNode` is: it
+ * keeps the parser/walker an implementation detail instead of baking its types into our own
+ * shipped declarations.
+ * @see https://github.com/oxc-project/oxc-walker#scopetracker
+ */
+export type OxcDeclaration = {
+  type:
+    | 'Variable'
+    | 'Import'
+    | 'Function'
+    | 'FunctionParam'
+    | 'FunctionArguments'
+    | 'CatchParam'
+    // Plain name bindings the tracker doesn't further categorize, e.g. a `ClassDeclaration`'s own
+    // name (`class Q {}` -> `Q` resolves with this type, not `'Variable'`).
+    | 'Identifier';
+  /** The identifier/specifier node itself (e.g. the `Identifier` of a `const x`, or the
+   * `ImportSpecifier` for an import binding - NOT the enclosing statement). */
+  node: AstNode;
+  scope: string;
+  /** Set when `type` is `'Variable'`: the enclosing `VariableDeclaration` (may declare siblings). */
+  variableNode?: AstNode;
+  /** Set when `type` is `'Import'`: the enclosing `ImportDeclaration`, for `.source`. */
+  importNode?: AstNode;
 };
 
-/* Binding https://github.com/jamiebuilds/babel-handbook/blob/master/translations/en/plugin-handbook.md#toc-bindings */
-export type SwcBinding = {
-  identifier: AstNode;
-  // kind: string;
-  refs: AstNode[];
-  path: SwcPath;
+export type OxcScope = {
+  getBinding: (identifierName: string) => OxcDeclaration | null;
 };
 
-export type SwcPath = {
+export type OxcPath = {
   node: AstNode;
   parent: AstNode;
   stop: () => void;
-  scope?: SwcScope;
-  parentPath: SwcPath | null | undefined;
-  get: (id: string) => SwcPath | undefined;
+  scope: OxcScope;
+  parentPath: OxcPath | null | undefined;
+  get: (id: string) => OxcPath | undefined;
   type: string;
-  traverse: (visitor: SwcVisitor) => void;
+  traverse: (visitor: OxcVisitor) => void;
 };
 
-type SwcVisitorFn = (swcPath: SwcPath) => void;
-export type SwcVisitor = {
-  [key: string]: SwcVisitorFn | { enter?: SwcVisitorFn; leave?: SwcVisitorFn };
+type OxcVisitorFn = (oxcPath: OxcPath) => void;
+export type OxcVisitor = {
+  [key: string]: OxcVisitorFn | { enter?: OxcVisitorFn; leave?: OxcVisitorFn };
 };
-
-export type SwcTraversalContext = { visitOnExitFns: (() => void)[]; scopeId: number };
 
 /**
  * The subset of a `@web/dev-server` config that `miniDevServer` supports. `watch` is accepted for
