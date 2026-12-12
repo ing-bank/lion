@@ -24,8 +24,8 @@
     "src"
   ],
   "scripts": {
-    "publish-docs": "node ./src/cli.js --github-url https://github.com/ing-bank/lion/ --git-root-dir ../../",
     "prepublishOnly": "npm run publish-docs",
+    "publish-docs": "node ./src/cli.js --github-url https://github.com/ing-bank/lion/ --git-root-dir ../../",
     "test": "npm run test:node",
     "test:node": "mocha test-node",
     "test:watch": "mocha test-node --watch"
@@ -34,7 +34,7 @@
   "dependencies": {
     "command-line-args": "^5.1.1",
     "fs-extra": "^9.0.0",
-    "glob": "^14.0.6"
+    "glob": "^7.1.6"
   },
   "keywords": [
     "docs"

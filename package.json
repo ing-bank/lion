@@ -9,8 +9,8 @@
     "debug": "web-test-runner --watch --config web-test-runner-chrome.config.mjs",
     "debug:firefox": "web-test-runner --watch --config web-test-runner-firefox.config.mjs",
     "debug:no-scoped-registries-polyfill": "npm run debug -- --no-scoped-registries-polyfill",
-    "debug:webkit": "web-test-runner --watch --config web-test-runner-webkit.config.mjs",
     "debug:sr": "web-test-runner --watch --config web-test-runner-sr.config.mjs",
+    "debug:webkit": "web-test-runner --watch --config web-test-runner-webkit.config.mjs",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d _site -a -r git@github.com:ing-bank/lion --nojekyll",
     "dev": "npm --prefix portal run dev",
@@ -208,7 +208,6 @@
     "@babel/runtime": "7.29.17",
     "cross-spawn": "7.1.2",
     "qs": "6.17.1",
-    "glob": "^14.0.6",
     "@mdjs/mdjs-preview": {
       ".": "^0.6.0",
       "@lion/ui": "^0.15.0"
