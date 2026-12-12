@@ -1,7 +1,8 @@
 import { expect } from 'chai';
 import {
   parseCode,
-  transformCode,
+  getDeclarationsWithSource,
+  rewriteDeclarationSources,
   prettify,
   makeDirSync,
   makeDir,
@@ -18,7 +19,8 @@ import {
 describe('Public API', () => {
   it('should expose the agreed public API', () => {
     expect(parseCode).to.be.a('function');
-    expect(transformCode).to.be.a('function');
+    expect(getDeclarationsWithSource).to.be.a('function');
+    expect(rewriteDeclarationSources).to.be.a('function');
     expect(prettify).to.be.a('function');
     expect(makeDirSync).to.be.a('function');
     expect(makeDir).to.be.a('function');

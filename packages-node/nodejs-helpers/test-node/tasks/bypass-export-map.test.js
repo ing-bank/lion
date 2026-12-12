@@ -6,13 +6,12 @@ import { fsGlob } from 'providence-analytics/utils.js';
 import chai from 'chai';
 // eslint-disable-next-line import/no-unresolved
 import chaiAsPromised from 'chai-as-promised';
-import { isImportDeclaration, isExportDeclaration } from '@babel/types';
 import {
   prettify,
   asyncConcurrentForEach,
   byStringAscendingSort,
   getExportSpecifiersByFile,
-  transformCode,
+  getDeclarationsWithSource,
   bypassExportMap,
 } from '@lion/nodejs-helpers';
 
@@ -72,32 +71,11 @@ const getExportSpecifiersByDir = async dirPath => {
  * @returns {Promise<string[]>}
  */
 const getRequireResolvePaths = async (code, { paths = [] }) => {
-  /**
-   * @type {string[]}
-   */
-  const resolvedPaths = [];
-  const visitor = {
-    // @ts-ignore
-    enter({ node }) {
-      const isImportExportNode = isImportDeclaration(node) || isExportDeclaration(node);
-      if (!isImportExportNode) {
-        return;
-      }
-      // @ts-ignore
-      const { source } = node;
-      // example: `import sth from source.value;`
-      const initialSource = source?.value;
-      const isRelativeSource = initialSource?.startsWith('.');
-      if (!isRelativeSource) {
-        return;
-      }
-      const require = createRequire(import.meta.url);
-      const resolvedPath = require.resolve(initialSource, { paths });
-      resolvedPaths.push(resolvedPath);
-    },
-  };
-  transformCode(code, visitor);
-  return resolvedPaths;
+  const require = createRequire(import.meta.url);
+  return getDeclarationsWithSource(code)
+    .map(node => node.source.value)
+    .filter(initialSource => initialSource?.startsWith('.'))
+    .map(initialSource => require.resolve(initialSource, { paths }));
 };
 
 describe('bypassExportMap simple export map case', async () => {
@@ -182,6 +160,7 @@ describe('components import other components and native + 3rd party imports', ()
     // Given
     const expectedCode = `
       import path from 'path';
+
       export const { basename } = path;
       export { MatchesOption } from '@lion/ui/combobox.js';
       export { LionCombobox } from './components/combobox/combobox.js';

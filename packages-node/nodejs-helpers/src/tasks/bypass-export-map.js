@@ -5,12 +5,10 @@ import { createRequire } from 'module';
 // @ts-ignore
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync, lstatSync } from 'fs';
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { isImportDeclaration, isExportDeclaration } from '@babel/types';
 import { prettify } from '../prettify.js';
 import { makeDir } from '../fs.js';
 import { asyncConcurrentForEach } from '../util.js';
-import { transformCode } from '../babel.js';
+import { rewriteDeclarationSources } from '../oxc.js';
 
 export const ERROR_CAN_NOT_OVERWRITE_EXISTING_FILE = 'Can not overwrite existing file';
 export const ERROR_CAN_NOT_RESOLVE_SOURCE = 'Can not resolve source';
@@ -68,41 +66,30 @@ const resolvesToSameResource = (initialSource, adjustedSource, exportsDir, outpu
 };
 
 /**
- * Adjusts the source value of an import/export declaration.
+ * Builds the `getNewSource` callback (see `rewriteDeclarationSources`) that adjusts the source
+ * value of an import/export declaration.
  *   Example: `import sth from source;`
  * The new source value is calculated relative to the outputDir.
  * And checked to be resolvable to the same resource with Node.js require.resolve
  *
- * https://github.com/jamiebuilds/babel-handbook/blob/master/translations/en/plugin-handbook.md#visitors
  * @param {string} exportsDir
  * @param {string} outputDir
  * @throws ERROR_ADJUSTED_SOURCE_IS_INVALID
  */
-const getAdjustImportExportVisitor = (exportsDir, outputDir) => ({
-  // @ts-ignore
-  enter({ node }) {
-    const isImportOrExportNode = isImportDeclaration(node) || isExportDeclaration(node);
-    if (!isImportOrExportNode) {
-      return;
-    }
-    // @ts-ignore
-    const { source } = node;
-    const initialSource = source?.value;
-    if (!initialSource) {
-      return;
-    }
+const getAdjustedImportExportSource =
+  (exportsDir, outputDir) =>
+  /** @param {string} initialSource */
+  initialSource => {
     const isRelativeSource = initialSource?.startsWith('.');
     if (!isRelativeSource) {
-      return;
+      return undefined;
     }
     const adjustedSource = adjustSource(initialSource, exportsDir, outputDir);
     if (!resolvesToSameResource(initialSource, adjustedSource, exportsDir, outputDir)) {
       throw new Error(ERROR_ADJUSTED_SOURCE_IS_INVALID);
     }
-    // register the new source value
-    source.value = adjustedSource;
-  },
-});
+    return adjustedSource;
+  };
 
 /**
  * Adjusts relative paths for a given fileName,
@@ -120,8 +107,8 @@ const generateAdjustedExportFile = async (fileName, exportsDir, outputDir) => {
   }
   const inputPath = path.resolve(exportsDir, fileName);
   const initialCode = await readFile(inputPath, 'utf-8');
-  const adjustImportExportVisitor = getAdjustImportExportVisitor(exportsDir, outputDir);
-  const adjustedCode = transformCode(initialCode, adjustImportExportVisitor);
+  const adjustedImportExportSource = getAdjustedImportExportSource(exportsDir, outputDir);
+  const adjustedCode = rewriteDeclarationSources(initialCode, adjustedImportExportSource);
   return writeFile(outputPath, await prettify(adjustedCode));
 };
 

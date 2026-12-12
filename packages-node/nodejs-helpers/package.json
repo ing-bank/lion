@@ -29,11 +29,9 @@
     "types": "wireit"
   },
   "dependencies": {
-    "@babel/generator": "^7.24.5",
-    "@babel/parser": "^7.24.5",
-    "@babel/traverse": "^7.24.5",
-    "@babel/types": "^7.24.5",
     "es-module-lexer": "^1.7.0",
+    "magic-string": "^1.4.5",
+    "oxc-parser": "0.137.0",
     "prettier": "^3.2.5",
     "providence-analytics": "^0.23.0"
   },

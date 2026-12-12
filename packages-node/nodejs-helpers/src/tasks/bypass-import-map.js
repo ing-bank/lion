@@ -5,11 +5,9 @@ import { createRequire } from 'module';
 // @ts-ignore
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { isImportDeclaration } from '@babel/types';
 import { prettify } from '../prettify.js';
 import { asyncConcurrentForEach } from '../util.js';
-import { transformCode } from '../babel.js';
+import { rewriteDeclarationSources } from '../oxc.js';
 
 export const ERROR_CAN_NOT_RESOLVE_SOURCE = 'Can not resolve source';
 export const ERROR_CAN_NOT_ACCESS_PACKAGE_DIR = 'Can not access package directory';
@@ -36,32 +34,21 @@ const getMatchingPatternAndReplacement = (source, fileDir, packageDir, importMap
 };
 
 /**
- * Adjusts the source value of an import declaration.
+ * Builds the `getNewSource` callback (see `rewriteDeclarationSources`) that adjusts the source
+ * value of an import declaration.
  *   Example: `import sth from source;`
  * The new source value is calculated with respect to `imports` defined in package.json
  * And checked to be resolvable with Node.js require.resolve
- *
- * https://github.com/jamiebuilds/babel-handbook/blob/master/translations/en/plugin-handbook.md#visitors
  * @param {string} filePath
  * @param {string} packageDir
  * @param {object} importMap
- * @throws ERROR_ADJUSTED_SOURCE_IS_INVALID
+ * @throws ERROR_CAN_NOT_RESOLVE_SOURCE
  */
-const getAdjustImportVisitor = (filePath, packageDir, importMap) => ({
-  // @ts-ignore
-  enter({ node }) {
-    const isImportNode = isImportDeclaration(node);
-    if (!isImportNode) {
-      return;
-    }
-    // @ts-ignore
-    const { source } = node;
-    const initialSource = source?.value;
-    if (!initialSource) {
-      return;
-    }
+const getAdjustedImportSource =
+  (filePath, packageDir, importMap) =>
+  /** @param {string} initialSource */
+  initialSource => {
     const fileDir = path.dirname(filePath);
-    // @ts-ignore
     const { pattern, replacement } = getMatchingPatternAndReplacement(
       initialSource,
       fileDir,
@@ -69,7 +56,7 @@ const getAdjustImportVisitor = (filePath, packageDir, importMap) => ({
       importMap,
     );
     if (pattern === replacement) {
-      return;
+      return undefined;
     }
     const adjustedSource = initialSource.replace(pattern, replacement);
     try {
@@ -78,10 +65,8 @@ const getAdjustImportVisitor = (filePath, packageDir, importMap) => ({
     } catch (error) {
       throw new Error(ERROR_CAN_NOT_RESOLVE_SOURCE);
     }
-    // register the new source value
-    source.value = adjustedSource;
-  },
-});
+    return adjustedSource;
+  };
 
 /**
  * Bypasses import map for a file given by `filePath`
@@ -93,8 +78,10 @@ const getAdjustImportVisitor = (filePath, packageDir, importMap) => ({
  */
 const bypassImportMapForFile = async (filePath, packageDir, importMap) => {
   const initialCode = await readFile(filePath, 'utf-8');
-  const adjustImportVisitor = getAdjustImportVisitor(filePath, packageDir, importMap);
-  const updatedCode = transformCode(initialCode, adjustImportVisitor);
+  const adjustedImportSource = getAdjustedImportSource(filePath, packageDir, importMap);
+  const updatedCode = rewriteDeclarationSources(initialCode, adjustedImportSource, {
+    nodeTypes: ['ImportDeclaration'],
+  });
   const prettyInitialCode = await prettify(initialCode);
   const prettyUpdatedCode = await prettify(updatedCode);
   if (prettyInitialCode === prettyUpdatedCode) {

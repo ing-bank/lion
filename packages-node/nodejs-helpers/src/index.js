@@ -1,4 +1,4 @@
-export { parseCode, transformCode } from './babel.js';
+export { parseCode, getDeclarationsWithSource, rewriteDeclarationSources } from './oxc.js';
 export { prettify } from './prettify.js';
 export { makeDirSync, makeDir } from './fs.js';
 export {
