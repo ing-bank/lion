@@ -24,7 +24,7 @@
   "scripts": {
     "change-graph": "node ./src/cli.js",
     "test": "npm run test:node",
-    "test:node": "mocha './test-node/**/*.test.js' --timeout 8000",
+    "test:node": "mocha \"./test-node/**/*.test.js\" --timeout 8000",
     "types": "tsc --build"
   },
   "dependencies": {
