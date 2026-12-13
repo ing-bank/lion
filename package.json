@@ -56,7 +56,6 @@
     "playwright": "^1.61.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.6",
     "@bundled-es-modules/fetch-mock": "^6.5.2",
     "@changesets/cli": "^2.30.0",
     "@custom-elements-manifest/analyzer": "^0.10.10",
@@ -105,7 +104,6 @@
     "prettier-package-json": "^2.8.0",
     "providence-analytics": "file:./packages-node/providence-analytics",
     "remark-html": "^13.0.2",
-    "rocket-preset-extend-lion-docs": "^0.4.0",
     "semver": "^7.6.3",
     "sinon": "^19.0.2",
     "typescript": "^7.0.2",
