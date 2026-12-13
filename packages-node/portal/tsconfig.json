@@ -5,6 +5,12 @@
     "rootDir": ".",
     "lib": ["es2017", "dom", "es2022.error"]
   },
-  "include": ["src/**/*.js", "src/**/*.cjs", "test-node/**/*.js", "types/**/*.d.ts"],
+  "include": [
+    "src/**/*.js",
+    "src/**/*.cjs",
+    "src/**/*.mjs",
+    "test-node/**/*.js",
+    "types/**/*.d.ts"
+  ],
   "exclude": ["dist-types"]
 }

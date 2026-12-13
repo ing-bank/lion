@@ -1,5 +1,6 @@
 import path from 'path';
-import { remarkExtend } from './remark-extend/remarkExtend.cjs';
+import { remarkExtendPages } from './plugins/extend-pages.mjs';
+import { remarkDedupePageImports } from './plugins/dedupe-page-imports.mjs';
 import { remarkExtendLionDocsTransformJs } from './remarkExtendLionDocsTransformJs.js';
 import { remarkUrlToLocal } from './remarkUrlToLocal.js';
 import { generateExtendDocsConfig } from './generateExtendDocsConfig.js';
@@ -23,8 +24,11 @@ import { generateExtendDocsConfig } from './generateExtendDocsConfig.js';
  * block, and rewrites GitHub-absolute doc links back to local paths.
  *
  * Astro-native successor of `rocket-preset-extend-lion-docs`'s `extendLionDocs` preset: the same
- * 3 remark plugins, wired into Astro's `markdown.remarkPlugins` (a flat ordered array) instead of
+ * remark plugins, wired into Astro's `markdown.remarkPlugins` (a flat ordered array) instead of
  * Rocket's `plugins-manager` (`addPlugin(fn, opts, {location})`-based relative ordering).
+ * `remarkExtendPages`/`remarkDedupePageImports` run with `dedupe` split into its own explicit step
+ * (see `@lion/portal/remark`'s `createPortalRemarkPlugins`, which orders the same two plugins for
+ * the portal's own pipeline) rather than `remarkExtend`'s own default dedupe pass.
  *
  * @param {object} opts
  * @param {string} [opts.rootDir]
@@ -70,7 +74,8 @@ export async function extendLionDocs({
             remarkPlugins: [
               [remarkUrlToLocal, { gitHubUrl, rootDir: _rootDir }],
               [remarkExtendLionDocsTransformJs, { extendDocsConfig }],
-              [remarkExtend, {}],
+              [remarkExtendPages, { rootDir: _rootDir }],
+              remarkDedupePageImports,
             ],
           },
         });

@@ -40,6 +40,6 @@ describe('extendLionDocs (astro integration)', () => {
     });
 
     const { markdown } = /** @type {{ markdown: { remarkPlugins: unknown[] } }} */ (receivedConfig);
-    expect(markdown.remarkPlugins).to.have.lengthOf(3);
+    expect(markdown.remarkPlugins).to.have.lengthOf(4);
   });
 });

@@ -17,9 +17,16 @@
     "./lit/server.js": "./src/lit/server.js",
     "./lit/client.js": "./src/lit/client.js",
     "./lit/client-shim.js": "./src/lit/client-shim.js",
+    "./mdjs": "./src/mdjs.mjs",
+    "./remark": "./src/remark.mjs",
+    "./plugins/extend-pages": "./src/plugins/extend-pages.mjs",
+    "./plugins/dedupe-page-imports": "./src/plugins/dedupe-page-imports.mjs",
+    "./plugins/process-demos": "./src/plugins/process-demos.mjs",
+    "./plugins/modified-time": "./src/plugins/modified-time.mjs",
+    "./plugins/rewrite-md-links": "./src/plugins/rewrite-md-links.mjs",
     "./docs/*": "./docs/*"
   },
-  "files": ["src", "docs", "dist-types"],
+  "files": ["src", "docs", "dist-types", "README.md"],
   "scripts": {
     "test": "npm run test:node",
     "test:node": "mocha 'test-node/**/*.test.js' 'test-node/**/*.test.mjs'",
@@ -46,13 +53,25 @@
   },
   "devDependencies": {
     "@lit-labs/ssr-client": "^1.1.7",
+    "@mdjs/core": "^0.21.1",
     "@types/mocha": "^10.0.10",
+    "acorn": "^8.16.0",
     "lit": "^3.3.2",
     "remark-html": "^13.0.1",
-    "remark-stringify": "^9.0.1"
+    "remark-stringify": "^9.0.1",
+    "vfile": "^4.2.1"
   },
   "peerDependencies": {
+    "@mdjs/core": "^0.21.1",
     "astro": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@mdjs/core": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    }
   },
   "keywords": ["lion-tools", "astro", "docs", "extend", "lit", "ssr", "remark"],
   "publishConfig": {
