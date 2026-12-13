@@ -38,7 +38,7 @@ import { Analyzer } from '../core/Analyzer.js';
  * @typedef {import('../../../types/index.js').AnalyzerConfig} AnalyzerConfig
  * @typedef {import('../../../types/index.js').AnalyzerName} AnalyzerName
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
- * @typedef {import("../../../types/index.js").SwcPath} SwcPath
+ * @typedef {import("../../../types/index.js").OxcPath} OxcPath
  * @typedef {import("../../../types/index.js").AstNode} oxcAstModule
  * @typedef {import("../../../types/index.js").AstNode} AstNode
  */
@@ -199,7 +199,7 @@ function findImportsPerAstFile(oxcAst) {
   return transformedFile;
 }
 
-export default class FindImportsSwcAnalyzer extends Analyzer {
+export default class FindImportsAnalyzer extends Analyzer {
   static analyzerName = /** @type {AnalyzerName} */ ('find-imports');
 
   static requiredAst = /** @type {AnalyzerAst} */ ('oxc');

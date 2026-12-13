@@ -1,48 +1,12 @@
 import { expect } from 'chai';
 import { it } from 'mocha';
-// @ts-expect-error
-import babelTraversePkg from '@babel/traverse';
-import { oxcTraverse } from '#utils/oxc-traverse.js';
+import { oxcTraverse, getPathFromNode, nameOf, isProperty } from '#utils/oxc-traverse.js';
 import { AstService } from '#core/AstService.js';
 
 /**
  * @typedef {import('#types/index.js').AstNode} AstModule
- * @typedef {import('#types/index.js').SwcPath} SwcPath
- * @typedef {import('#types/index.js').SwcScope} SwcScope
+ * @typedef {import('#types/index.js').OxcPath} OxcPath
  */
-
-/**
- * @param {AstModule} oxcAst
- */
-function gatherAllScopes(oxcAst) {
-  /** @type {SwcScope[]} */
-  const oxcScopes = [];
-  oxcTraverse(oxcAst, {
-    enter({ scope }) {
-      if (scope && !oxcScopes.includes(scope)) {
-        oxcScopes.push(scope);
-      }
-    },
-  });
-  return oxcScopes;
-}
-
-/**
- * @param {*} node
- */
-function nameOf(node) {
-  return node.value || node.name;
-}
-
-/**
- * The `id` of a `VariableDeclarator` path, narrowed to an `Identifier`.
- * @param {SwcPath} path
- * @returns {import('#types/index.js').AstNode}
- */
-function identifierOf(path) {
-  const declarator = /** @type {import('#types/index.js').AstNode} */ (path.node);
-  return /** @type {import('#types/index.js').AstNode} */ (declarator.id);
-}
 
 describe('oxcTraverse', () => {
   describe('Visitor', () => {
@@ -52,7 +16,7 @@ describe('oxcTraverse', () => {
 
       let foundImportDeclarationPath;
       const visitor = {
-        ImportDeclaration(/** @type {SwcPath} */ path) {
+        ImportDeclaration(/** @type {OxcPath} */ path) {
           foundImportDeclarationPath = path;
         },
       };
@@ -147,408 +111,294 @@ describe('oxcTraverse', () => {
     });
   });
 
-  describe.skip('Paths', () => {
-    it(`adds {
-      node: OxcNode;
-      parent: OxcNode;
-      stop: function;
-      scope: SwcScope;
-      parentPath: SwcPath;
-    }`, async () => {});
+  describe('Paths', () => {
+    it('adds { node, parent, stop, scope, parentPath } to every visited node', async () => {
+      const code = `import x from 'y';`;
+      const oxcAst = await AstService._getOxcAst(code);
 
-    it('supports getPathFromNode', async () => {});
+      /** @type {OxcPath|undefined} */
+      let importDeclPath;
+      oxcTraverse(oxcAst, {
+        ImportDeclaration(/** @type {OxcPath} */ path) {
+          importDeclPath = path;
+        },
+      });
+
+      const path = /** @type {OxcPath} */ (importDeclPath);
+      expect(path.node.type).to.equal('ImportDeclaration');
+      expect(path.parent.type).to.equal('Program');
+      expect(path.parentPath?.node.type).to.equal('Program');
+      expect(path.stop).to.be.a('function');
+      expect(path.scope.getBinding).to.be.a('function');
+    });
+
+    it('supports getPathFromNode: later lookups for the same node return the same path object', async () => {
+      const code = `import x from 'y';`;
+      const oxcAst = await AstService._getOxcAst(code);
+
+      /** @type {OxcPath|undefined} */
+      let capturedPath;
+      oxcTraverse(oxcAst, {
+        ImportDeclaration(/** @type {OxcPath} */ path) {
+          capturedPath = path;
+        },
+      });
+
+      expect(getPathFromNode(/** @type {OxcPath} */ (capturedPath).node)).to.equal(capturedPath);
+    });
   });
 
   describe('Scopes', () => {
-    describe('Lexical scoping', () => {
-      it('creates scopes for blocks', async () => {
-        const code = `
-        const globalScope = 0;
+    it('resolves let/const declarations to their own block, not a sibling block with the same name', async () => {
+      const code = `
         {
           const middleScope = 1;
-          {
-            const deepestScope = 2;
-          }
         }
-        const alsoGlobalScope = 3;
-      `;
-        const oxcAst = await AstService._getOxcAst(code);
-
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          /**
-           * @param {any} path
-           */
-          VariableDeclarator(path) {
-            declaratorPaths.push(path);
-          },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-
-        expect(declaratorPaths[0].scope?.id).to.equal(0);
-        expect(declaratorPaths[1].scope?.id).to.equal(1);
-        expect(declaratorPaths[2].scope?.id).to.equal(2);
-
-        expect(nameOf(identifierOf(declaratorPaths[0]))).to.equal('globalScope');
-        if (declaratorPaths[0].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[0].scope?.bindings)).to.deep.equal([
-            'globalScope',
-            'alsoGlobalScope',
-          ]);
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[0]).value}`,
-          );
-        }
-
-        // 0 and 3 are the same scope
-        expect(declaratorPaths[0].scope).to.equal(declaratorPaths[3].scope);
-        // Scope bindings refer to Declarator nodes
-        expect(declaratorPaths[0].scope?.bindings.globalScope.path.node).to.equal(
-          declaratorPaths[0].node,
-        );
-        expect(declaratorPaths[0].scope?.bindings.alsoGlobalScope.path.node).to.equal(
-          declaratorPaths[3].node,
-        );
-        if (declaratorPaths[1].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[1].scope.bindings)).to.deep.equal(['middleScope']);
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[1]).value}`,
-          );
-        }
-        if (declaratorPaths[2].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[2].scope.bindings)).to.deep.equal(['deepestScope']);
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[2]).value}`,
-          );
-        }
-      });
-
-      it('creates scopes for nested FunctionDeclaration', async () => {
-        const code = `
-        function globalFn() {
-          function middleScope() {
-            function deepestScope() {
-
-            }
-          }
+        {
+          const middleScope = 2;
         }
       `;
-        const oxcAst = await AstService._getOxcAst(code);
+      const oxcAst = await AstService._getOxcAst(code);
 
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          FunctionDeclaration(/** @type {any} */ path) {
-            declaratorPaths.push(path);
+      /** @type {OxcPath[]} */
+      const blockPaths = [];
+      oxcTraverse(
+        oxcAst,
+        {
+          BlockStatement(/** @type {OxcPath} */ path) {
+            blockPaths.push(path);
           },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-        // @ts-expect-error
-        const scopes = gatherAllScopes(oxcAst);
+        },
+        { needsAdvancedPaths: true },
+      );
 
-        expect(scopes[1].path?.node).to.equal(declaratorPaths[0].node);
-        expect(scopes[2].path?.node).to.equal(declaratorPaths[1].node);
-        expect(scopes[3].path?.node).to.equal(declaratorPaths[2].node);
-      });
+      const firstBlockDecl = blockPaths[0].scope.getBinding('middleScope');
+      const secondBlockDecl = blockPaths[1].scope.getBinding('middleScope');
 
-      it('creates scopes for ClassDeclaration', async () => {
-        const code = `
+      expect(firstBlockDecl).to.not.be.null;
+      expect(secondBlockDecl).to.not.be.null;
+      // Different declarations (different source positions), not the same binding leaking across
+      // sibling blocks.
+      expect(firstBlockDecl?.node.start).to.not.equal(secondBlockDecl?.node.start);
+    });
+
+    it('resolves identically named function parameters to their own function scope (shadowing)', async () => {
+      const code = `
+        function outer(x) {
+          function inner(x) {
+            return x;
+          }
+          return x;
+        }
+      `;
+      const oxcAst = await AstService._getOxcAst(code);
+
+      /** @type {OxcPath[]} */
+      const returnPaths = [];
+      oxcTraverse(
+        oxcAst,
+        {
+          ReturnStatement(/** @type {OxcPath} */ path) {
+            returnPaths.push(path);
+          },
+        },
+        { needsAdvancedPaths: true },
+      );
+
+      // inner's `return x` is visited (depth-first) before outer's own `return x`
+      const innerXDecl = returnPaths[0].scope.getBinding('x');
+      const outerXDecl = returnPaths[1].scope.getBinding('x');
+
+      expect(innerXDecl).to.not.be.null;
+      expect(outerXDecl).to.not.be.null;
+      expect(innerXDecl?.node.start).to.not.equal(outerXDecl?.node.start);
+    });
+
+    it('resolves a class name reference back to its ClassDeclaration', async () => {
+      const code = `
         class X extends HTMLElement {
-          constructor() {
-            var x = 1;
-          }
-
-          method() {
-            window.alert('hi');
-          }
+          static get() { return X; }
         }
       `;
-        const oxcAst = await AstService._getOxcAst(code);
+      const oxcAst = await AstService._getOxcAst(code);
 
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          VariableDeclarator(/** @type {any} */ path) {
-            declaratorPaths.push(path);
+      /** @type {OxcPath|undefined} */
+      let staticMethodPath;
+      oxcTraverse(
+        oxcAst,
+        {
+          MethodDefinition(/** @type {OxcPath} */ path) {
+            staticMethodPath = path;
           },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-        expect(declaratorPaths[0].scope?.id).to.equal(2);
-      });
+        },
+        { needsAdvancedPaths: true },
+      );
 
-      it('creates scopes SwitchStatement', async () => {
-        const code = `
+      const decl = /** @type {OxcPath} */ (staticMethodPath).scope.getBinding('X');
+      expect(decl).to.not.be.null;
+      // A class binding resolves to the bare name Identifier; step up to get the ClassDeclaration.
+      const classDeclPath = getPathFromNode(/** @type {AstModule} */ (decl?.node))?.parentPath;
+      expect(classDeclPath?.node.type).to.equal('ClassDeclaration');
+      expect(nameOf(/** @type {AstModule} */ (classDeclPath?.node.id))).to.equal('X');
+    });
+
+    it('scopes a const declared inside a switch case to the switch, not the module scope', async () => {
+      const code = `
         const myCases = { a: true };
         switch (myCases) {
           case myCases.a:
             const x = 1;
             break;
           default:
-        }`;
-        const oxcAst = await AstService._getOxcAst(code);
-
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          VariableDeclarator(/** @type {any} */ path) {
-            declaratorPaths.push(path);
-          },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-
-        expect(nameOf(identifierOf(declaratorPaths[0]))).to.equal('myCases');
-        expect(nameOf(identifierOf(declaratorPaths[1]))).to.equal('x');
-        expect(declaratorPaths[0].scope?.id).to.equal(0);
-        expect(declaratorPaths[1].scope?.id).to.equal(1);
-      });
-
-      it('creates scopes for ObjectExpression', async () => {
-        const code = `
-        export default {
-          toString(dateObj, opt = {}) {},
-        };
-        `;
-        const oxcAst = await AstService._getOxcAst(code);
-
-        /** @type {SwcPath[]} */
-        const results = [];
-        const visitor = {
-          ObjectExpression(/** @type {any} */ path) {
-            results.push(path);
-          },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-
-        expect(
-          nameOf(
-            /** @type {import('oxc-parser').ObjectProperty} */ (
-              /** @type {import('#types/index.js').AstNode} */ (results[0].node).properties[0]
-            ).key,
-          ),
-        ).to.equal('toString');
-        expect(results[0].scope?.id).to.equal(0);
-      });
-
-      it('works for KeyValueProperty', async () => {
-        const code = `
-        export const x = {
-          y:() => {
-            const z = 1;
-          },
-        };
-        `;
-        const oxcAst = await AstService._getOxcAst(code);
-
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          VariableDeclarator(/** @type {any} */ path) {
-            declaratorPaths.push(path);
-          },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-
-        expect(nameOf(identifierOf(declaratorPaths[0]))).to.equal('x');
-        expect(nameOf(identifierOf(declaratorPaths[1]))).to.equal('z');
-        expect(declaratorPaths[0].scope?.id).to.equal(0);
-        expect(declaratorPaths[1].scope?.id).to.equal(1);
-      });
-    });
-
-    describe('Bindings', () => {
-      it('binds const and lets to block scope', async () => {
-        const code = `
-        const globalScope = 0;
-        {
-          let middleScope = 1;
-          {
-            const deepestScope = 2;
-          }
-        }
-        let alsoGlobalScope = 3;
-      `;
-        const oxcAst = await AstService._getOxcAst(code);
-
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          VariableDeclarator(/** @type {SwcPath} */ path) {
-            declaratorPaths.push(path);
-          },
-          FunctionDeclaration(/** @type {SwcPath} */ path) {
-            declaratorPaths.push(path);
-          },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
-
-        if (declaratorPaths[0].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[0].scope?.bindings)).to.deep.equal([
-            'globalScope',
-            'alsoGlobalScope',
-          ]);
-          // Scope bindings refer to Declarator nodes
-          expect(declaratorPaths[0].scope?.bindings.globalScope.path.node).to.equal(
-            declaratorPaths[0].node,
-          );
-          expect(declaratorPaths[0].scope?.bindings.alsoGlobalScope.path.node).to.equal(
-            declaratorPaths[3].node,
-          );
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[0]).value}`,
-          );
-        }
-      });
-
-      it('binds vars to function scope', async () => {
-        const code = `
-        var globalScope = 0;
-        {
-          var stillGlobalScope = 1;
-          function middleScope() {
-            var insideFnScope = 2;
-          }
         }
       `;
-        const oxcAst = await AstService._getOxcAst(code);
+      const oxcAst = await AstService._getOxcAst(code);
 
-        /** @type {SwcPath[]} */
-        const declaratorPaths = [];
-        const visitor = {
-          VariableDeclarator(/** @type {SwcPath} */ path) {
-            declaratorPaths.push(path);
+      /** @type {OxcPath|undefined} */
+      let switchPath;
+      /** @type {OxcPath|undefined} */
+      let programPath;
+      oxcTraverse(
+        oxcAst,
+        {
+          root(/** @type {OxcPath} */ path) {
+            programPath = path;
           },
-        };
-        oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
+          SwitchStatement(/** @type {OxcPath} */ path) {
+            switchPath = path;
+          },
+        },
+        { needsAdvancedPaths: true },
+      );
 
-        if (declaratorPaths[0].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[0].scope?.bindings)).to.deep.equal([
-            'globalScope',
-            'stillGlobalScope',
-          ]);
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[0]).value}`,
-          );
-        }
-        if (declaratorPaths[1].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[1].scope?.bindings)).to.deep.equal(['middleScope']);
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[1]).value}`,
-          );
-        }
-        if (declaratorPaths[2].scope?.bindings) {
-          expect(Object.keys(declaratorPaths[2].scope?.bindings)).to.deep.equal(['insideFnScope']);
-        } else {
-          expect.fail(
-            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[2]).value}`,
-          );
-        }
-      });
+      expect(/** @type {OxcPath} */ (switchPath).scope.getBinding('x')).to.not.be.null;
+      // `x` is block-scoped to the switch; it must not leak into module scope.
+      expect(/** @type {OxcPath} */ (programPath).scope.getBinding('x')).to.be.null;
     });
 
-    describe.skip('References', () => {});
+    it('resolves an imported specifier to its ImportDeclaration source', async () => {
+      const code = `import { Foo as Bar } from 'foo-lib';\nconsole.log(Bar);`;
+      const oxcAst = await AstService._getOxcAst(code);
+
+      /** @type {OxcPath|undefined} */
+      let programPath;
+      oxcTraverse(
+        oxcAst,
+        {
+          root(/** @type {OxcPath} */ path) {
+            programPath = path;
+          },
+        },
+        { needsAdvancedPaths: true },
+      );
+
+      const decl = /** @type {OxcPath} */ (programPath).scope.getBinding('Bar');
+      expect(decl?.type).to.equal('Import');
+      expect(decl?.node.type).to.equal('ImportSpecifier');
+      expect(nameOf(decl?.importNode?.source)).to.equal('foo-lib');
+    });
+
+    it('does not resolve a name that was never declared', async () => {
+      const code = `console.log(doesNotExist);`;
+      const oxcAst = await AstService._getOxcAst(code);
+
+      /** @type {OxcPath|undefined} */
+      let programPath;
+      oxcTraverse(
+        oxcAst,
+        {
+          root(/** @type {OxcPath} */ path) {
+            programPath = path;
+          },
+        },
+        { needsAdvancedPaths: true },
+      );
+
+      expect(/** @type {OxcPath} */ (programPath).scope.getBinding('doesNotExist')).to.be.null;
+    });
   });
 
-  describe('Babel compatibility', () => {
-    const babelTraverse = babelTraversePkg.default;
-
+  describe('References (shadow-safe rename support)', () => {
     /**
-     * @param {string} code
+     * Narrow declaration/binding-position check for this test's own fixtures (a full
+     * `isReferenceIdentifier` lives in oxc-walker, not re-exported through this facade).
+     * @param {OxcPath} path
      */
-    async function compareScopeResultsWithBabel(code) {
-      const oxcAst = await AstService._getOxcAst(code);
-      const babelAst = await AstService._getBabelAst(code);
-
-      /**
-       * @type {any[]}
-       */
-      const babelScopes = [];
-      babelTraverse(babelAst, {
-        // @ts-expect-error
-        enter({ scope }) {
-          if (!babelScopes.includes(scope)) {
-            babelScopes.push(scope);
-          }
-        },
-      });
-
-      /** @type {SwcScope[]} */
-      const oxcScopes = [];
-      oxcTraverse(oxcAst, {
-        enter({ scope }) {
-          if (scope && !oxcScopes.includes(scope)) {
-            oxcScopes.push(scope);
-          }
-        },
-      });
-
-      const babelRootScopeIdOffset = babelScopes[0].uid;
-
-      expect(babelScopes.length).to.equal(oxcScopes.length);
-      for (let i = 0; i < babelScopes.length; i += 1) {
-        expect(babelScopes[i].uid - babelRootScopeIdOffset).to.equal(oxcScopes[i].id);
-
-        const babelEntries = Object.entries(babelScopes[i].bindings);
-        const oxcEntries = Object.entries(oxcScopes[i].bindings);
-        for (const [j, [bindingKey, binding]] of babelEntries.entries()) {
-          expect(bindingKey).to.equal(oxcEntries[j][0]);
-          expect(binding.path.node.type).to.equal(oxcEntries[j][1]?.path?.node.type);
-        }
-
-        // expect(Object.keys(babelScopes[i].bindings)).to.deep.equal(
-        //   Object.keys(oxcScopes[i].bindings),
-        // );
-        // expect(babelScopes[i].references).to.deep.equal(oxcScopes[i].references);
+    function isBindingPosition(path) {
+      const { parent } = /** @type {{ parent: AstModule|undefined }} */ (path);
+      if (!parent) return false;
+      if (parent.type === 'VariableDeclarator' && parent.id === path.node) return true;
+      if (
+        (parent.type === 'FunctionDeclaration' || parent.type === 'ClassDeclaration') &&
+        parent.id === path.node
+      ) {
+        return true;
       }
+      return false;
     }
 
-    it('handles all kinds of lexical scopes and bindings in a similar way', async () => {
-      const code = `
-      const globalScope = 0;
-      function fn() {
-        let middleScope = 2;
-        function fn() {
-          var parentScope = 3;
-        }
-      }
-      const alsoGlobalScope = 4;
-
-      {
-        const myCases = { a: true };
+    /**
+     * Collects every Identifier reference in `code` that resolves to the *same* declaration as
+     * `declarationPath`, skipping any shadowed same-named reference in a nested scope. This is
+     * the building block a codemod/rename tool needs: Babel exposes it as
+     * `binding.referencePaths`; oxc-walker's `ScopeTracker` only exposes `getDeclaration()`
+     * (query, not an enumerable reference list), so it is built here from that primitive.
+     * @param {import("oxc-parser").ParseResult|AstModule} oxcAst
+     * @param {string} identifierName
+     * @param {OxcPath} declarationPath
+     */
+    function collectReferencesTo(oxcAst, identifierName, declarationPath) {
+      /** @type {OxcPath[]} */
+      const refs = [];
+      oxcTraverse(
+        oxcAst,
         {
-          switch (myCases) {
-            case myCases.a:
-              const x = 1;
-              break;
-            default:
-          };
-        }
-      }
+          Identifier(/** @type {OxcPath} */ path) {
+            if (nameOf(path.node) !== identifierName) return;
+            if (isProperty(/** @type {AstModule} */ (path.parent))) return; // e.g. `{ x: 1 }`'s key
+            if (isBindingPosition(path)) return;
+            const decl = path.scope.getBinding(identifierName);
+            if (decl && getPathFromNode(decl.node)?.parentPath?.node === declarationPath.node) {
+              refs.push(path);
+            }
+          },
+        },
+        { needsAdvancedPaths: true },
+      );
+      return refs;
+    }
 
-      class Q {
-        constructor() {
-
-        }
-      }
-    `;
-
-      await compareScopeResultsWithBabel(code);
-    });
-
-    it('handles all kinds of lexical scopes and bindings in a similar way 2', async () => {
+    it('collects only references to the targeted declaration, not a shadowed one', async () => {
       const code = `
-        import { LionComp } from 'ref/LionComp.js';
+        const x = 1;
+        function fn() {
+          const x = 99; // shadows the outer x - must NOT be collected
+          console.log(x);
+          return x + 1;
+        }
+        console.log(x); // outer x
+        const y = x + 2; // outer x
+      `;
+      const oxcAst = await AstService._getOxcAst(code);
 
-        export class WolfComp extends LionComp {}
-    `;
+      /** @type {OxcPath|undefined} */
+      let outerDeclaratorPath;
+      oxcTraverse(
+        oxcAst,
+        {
+          VariableDeclarator(/** @type {OxcPath} */ path) {
+            if (!outerDeclaratorPath && nameOf(/** @type {AstModule} */ (path.node.id)) === 'x') {
+              outerDeclaratorPath = path;
+            }
+          },
+        },
+        { needsAdvancedPaths: true },
+      );
 
-      await compareScopeResultsWithBabel(code);
+      const refs = collectReferencesTo(oxcAst, 'x', /** @type {OxcPath} */ (outerDeclaratorPath));
+
+      // Exactly the 2 outer-scope uses; the shadowed inner `x` uses are excluded.
+      expect(refs).to.have.lengthOf(2);
     });
   });
 });

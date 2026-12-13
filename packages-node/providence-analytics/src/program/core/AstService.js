@@ -2,8 +2,6 @@ import * as parse5 from 'parse5';
 import { traverseHtml } from '../utils/traverse-html.js';
 import { LogService } from './LogService.js';
 
-/** @type {typeof import('@babel/parser')} */
-let babelParser;
 /** @type {typeof import('oxc-parser')} */
 let oxcParser;
 
@@ -12,37 +10,10 @@ let oxcParser;
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
  * @typedef {import("oxc-parser").ParseResult} OxcParseResult
  * @typedef {import("oxc-parser").ParserOptions} OxcParserOptions
- * @typedef {import("@babel/parser").ParserOptions} ParserOptions
  * @typedef {import("../../../types/index.js").AstNode} AstModule
- * @typedef {import("@babel/types").File} File
  */
 
 export class AstService {
-  /**
-   * Compiles an array of file paths using Babel.
-   * @param {string} code
-   * @param {ParserOptions} parserOptions
-   * @returns {Promise<File>}
-   */
-  static async _getBabelAst(code, parserOptions = {}) {
-    if (!babelParser) {
-      babelParser = (await import('@babel/parser')).default;
-    }
-
-    const ast = babelParser.parse(code, {
-      sourceType: 'module',
-      plugins: [
-        'importMeta',
-        'dynamicImport',
-        'classProperties',
-        'exportDefaultFrom',
-        'importAssertions',
-      ],
-      ...parserOptions,
-    });
-    return ast;
-  }
-
   /**
    * Compiles an array of file paths using oxc.
    * @param {string} code
@@ -88,19 +59,16 @@ export class AstService {
   }
 
   /**
-   * Returns the Babel AST
+   * Returns the oxc AST
    * @param { string } code
    * @param {AnalyzerAst} astType
    * @param { {filePath?: PathFromSystemRoot} } options
-   * @returns {Promise<File|undefined|AstModule|OxcParseResult>}
+   * @returns {Promise<AstModule|OxcParseResult|undefined>}
    */
   // eslint-disable-next-line consistent-return
   static async getAst(code, astType, { filePath } = {}) {
     // eslint-disable-next-line default-case
     try {
-      if (astType === 'babel') {
-        return await this._getBabelAst(code);
-      }
       if (astType === 'oxc') {
         return await this._getOxcAst(code, { filePath });
       }
@@ -110,8 +78,3 @@ export class AstService {
     }
   }
 }
-/**
- * This option can be used as a last resort when an oxc AST combined with oxc-to-babel, is backwards incompatible
- * (for instance when @babel/generator expects a different ast structure and fails).
- */
-AstService.fallbackToBabel = false;

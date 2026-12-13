@@ -314,11 +314,6 @@ describe('Providence CLI', () => {
       await runCli(`${anyCmdThatAcceptsGlobalOpts} --skip-check-match-compatibility`, rootDir);
       expect(providenceStub.args[0][1].skipCheckMatchCompatibility).to.equal(true);
     });
-
-    it('"--fallback-to-babel"', async () => {
-      await runCli(`${anyCmdThatAcceptsGlobalOpts} --fallback-to-babel`, rootDir);
-      expect(providenceStub.args[0][1].fallbackToBabel).to.equal(true);
-    });
   });
 
   describe('Commands', () => {

@@ -9,10 +9,7 @@ import { mock, resolveDynamicImportsForMockFs } from '#test-helpers/mock-project
 
 const require = module.createRequire(import.meta.url);
 
-const dynamicImports = [
-  { name: 'oxc-parser', siblings: ['@oxc-parser'] },
-  { name: '@babel/parser' },
-];
+const dynamicImports = [{ name: 'oxc-parser', siblings: ['@oxc-parser'] }];
 
 /**
  * The node_modules dir the module loader stats for a package, walking up from this file.
@@ -63,7 +60,7 @@ describe('resolveDynamicImportsForMockFs', () => {
       try {
         require.resolve(name);
       } catch {
-        resolvable = false; // e.g. @babel/parser when optional deps are omitted
+        resolvable = false; // skip packages not resolvable in a given install (e.g. optional deps)
       }
       if (!resolvable) {
         continue; // eslint-disable-line no-continue

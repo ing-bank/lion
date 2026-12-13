@@ -10,7 +10,7 @@ import { QueryService } from './QueryService.js';
 import { LogService } from './LogService.js';
 
 /**
- * @typedef {(ast: File, astContext: {code:string; relativePath:PathRelativeFromProjectRoot; projectData: ProjectInputDataWithMeta; analyzerCfg: AnalyzerConfigResolved}) => Promise<{result: unknown[]; meta?: unknown}>} FileAstTraverseFn
+ * @typedef {(ast: AstModule, astContext: {code:string; relativePath:PathRelativeFromProjectRoot; projectData: ProjectInputDataWithMeta; analyzerCfg: AnalyzerConfigResolved}) => Promise<{result: unknown[]; meta?: unknown}>} FileAstTraverseFn
  * @typedef {import('../../../types/index.js').ProjectInputDataWithMeta} ProjectInputDataWithMeta
  * @typedef {import('../../../types/index.js').ProjectInputDataWithAstMeta} ProjectInputDataWithAstMeta
  * @typedef {import('../../../types/index.js').AnalyzerQueryResult} AnalyzerQueryResult
@@ -24,7 +24,6 @@ import { LogService } from './LogService.js';
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
  * @typedef {import('../../../types/index.js').QueryOutput} QueryOutput
  * @typedef {import("../../../types/index.js").AstNode} AstModule
- * @typedef {import('@babel/types').File} File
  */
 
 /**
@@ -261,7 +260,7 @@ export class Analyzer {
   static requiresReference = false;
 
   /** @type {AnalyzerAst} */
-  static requiredAst = 'babel';
+  static requiredAst = 'oxc';
 
   /** @type {AnalyzerName} */
   static analyzerName = '';

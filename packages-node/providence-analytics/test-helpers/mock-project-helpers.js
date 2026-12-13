@@ -137,7 +137,6 @@ export function resolveDynamicImportsForMockFs(
         // '@oxc-resolver'
       ],
     },
-    { name: '@babel/parser' },
   ],
 ) {
   const require = module.createRequire(import.meta.url);

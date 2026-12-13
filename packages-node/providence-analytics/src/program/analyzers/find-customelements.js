@@ -1,6 +1,5 @@
 import path from 'path';
 
-// import babelTraverse from '@babel/traverse';
 import { oxcTraverse } from '../utils/oxc-traverse.js';
 
 import { trackDownIdentifierFromScope } from '../utils/track-down-identifier.js';
@@ -23,15 +22,15 @@ import { Analyzer } from '../core/Analyzer.js';
  * @property {string} tagName
  * @property {string} constructorIdentifier
  * @property {RootFile} [rootFile]
- * @property {{ astPath: SwcPath }} [__tmp]
+ * @property {{ astPath: OxcPath }} [__tmp]
  */
 /**
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
  * @typedef {import('../../../types/index.js').AnalyzerName} AnalyzerName
  * @typedef {import('../../../types/index.js').RootFile} RootFile
  * @typedef {import('../../../types/index.js').PathFromSystemRoot} PathFromSystemRoot
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
- * @typedef {import('@babel/types').File} File
+ * @typedef {import('../../../types/index.js').OxcPath} OxcPath
+ * @typedef {import("../../../types/index.js").AstNode} AstModule
  */
 
 /**
@@ -56,7 +55,7 @@ async function trackdownRoot(transformedEntry, relativePath, projectPath) {
   const fullCurrentFilePath = path.resolve(projectPath, relativePath);
 
   for (const definitionObj of transformedEntry) {
-    const tmp = /** @type {{ astPath: SwcPath }} */ (definitionObj.__tmp);
+    const tmp = /** @type {{ astPath: OxcPath }} */ (definitionObj.__tmp);
     const rootFile = await trackDownIdentifierFromScope(
       tmp.astPath,
       definitionObj.constructorIdentifier,
@@ -71,7 +70,7 @@ async function trackdownRoot(transformedEntry, relativePath, projectPath) {
 
 /**
  * Finds import specifiers and sources
- * @param {File} oxcAst
+ * @param {AstModule} oxcAst
  */
 function findCustomElementsPerAstFile(oxcAst) {
   /** @type {DefinitionObj[]} */
@@ -148,7 +147,7 @@ export default class FindCustomelementsAnalyzer extends Analyzer {
   }
 
   /**
-   * @param {File} oxcAst
+   * @param {AstModule} oxcAst
    * @param {{ relativePath:string; projectData:{ project:{ path: PathFromSystemRoot } } }} context
    */
   static async analyzeFile(oxcAst, context) {

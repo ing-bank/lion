@@ -1,4 +1,4 @@
-import { File } from '@babel/types';
+import { AstNode } from '../utils/index.js';
 
 /**
  * The name of a variable in a local context. Examples:
@@ -139,7 +139,7 @@ export interface ProjectInputDataWithMeta {
 }
 
 export interface ProjectInputDataWithAstMeta extends ProjectInputDataWithMeta {
-  entries: { file: PathRelativeFromProjectRoot; ast: File; context: { code: string } }[];
+  entries: { file: PathRelativeFromProjectRoot; ast: AstNode; context: { code: string } }[];
 }
 
 /**
@@ -170,7 +170,6 @@ export type ProvidenceConfig = {
   measurePerformance: boolean;
   writeLogFile: boolean;
   skipCheckMatchCompatibility: boolean;
-  fallbackToBabel: boolean;
   fs: FsAdapter;
 };
 

@@ -62,7 +62,6 @@ import { _cliHelpersModule } from './cli-helpers.js';
  * @property {boolean} skipCheckMatchCompatibility
  * @property {boolean} measurePerf
  * @property {boolean} addSystemPaths
- * @property {boolean} fallbackToBabel
  * @property {AnalyzerConfig} config
  * @property {boolean} promptOptionalConfig
  */
@@ -183,12 +182,6 @@ const GLOBAL_OPTIONS = [
   },
   { name: 'measure-perf', type: 'boolean', description: 'Logs the completion time in seconds' },
   { name: 'add-system-paths', type: 'boolean', description: 'Adds system paths to results' },
-  {
-    name: 'fallback-to-babel',
-    type: 'boolean',
-    description:
-      'Uses babel instead of oxc. This will be slower, but guaranteed to be 100% compatible with @babel/generate and @babel/traverse',
-  },
 ];
 
 /** @type {CliOptionSpec[]} */
@@ -450,7 +443,6 @@ export async function cli({ cwd = process.cwd(), providenceConf, argv = process.
       skipCheckMatchCompatibility: cliOptions.skipCheckMatchCompatibility,
       measurePerformance: cliOptions.measurePerf,
       addSystemPathsInResult: cliOptions.addSystemPaths,
-      fallbackToBabel: cliOptions.fallbackToBabel,
     });
   }
 

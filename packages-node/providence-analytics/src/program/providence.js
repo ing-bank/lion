@@ -6,7 +6,6 @@ import { ReportService } from './core/ReportService.js';
 import { QueryService } from './core/QueryService.js';
 import { fsAdapter } from './utils/fs-adapter.js';
 import { LogService } from './core/LogService.js';
-import { AstService } from './core/AstService.js';
 
 /**
  * @typedef {import('../../types/index.js').AnalyzerQueryResult} AnalyzerQueryResult
@@ -202,7 +201,6 @@ export async function providence(queryConfig, customConfig) {
     measurePerformance: false,
     /** Allows to navigate to source file in code editor */
     addSystemPathsInResult: false,
-    fallbackToBabel: false,
     fs: nodeFs,
     ...customConfig,
   });
@@ -218,10 +216,6 @@ export async function providence(queryConfig, customConfig) {
 
   if (cfg.referenceProjectPaths) {
     InputDataService.referenceProjectPaths = cfg.referenceProjectPaths;
-  }
-
-  if (cfg.fallbackToBabel) {
-    AstService.fallbackToBabel = true;
   }
 
   const queryResults = await handleAnalyzer(queryConfig, cfg);

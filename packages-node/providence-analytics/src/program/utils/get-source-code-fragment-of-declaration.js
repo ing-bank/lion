@@ -10,8 +10,7 @@ import { fsAdapter } from './fs-adapter.js';
  * @typedef {import('../../../types/index.js').PathRelativeFromProjectRoot} PathRelativeFromProjectRoot
  * @typedef {import('../../../types/index.js').PathFromSystemRoot} PathFromSystemRoot
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
- * @typedef {import('../../../types/index.js').SwcBinding} SwcBinding
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
+ * @typedef {import('../../../types/index.js').OxcPath} OxcPath
  * @typedef {import('../../../types/index.js').AstNode & {
  *   body?: AstNode[];
  *   declaration?: AstNode;
@@ -59,6 +58,27 @@ function containsIdentifier(node) {
 }
 
 /**
+ * `ScopeTracker.getDeclaration()` (via `path.scope.getBinding()`) for a `'Variable'` or plain
+ * `'Identifier'` binding (covers `const`/`let`/`var` as well as class/function names used as
+ * values) points at the bare name `Identifier`, not the declarator/declaration holding it. Step
+ * one level up through the path cache to land back on something whose `.node.type` ends in
+ * `Declaration`/`Declarator`, which is what every caller below expects.
+ * @param {OxcPath} scopePath any path from which `identifierName` is in scope
+ * @param {string} identifierName
+ * @returns {OxcPath|null}
+ */
+function resolveDeclarationPath(scopePath, identifierName) {
+  const decl = scopePath.scope?.getBinding(identifierName);
+  if (!decl) return null;
+
+  let declNode = decl.node;
+  if (decl.type === 'Variable' || decl.type === 'Identifier') {
+    declNode = getPathFromNode(declNode)?.parentPath?.node || declNode;
+  }
+  return getPathFromNode(declNode) || null;
+}
+
+/**
  *  Assume we had:
  *  ```js
  *  const x = 88;
@@ -66,43 +86,40 @@ function containsIdentifier(node) {
  *  export const myIdentifier = y;
  *  ```
  *  - We started in getSourceCodeFragmentOfDeclaration (looking for 'myIdentifier'), which found VariableDeclarator of export myIdentifier
- *  - getReferencedDeclaration is called with { referencedIdentifierName: 'y', globalScopeBindings: {x: SwcBinding; y: SwcBinding} }
- *  - now we will look in globalScopeBindings, till we find declaration of 'y'
+ *  - getReferencedDeclaration is called with { referencedIdentifierName: 'y', scopePath }
+ *  - now we resolve 'y' via scopePath.scope.getBinding
  *    - Is it a ref? Call ourselves with referencedIdentifierName ('x' in example above)
  *    - is it a non ref declaration? Return the path of the node
- * @param {{ referencedIdentifierName:string, globalScopeBindings:{[key:string]:SwcBinding}; }} opts
- * @returns {SwcPath|null}
+ * @param {{ referencedIdentifierName:string, scopePath:OxcPath; }} opts
+ * @returns {OxcPath|null}
  */
-export function getReferencedDeclaration({ referencedIdentifierName, globalScopeBindings }) {
-  // We go from referencedIdentifierName 'y' to binding (VariableDeclarator path) 'y';
-  const identifierBinding = /** @type {SwcBinding} */ (
-    globalScopeBindings[referencedIdentifierName]
-  );
+export function getReferencedDeclaration({ referencedIdentifierName, scopePath }) {
+  const declPath = resolveDeclarationPath(scopePath, referencedIdentifierName);
 
-  // We provided a referencedIdentifierName that is not in the globalScopeBindings
-  if (!identifierBinding) return null;
+  // We provided a referencedIdentifierName that could not be resolved in scope
+  if (!declPath) return null;
 
-  const { type } = identifierBinding.path.node;
-  const declarationNode = /** @type {AstNode} */ (identifierBinding.path.node);
+  const { type } = declPath.node;
+  const declarationNode = /** @type {AstNode} */ (declPath.node);
   const isNonRefDeclaration = type.endsWith('Declaration');
   if (isNonRefDeclaration && !containsIdentifier(declarationNode)) {
-    throw new Error('Make sure entries added to globalScopeBindings contains an identifier');
+    throw new Error('Make sure the resolved declaration contains an identifier');
   }
 
   const isImportingSpecifier = ['ImportSpecifier', 'ImportDefaultSpecifier'].includes(type);
   if (isImportingSpecifier || isNonRefDeclaration) {
-    return identifierBinding.path;
+    return declPath;
   }
 
   const isRefDeclarator = declarationNode.init?.type === 'Identifier';
   if (isRefDeclarator) {
     return getReferencedDeclaration({
       referencedIdentifierName: nameOf(/** @type {AstNode} */ (declarationNode.init)),
-      globalScopeBindings,
+      scopePath,
     });
   }
 
-  return /** @type {SwcPath} */ (identifierBinding.path.get('init'));
+  return /** @type {OxcPath} */ (declPath.get('init'));
 }
 
 /**
@@ -141,10 +158,10 @@ export async function getSourceCodeFragmentOfDeclaration({
   // Type guard: ensure ast is defined
   if (!ast) throw new Error('Failed to generate AST');
 
-  /** @type {SwcPath|undefined} */
+  /** @type {OxcPath|undefined|null} */
   let finalNodePath;
 
-  const moduleOrProgramHandler = (/** @type {SwcPath} */ astPath) => {
+  const moduleOrProgramHandler = (/** @type {OxcPath} */ astPath) => {
     astPath.stop();
 
     // Situations
@@ -156,11 +173,9 @@ export async function getSourceCodeFragmentOfDeclaration({
     //   - referenced (possibly recursively) by other declaration
 
     const moduleNode = /** @type {AstNode} */ (astPath.node);
-    const globalScopeBindings = getPathFromNode(/** @type {AstNode} */ (moduleNode.body?.[0]))
-      ?.scope?.bindings;
 
     if (exportedIdentifier === '[default]') {
-      const defaultExportPath = /** @type {SwcPath} */ (
+      const defaultExportPath = /** @type {OxcPath} */ (
         getPathFromNode(
           /** @type {AstNode} */ (
             moduleNode.body?.find((/** @type {{ type: string; }} */ child) =>
@@ -176,72 +191,62 @@ export async function getSourceCodeFragmentOfDeclaration({
         'Identifier';
 
       if (!isReferenced) {
-        finalNodePath = /** @type {SwcPath} */ (
+        finalNodePath = /** @type {OxcPath} */ (
           defaultExportPath.get('declaration') ||
             defaultExportPath.get('decl') ||
             defaultExportPath.get('expression')
         );
       } else {
-        finalNodePath = /** @type {SwcPath} */ (
-          getReferencedDeclaration({
-            referencedIdentifierName: nameOf(
-              /** @type {AstNode} */ (
-                defaultExportNode?.declaration || defaultExportNode?.expression
-              ),
+        finalNodePath = getReferencedDeclaration({
+          referencedIdentifierName: nameOf(
+            /** @type {AstNode} */ (
+              defaultExportNode?.declaration || defaultExportNode?.expression
             ),
-            // @ts-expect-error
-            globalScopeBindings,
-          })
-        );
+          ),
+          scopePath: astPath,
+        });
       }
     } else {
-      const globalBindingForIdentifier = astPath.scope?.bindings[exportedIdentifier];
+      const declPath = resolveDeclarationPath(astPath, exportedIdentifier);
 
       // If the identifier is not in root scope, search nested scopes
-      if (!globalBindingForIdentifier) {
+      if (!declPath) {
         // Traverse to find the binding in any nested scope
         oxcTraverse(
           ast,
           {
-            VariableDeclarator(/** @type {SwcPath} */ varPath) {
+            VariableDeclarator(/** @type {OxcPath} */ varPath) {
               const varDeclNode = /** @type {AstNode} */ (varPath.node);
               if (nameOf(/** @type {AstNode} */ (varDeclNode.id)) === exportedIdentifier) {
                 const initType = varDeclNode.init?.type;
 
                 if (!varDeclNode.init) {
                   // No init value
-                  finalNodePath = /** @type {SwcPath} */ (varPath.get('init') || varPath);
+                  finalNodePath = /** @type {OxcPath} */ (varPath.get('init') || varPath);
                 } else if (initType === 'Literal') {
                   // Simple literal value - return as-is (covers both string and numeric literals)
-                  finalNodePath = /** @type {SwcPath} */ (varPath.get('init') || varPath);
+                  finalNodePath = /** @type {OxcPath} */ (varPath.get('init') || varPath);
                 } else if (initType === 'Identifier') {
                   // References another identifier - try to resolve it
                   const referencedName = nameOf(/** @type {AstNode} */ (varDeclNode.init));
-                  // Get the global scope to look up the binding
 
-                  if (globalScopeBindings) {
-                    const resolvedPath = /** @type {SwcPath} */ (
-                      getReferencedDeclaration({
-                        referencedIdentifierName: referencedName,
-                        globalScopeBindings,
-                      })
-                    );
+                  const resolvedPath = getReferencedDeclaration({
+                    referencedIdentifierName: referencedName,
+                    scopePath: astPath,
+                  });
 
-                    // Only follow the reference if it resolves to a Literal or ImportSpecifier
-                    // Otherwise return the identifier itself (don't resolve to expressions)
-                    const resolvedType = resolvedPath?.node?.type;
-                    if (resolvedType === 'Literal' || resolvedType === 'ImportSpecifier') {
-                      finalNodePath = resolvedPath;
-                    } else {
-                      // Return the identifier itself, not what it references
-                      finalNodePath = /** @type {SwcPath} */ (varPath.get('init') || varPath);
-                    }
+                  // Only follow the reference if it resolves to a Literal or ImportSpecifier
+                  // Otherwise return the identifier itself (don't resolve to expressions)
+                  const resolvedType = resolvedPath?.node?.type;
+                  if (resolvedType === 'Literal' || resolvedType === 'ImportSpecifier') {
+                    finalNodePath = resolvedPath;
                   } else {
-                    finalNodePath = /** @type {SwcPath} */ (varPath.get('init') || varPath);
+                    // Return the identifier itself, not what it references
+                    finalNodePath = /** @type {OxcPath} */ (varPath.get('init') || varPath);
                   }
                 } else {
                   // Expression or other type - return as-is (source code will be extracted)
-                  finalNodePath = /** @type {SwcPath} */ (varPath.get('init') || varPath);
+                  finalNodePath = /** @type {OxcPath} */ (varPath.get('init') || varPath);
                 }
                 varPath.stop();
               }
@@ -252,11 +257,10 @@ export async function getSourceCodeFragmentOfDeclaration({
         return;
       }
 
-      const variableDeclaratorPath = globalBindingForIdentifier.path;
-      const varDeclNode = /** @type {AstNode} */ (variableDeclaratorPath.node);
+      const varDeclNode = /** @type {AstNode} */ (declPath.node);
       const initType = varDeclNode.init?.type;
-      const contentPath = /** @type {SwcPath} */ (
-        varDeclNode.init ? variableDeclaratorPath.get('init') : variableDeclaratorPath
+      const contentPath = /** @type {OxcPath} */ (
+        varDeclNode.init ? declPath.get('init') : declPath
       );
 
       const name = varDeclNode.init
@@ -273,13 +277,10 @@ export async function getSourceCodeFragmentOfDeclaration({
         finalNodePath = contentPath;
       } else if (initType === 'Identifier') {
         // References another identifier - resolve it
-        const resolvedPath = /** @type {SwcPath} */ (
-          getReferencedDeclaration({
-            referencedIdentifierName: name,
-            // @ts-expect-error
-            globalScopeBindings,
-          })
-        );
+        const resolvedPath = getReferencedDeclaration({
+          referencedIdentifierName: name,
+          scopePath: astPath,
+        });
 
         // Only follow the reference if it resolves to a Literal or ImportSpecifier
         // Otherwise return the identifier itself (don't resolve to expressions)

@@ -48,11 +48,10 @@ import { Analyzer } from '../core/Analyzer.js';
  * @property {ClassMembers} [members]
  */
 /**
- * @typedef {import('@babel/types').File} File
- * @typedef {import('@babel/types').ClassMethod} ClassMethod
+ * @typedef {import("../../../types/index.js").AstNode} AstModule
  * @typedef {import('../../../types/index.js').RootFile} RootFile
  * @typedef {import('../../../types/index.js').PathFromSystemRoot} PathFromSystemRoot
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
+ * @typedef {import('../../../types/index.js').OxcPath} OxcPath
  * @typedef {import('../../../types/index.js').AnalyzerName} AnalyzerName
  * @typedef {import('../../../types/index.js').FindClassesAnalyzerResult} FindClassesAnalyzerResult
  * @typedef {import('../../../types/index.js').FindClassesAnalyzerOutputFile} FindClassesAnalyzerOutputFile
@@ -63,11 +62,11 @@ import { Analyzer } from '../core/Analyzer.js';
 
 /**
  * Finds import specifiers and sources
- * @param {File} babelAst
+ * @param {AstModule} oxcAst
  * @param {string} fullCurrentFilePath the file being currently processed
  * @param {PathFromSystemRoot} projectPath
  */
-async function findMembersPerAstEntry(babelAst, fullCurrentFilePath, projectPath) {
+async function findMembersPerAstEntry(oxcAst, fullCurrentFilePath, projectPath) {
   // The transformed entry
   /** @type {ClassResult[]} */
   const classesFound = [];
@@ -132,7 +131,7 @@ async function findMembersPerAstEntry(babelAst, fullCurrentFilePath, projectPath
 
   /**
    *
-   * @param {SwcPath} astPath
+   * @param {OxcPath} astPath
    * @param {{isMixin?:boolean}} [opts]
    */
   async function traverseClass(astPath, { isMixin = false } = {}) {
@@ -181,7 +180,7 @@ async function findMembersPerAstEntry(babelAst, fullCurrentFilePath, projectPath
       methods: [],
     };
 
-    const handleMethodDefinitionOrClassMethod = (/** @type {SwcPath} */ methodPath) => {
+    const handleMethodDefinitionOrClassMethod = (/** @type {OxcPath} */ methodPath) => {
       // if (isBlacklisted(astPath)) {
       //   return;
       // }
@@ -249,10 +248,10 @@ async function findMembersPerAstEntry(babelAst, fullCurrentFilePath, projectPath
     classesFound.push(classRes);
   }
 
-  /** @type {{ astPath: SwcPath; isMixin: boolean }[]} */
+  /** @type {{ astPath: OxcPath; isMixin: boolean }[]} */
   const classesToTraverse = [];
 
-  oxcTraverse(babelAst, {
+  oxcTraverse(oxcAst, {
     ClassDeclaration(astPath) {
       classesToTraverse.push({ astPath, isMixin: false });
     },
@@ -296,7 +295,7 @@ export default class FindClassesAnalyzer extends Analyzer {
   static requiredAst = 'oxc';
 
   /**
-   * @param {File} oxcAst
+   * @param {AstModule} oxcAst
    * @param {{ relativePath:string; analyzerCfg:{ targetProjectPath: PathFromSystemRoot } }} context
    */
   static async analyzeFile(oxcAst, context) {

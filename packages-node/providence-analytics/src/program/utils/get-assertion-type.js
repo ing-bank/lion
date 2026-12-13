@@ -1,15 +1,15 @@
 /**
- * @typedef {{ properties: { value?: { value?: string } }[] }} SwcImportAttributes
+ * @typedef {{ properties: { value?: { value?: string } }[] }} BabelImportAttributes
  * @typedef {{ withEntries: { value?: { name?: string } }[] }} OxcImportAttributes
- * @typedef {object} SwcNode
- * @property {SwcImportAttributes} [with]
- * @property {SwcImportAttributes} [assertions]
+ * @typedef {object} ImportAttributesNode
+ * @property {BabelImportAttributes} [with]
+ * @property {BabelImportAttributes} [assertions]
  * @property {OxcImportAttributes} [withClause]
  */
 
 /**
- * Swc might have a `with` or `assertions` property
- * @param {SwcNode} node
+ * Babel might have a `with` or `assertions` property
+ * @param {ImportAttributesNode} node
  * @returns {string | undefined}
  */
 export function getAssertionType(node) {

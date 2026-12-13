@@ -26,7 +26,7 @@ describe('Analyzer', async () => {
 
     it('has a "requiredAst" string', async () => {
       expect(typeof DummyAnalyzer.requiredAst).to.equal('string');
-      const allowedAsts = ['babel'];
+      const allowedAsts = ['oxc'];
       expect(allowedAsts).to.include(DummyAnalyzer.requiredAst);
     });
 
@@ -97,7 +97,7 @@ describe('Analyzer', async () => {
           searchType: 'ast-analyzer',
           analyzerMeta: {
             name: 'my-analyzer',
-            requiredAst: 'babel',
+            requiredAst: 'oxc',
             identifier: 'my-project_0.1.0-mock__542516121',
             targetProject: {
               name: 'my-project',
