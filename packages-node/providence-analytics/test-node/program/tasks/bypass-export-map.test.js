@@ -2,25 +2,21 @@ import path from 'path';
 import { createRequire } from 'module';
 import { readFile, rm } from 'fs/promises';
 import { existsSync } from 'fs';
-import { fsGlob } from 'providence-analytics/utils.js';
 import chai from 'chai';
 // eslint-disable-next-line import/no-unresolved
 import chaiAsPromised from 'chai-as-promised';
+import { fsGlob } from '#utils/fs-glob.js';
+import { asyncConcurrentForEach } from '#utils/async-concurrent-for-each.js';
+import { byStringAscendingSort } from '#utils/string-sort.js';
+import { getExportSpecifiersByFile } from '#utils/get-export-specifiers-by-file.js';
+import { getDeclarationsWithSource } from '#utils/oxc-rewrite.js';
 import {
-  prettify,
-  asyncConcurrentForEach,
-  byStringAscendingSort,
-  getExportSpecifiersByFile,
-  getDeclarationsWithSource,
   bypassExportMap,
-} from '@lion/nodejs-helpers';
-
-import {
   ERROR_CAN_NOT_OVERWRITE_EXISTING_FILE,
   ERROR_CAN_NOT_RESOLVE_SOURCE,
   // ERROR_ADJUSTED_SOURCE_IS_INVALID,
   ERROR_CAN_NOT_ACCESS_PACKAGE_DIR,
-} from '../../src/tasks/bypass-export-map.js';
+} from '../../../src/program/tasks/bypass-export-map.js';
 
 // Register chai-as-promised plugin for async/await support.
 chai.use(chaiAsPromised);
@@ -79,7 +75,7 @@ const getRequireResolvePaths = async (code, { paths = [] }) => {
 };
 
 describe('bypassExportMap simple export map case', async () => {
-  const packageDir = 'test-node/fixtures/simple-export-map';
+  const packageDir = 'test-node/program/tasks/fixtures/simple-export-map';
   const exportsDirPath = path.resolve(packageDir, 'exports');
   const outputDirPath = path.resolve(packageDir);
   const cleanup = async () =>
@@ -136,7 +132,7 @@ describe('bypassExportMap simple export map case', async () => {
 });
 
 describe('components import other components and native + 3rd party imports', () => {
-  const packageDir = 'test-node/fixtures/components-with-3rd-party-imports';
+  const packageDir = 'test-node/program/tasks/fixtures/components-with-3rd-party-imports';
   const outputDirPath = path.resolve(packageDir);
   const cleanup = async () =>
     rmRecursiveForce([
@@ -157,14 +153,10 @@ describe('components import other components and native + 3rd party imports', ()
   // Error: ENOENT: no such file or directory, open
   // 'D:\a\lion\lion\packages-node\nodejs-helpers\test-node\fixtures\components-with-3rd-party-imports\combobox.js'
   it('does not update the source for 3rd party import/export', async () => {
-    // Given
-    const expectedCode = `
-      import path from 'path';
-
-      export const { basename } = path;
-      export { MatchesOption } from '@lion/ui/combobox.js';
-      export { LionCombobox } from './components/combobox/combobox.js';
-    `;
+    // Given: the production rewrite only swaps the import/export specifier spans it adjusts,
+    // so the rest of the file (blank lines, 3rd-party specifiers) is preserved byte-for-byte.
+    const expectedCode =
+      "import path from 'path';\n\nexport const { basename } = path;\nexport { MatchesOption } from '@lion/ui/combobox.js';\nexport { LionCombobox } from './components/combobox/combobox.js';\n";
     // When
     if (process.platform !== 'win32') {
       // FIXME: skipping test for windows case
@@ -173,7 +165,7 @@ describe('components import other components and native + 3rd party imports', ()
         'utf-8',
       );
       // Then
-      expect(await prettify(adjustedCode)).to.equal(await prettify(expectedCode));
+      expect(adjustedCode).to.equal(expectedCode);
     }
   });
 
@@ -182,10 +174,8 @@ describe('components import other components and native + 3rd party imports', ()
   // 'D:\a\lion\lion\packages-node\nodejs-helpers\test-node\fixtures\components-with-3rd-party-imports\my-component-list.js'
   it('transforms relative path values as expected', async () => {
     // Given
-    const expectedCode = `
-      export { MyComponent, __LionField } from './components/my-component-list/my-component-list.js';
-      export { basename as __basename } from './exports/combobox.js';
-    `;
+    const expectedCode =
+      "export { MyComponent, __LionField } from './components/my-component-list/my-component-list.js';\nexport { basename as __basename } from './exports/combobox.js';\n";
     // When
     if (process.platform !== 'win32') {
       // FIXME: skipping test for windows case
@@ -195,13 +185,13 @@ describe('components import other components and native + 3rd party imports', ()
       );
 
       // Then
-      expect(await prettify(adjustedCode)).to.equal(await prettify(expectedCode));
+      expect(adjustedCode).to.equal(expectedCode);
     }
   });
 });
 
 describe('multiple export map items', () => {
-  const packageDir = 'test-node/fixtures/multiple-export-map-items';
+  const packageDir = 'test-node/program/tasks/fixtures/multiple-export-map-items';
   const outputDirPath = path.resolve(packageDir);
   const cleanup = async () =>
     rmRecursiveForce([
@@ -225,7 +215,7 @@ describe('multiple export map items', () => {
 });
 
 describe('deep search exports directory', () => {
-  const packageDir = 'test-node/fixtures/deep-search-exports-directory';
+  const packageDir = 'test-node/program/tasks/fixtures/deep-search-exports-directory';
   const outputDirPath = path.resolve(packageDir);
   const cleanup = async () =>
     rmRecursiveForce([
@@ -252,7 +242,7 @@ describe('Exceptions/error handling', () => {
   it('throws in case packageDir can not be accessed', async () => {
     // Given
     // packageDir does not exist on the filesystem, intentionally
-    const packageDir = 'test-node/fixtures/error-can-not-access-package-dir';
+    const packageDir = 'test-node/program/tasks/fixtures/error-can-not-access-package-dir';
     // When
     await expect(
       bypassExportMap(packageDir),
@@ -265,7 +255,7 @@ describe('Exceptions/error handling', () => {
   // 'Can not overwrite existing file' but it was fulfilled with [[]]
   it('throws in case a file with the same name exists under outputDir', async () => {
     // Given
-    const packageDir = 'test-node/fixtures/error-can-not-write-existing-file';
+    const packageDir = 'test-node/program/tasks/fixtures/error-can-not-write-existing-file';
     // When
     if (process.platform !== 'win32') {
       // FIXME: skipping test for windows case
@@ -278,7 +268,7 @@ describe('Exceptions/error handling', () => {
 
   context('can not resolve resource', async () => {
     // Given
-    const packageDir = 'test-node/fixtures/error-can-not-resolve-resource';
+    const packageDir = 'test-node/program/tasks/fixtures/error-can-not-resolve-resource';
     const outputDirPath = path.resolve(packageDir);
     const cleanup = async () => rmRecursiveForce([path.join(outputDirPath, 'combobox.js')]);
 

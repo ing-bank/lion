@@ -8,12 +8,11 @@ import sinon from 'sinon';
 import chai from 'chai';
 // eslint-disable-next-line import/no-unresolved
 import chaiAsPromised from 'chai-as-promised';
-import { prettify, bypassImportMap } from '@lion/nodejs-helpers';
-
 import {
+  bypassImportMap,
   // ERROR_CAN_NOT_RESOLVE_SOURCE,
   ERROR_CAN_NOT_ACCESS_PACKAGE_DIR,
-} from '../../src/tasks/bypass-import-map.js';
+} from '../../../src/program/tasks/bypass-import-map.js';
 
 // Register chai-as-promised plugin for async/await support.
 chai.use(chaiAsPromised);
@@ -23,7 +22,7 @@ const { expect } = chai;
 const asyncExec = promisify(exec);
 
 describe('Bypass import map task', () => {
-  const packageDir = 'test-node/fixtures/simple-import-map';
+  const packageDir = 'test-node/program/tasks/fixtures/simple-import-map';
   const outputDirPath = path.resolve(packageDir);
 
   before(async () => {
@@ -40,17 +39,12 @@ describe('Bypass import map task', () => {
   // -import i from '#icon/oj-icons/outline/arrows/arrow_circle_down_outline.svg.js';
   // +import i from '../../../../../components/icon/oj-icons/outline/arrows/arrow_circle_down_outline.svg.js';
   it('resolves imports for #icon/oj-icons/', async () => {
-    // Given
-    const expectedCodeArrowDown = `
-      import i from '../../../../../components/icon/oj-icons/outline/arrows/arrow_circle_down_outline.svg.js';
-
-      export default i;
-    `;
-    const expectedCodeArrowUp = `
-      import i from '../../../../../components/icon/oj-icons/outline/arrows/arrow_circle_up_outline.svg.js';
-
-      export default i;
-    `;
+    // Given: the production rewrite only swaps the import's source span, so the rest of the
+    // file (blank lines, comments) is preserved byte-for-byte - no formatting pass needed.
+    const expectedCodeArrowDown =
+      "import i from '../../../../../components/icon/oj-icons/outline/arrows/arrow_circle_down_outline.svg.js';\n\nexport default i;\n";
+    const expectedCodeArrowUp =
+      "import i from '../../../../../components/icon/oj-icons/outline/arrows/arrow_circle_up_outline.svg.js';\n\nexport default i;\n";
     // When
     const adjustedCodeArrowDown = await readFile(
       path.join(outputDirPath, 'components/icon/icons/line/arrows/arrow-circle-down.svg.js'),
@@ -63,8 +57,8 @@ describe('Bypass import map task', () => {
     // Then
     if (process.platform !== 'win32') {
       // FIXME: skipping test for windows case
-      expect(await prettify(adjustedCodeArrowDown)).to.equal(await prettify(expectedCodeArrowDown));
-      expect(await prettify(adjustedCodeArrowUp)).to.equal(await prettify(expectedCodeArrowUp));
+      expect(adjustedCodeArrowDown).to.equal(expectedCodeArrowDown);
+      expect(adjustedCodeArrowUp).to.equal(expectedCodeArrowUp);
     }
   });
 
@@ -74,18 +68,10 @@ describe('Bypass import map task', () => {
   // +import i from '../../../../../components/icon/oj-sun-icons/arrows/arrowCircleDownFilled.svg.js';
   it('resolves imports for #icon/oj-sun-icons/', async () => {
     // Given
-    const expectedCodeArrowDown = `
-      import i from '../../../../../components/icon/oj-sun-icons/arrows/arrowCircleDownFilled.svg.js';
-
-      // @deprecated
-      export default i;
-    `;
-    const expectedCodeArrowUp = `
-      import i from '../../../../../components/icon/oj-sun-icons/arrows/arrowCircleUpFilled.svg.js';
-
-      // @deprecated
-      export default i;
-    `;
+    const expectedCodeArrowDown =
+      "import i from '../../../../../components/icon/oj-sun-icons/arrows/arrowCircleDownFilled.svg.js';\n\n// @deprecated\nexport default i;\n";
+    const expectedCodeArrowUp =
+      "import i from '../../../../../components/icon/oj-sun-icons/arrows/arrowCircleUpFilled.svg.js';\n\n// @deprecated\nexport default i;\n";
     // When
     const adjustedCodeArrowDown = await readFile(
       path.join(
@@ -106,8 +92,8 @@ describe('Bypass import map task', () => {
     // Then
     if (process.platform !== 'win32') {
       // FIXME: skipping test for windows case
-      expect(await prettify(adjustedCodeArrowDown)).to.equal(await prettify(expectedCodeArrowDown));
-      expect(await prettify(adjustedCodeArrowUp)).to.equal(await prettify(expectedCodeArrowUp));
+      expect(adjustedCodeArrowDown).to.equal(expectedCodeArrowDown);
+      expect(adjustedCodeArrowUp).to.equal(expectedCodeArrowUp);
     }
   });
 });
@@ -115,7 +101,7 @@ describe('Bypass import map task', () => {
 describe('Exceptions/error handling', () => {
   it('throws in case packageDir can not be accessed', async () => {
     // Given (packageDir does not exist on the filesystem, intentionally)
-    const packageDir = 'test-node/fixtures/error-can-not-access-package-dir';
+    const packageDir = 'test-node/program/tasks/fixtures/error-can-not-access-package-dir';
     // When
     await expect(
       bypassImportMap(packageDir),
@@ -125,6 +111,7 @@ describe('Exceptions/error handling', () => {
 });
 
 describe('Conditional import maps', () => {
+  /** @type {string} */
   let packageDir;
 
   beforeEach(async () => {
@@ -189,7 +176,7 @@ describe('Conditional import maps', () => {
       await bypassImportMap(packageDir);
 
       expect(await fs.readFile(sourcePath, 'utf8')).to.equal(
-        await prettify("import phone from '../generated/phone.mjs';\nexport default phone;"),
+        "import phone from '../generated/phone.mjs';\nexport default phone;",
       );
       expect(await fs.readFile(path.join(packageDir, 'package.json'), 'utf8')).to.equal(manifest);
     });
@@ -222,7 +209,7 @@ describe('Conditional import maps', () => {
     }
 
     expect(await fs.readFile(sourcePath, 'utf8')).to.equal(
-      await prettify("import phone from '../../generated/phone.mjs';\nexport default phone;"),
+      "import phone from '../../generated/phone.mjs';\nexport default phone;",
     );
     expect(await fs.readFile(ignoredPath, 'utf8')).to.equal(initialCode);
   });

@@ -1,14 +1,13 @@
 import path from 'path';
-import { fsGlob } from 'providence-analytics/utils.js';
 // @ts-ignore
 import { createRequire } from 'module';
 // @ts-ignore
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync, lstatSync } from 'fs';
-import { prettify } from '../prettify.js';
-import { makeDir } from '../fs.js';
-import { asyncConcurrentForEach } from '../util.js';
-import { rewriteDeclarationSources } from '../oxc.js';
+import { fsGlob } from '#utils/fs-glob.js';
+import { makeDir } from '#utils/make-dir.js';
+import { asyncConcurrentForEach } from '#utils/async-concurrent-for-each.js';
+import { rewriteDeclarationSources } from '#utils/oxc-rewrite.js';
 
 export const ERROR_CAN_NOT_OVERWRITE_EXISTING_FILE = 'Can not overwrite existing file';
 export const ERROR_CAN_NOT_RESOLVE_SOURCE = 'Can not resolve source';
@@ -109,7 +108,7 @@ const generateAdjustedExportFile = async (fileName, exportsDir, outputDir) => {
   const initialCode = await readFile(inputPath, 'utf-8');
   const adjustedImportExportSource = getAdjustedImportExportSource(exportsDir, outputDir);
   const adjustedCode = rewriteDeclarationSources(initialCode, adjustedImportExportSource);
-  return writeFile(outputPath, await prettify(adjustedCode));
+  return writeFile(outputPath, adjustedCode);
 };
 
 /**

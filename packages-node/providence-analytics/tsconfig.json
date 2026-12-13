@@ -2,8 +2,9 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "outDir": "./dist-types",
-    "rootDir": "."
+    "rootDir": ".",
+    "lib": ["es2017", "dom", "es2021", "es2022.error"]
   },
   "include": ["types", "src", "test-node", "test-helpers"],
-  "exclude": ["dist-types", "test-helpers/project-mocks"]
+  "exclude": ["dist-types", "test-helpers/project-mocks", "test-node/program/tasks/fixtures"]
 }

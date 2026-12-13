@@ -31,6 +31,10 @@
       "types": "./dist-types/src/program/analyzers/index.d.ts",
       "default": "./src/program/analyzers/index.js"
     },
+    "./tasks.js": {
+      "types": "./dist-types/src/program/tasks/index.d.ts",
+      "default": "./src/program/tasks/index.js"
+    },
     "./docs/*": "./docs/*"
   },
   "main": "./src/index.js",

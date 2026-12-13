@@ -1,13 +1,12 @@
 import path from 'path';
-import { fsGlob } from 'providence-analytics/utils.js';
 // @ts-ignore
 import { createRequire } from 'module';
 // @ts-ignore
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
-import { prettify } from '../prettify.js';
-import { asyncConcurrentForEach } from '../util.js';
-import { rewriteDeclarationSources } from '../oxc.js';
+import { fsGlob } from '#utils/fs-glob.js';
+import { asyncConcurrentForEach } from '#utils/async-concurrent-for-each.js';
+import { rewriteDeclarationSources } from '#utils/oxc-rewrite.js';
 
 export const ERROR_CAN_NOT_RESOLVE_SOURCE = 'Can not resolve source';
 export const ERROR_CAN_NOT_ACCESS_PACKAGE_DIR = 'Can not access package directory';
@@ -82,12 +81,10 @@ const bypassImportMapForFile = async (filePath, packageDir, importMap) => {
   const updatedCode = rewriteDeclarationSources(initialCode, adjustedImportSource, {
     nodeTypes: ['ImportDeclaration'],
   });
-  const prettyInitialCode = await prettify(initialCode);
-  const prettyUpdatedCode = await prettify(updatedCode);
-  if (prettyInitialCode === prettyUpdatedCode) {
+  if (updatedCode === initialCode) {
     return Promise.resolve();
   }
-  return writeFile(filePath, prettyUpdatedCode);
+  return writeFile(filePath, updatedCode);
 };
 
 /**

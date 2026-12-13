@@ -11,5 +11,8 @@ original formatting (blank lines, etc.) instead of Babel's generator reprinting 
 
 **Breaking change** for any direct consumer of `parseCode`/`transformCode`: `transformCode` accepted
 a Babel-style visitor object and mutated AST nodes in place; the replacement functions work with
-plain source-string callbacks instead. `bypassImportMap`/`bypassExportMap` (the only in-repo
-consumers) keep their existing public behaviour.
+plain source-string callbacks instead.
+
+`bypassImportMap`/`bypassExportMap` have moved to `providence-analytics` (`providence-analytics/tasks.js`)
+and are removed from this package - see the `providence-analytics` changeset. This package is deprecated
+on npm; use `providence-analytics` instead going forward.

@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "outDir": "./dist-types",
-    "rootDir": "."
+    "rootDir": ".",
+    "lib": ["es2017", "dom", "es2022.error"]
   },
   "include": ["src/**/*.js", "types"],
   "exclude": ["dist-types"]

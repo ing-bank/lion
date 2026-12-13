@@ -8,7 +8,3 @@ export {
   asyncSerialForEach,
   asyncConcurrentForEach,
 } from './util.js';
-
-// Tasks
-export { bypassExportMap } from './tasks/bypass-export-map.js';
-export { bypassImportMap } from './tasks/bypass-import-map.js';

@@ -11,9 +11,6 @@ import {
   getExportSpecifiersByFile,
   asyncSerialForEach,
   asyncConcurrentForEach,
-  // Tasks
-  bypassImportMap,
-  bypassExportMap,
 } from '../src/index.js';
 
 describe('Public API', () => {
@@ -29,7 +26,5 @@ describe('Public API', () => {
     expect(getExportSpecifiersByFile).to.be.a('function');
     expect(asyncSerialForEach).to.be.a('function');
     expect(asyncConcurrentForEach).to.be.a('function');
-    expect(bypassImportMap).to.be.a('function');
-    expect(bypassExportMap).to.be.a('function');
   });
 });
