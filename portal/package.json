@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@bundled-es-modules/message-format": "^6.2.4",
-    "@lion/astro-lit": "file:../packages-node/astro-lit",
+    "@lion/portal": "file:../packages-node/portal",
     "@lion/ui": "file:../packages/ui",
     "@lit-labs/ssr": "^4.1.0",
     "@lit/reactive-element": "^2.1.2",

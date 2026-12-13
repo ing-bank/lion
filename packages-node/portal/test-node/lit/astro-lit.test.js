@@ -15,8 +15,8 @@
 import { expect } from 'chai';
 import { LitElement, html } from 'lit';
 
-import litServer from '@lion/astro-lit/server.js';
-import { getContainerRenderer } from '@lion/astro-lit';
+import litServer from '@lion/portal/lit/server.js';
+import { getContainerRenderer } from '@lion/portal/lit.js';
 import { invocationLog, part, resetInvocationLog } from './fixtures.js';
 
 class AstroGreeting extends LitElement {
@@ -36,7 +36,7 @@ class AstroGreeting extends LitElement {
   render() {
     return html`
       <div class="root">
-        <span ${part(this, 'greeting')}>${this.greeting}</span>
+        <span ${/** @type {any} */ (part)(this, 'greeting')}>${this.greeting}</span>
         <slot name="footer"></slot>
       </div>
     `;
@@ -55,7 +55,7 @@ describe('astro integration: Lit container renderer', () => {
   });
 
   it('identifies itself as the lit server entrypoint', () => {
-    expect(litServer.name).to.equal('@lion/astro-lit');
+    expect(litServer.name).to.equal('@lion/portal/lit');
     expect(litServer.renderToStaticMarkup).to.be.a('function');
     expect(litServer.check).to.be.a('function');
   });
@@ -111,13 +111,13 @@ describe('astro integration: Lit container renderer', () => {
   it('exposes a container renderer pointing at the server entrypoint', () => {
     const renderer = getContainerRenderer();
 
-    expect(renderer.name).to.equal('@lion/astro-lit');
+    expect(renderer.name).to.equal('@lion/portal/lit');
     // A resolvable specifier, not a `file://` URL: it has to work as a Vite
     // build input *and* as a key in Astro's client manifest, and the Container
     // API resolves the same subpath through Node.
-    expect(renderer.serverEntrypoint).to.equal('@lion/astro-lit/server.js');
+    expect(renderer.serverEntrypoint).to.equal('@lion/portal/lit/server.js');
     expect(import.meta.resolve(renderer.serverEntrypoint)).to.match(
-      /packages-node\/astro-lit\/src\/server\.js$/,
+      /packages-node\/portal\/src\/lit\/server\.js$/,
     );
   });
 });

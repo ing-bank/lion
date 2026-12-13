@@ -1,0 +1,68 @@
+{
+  "name": "@lion/portal",
+  "version": "0.1.0",
+  "description": "Astro integration to extend/white-label lion's docs portal in a design system extension",
+  "license": "MIT",
+  "author": "ing-bank",
+  "homepage": "https://github.com/ing-bank/lion/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ing-bank/lion.git",
+    "directory": "packages-node/portal"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./lit.js": "./src/lit/index.js",
+    "./lit/server.js": "./src/lit/server.js",
+    "./lit/client.js": "./src/lit/client.js",
+    "./lit/client-shim.js": "./src/lit/client-shim.js",
+    "./docs/*": "./docs/*"
+  },
+  "files": ["src", "docs", "dist-types"],
+  "scripts": {
+    "test": "npm run test:node",
+    "test:node": "mocha 'test-node/**/*.test.js' 'test-node/**/*.test.mjs'",
+    "test:watch": "npm run test:node -- --watch",
+    "types": "wireit"
+  },
+  "dependencies": {
+    "@lit-labs/ssr": "^4.1.0",
+    "@lit-labs/ssr-dom-shim": "^1.6.0",
+    "@webcomponents/template-shadowroot": "^0.2.1",
+    "es-module-lexer": "^1.7.0",
+    "glob": "^7.1.6",
+    "magic-string": "^1.4.5",
+    "not": "^0.1.0",
+    "oxc-parser": "0.137.0",
+    "oxc-walker": "^1.1.1",
+    "parse5": "^8.0.0",
+    "remark-gfm": "^1.0.0",
+    "remark-parse": "^9.0.0",
+    "unified": "^9.2.2",
+    "unist-util-is": "^4.0.2",
+    "unist-util-select": "^3.0.1",
+    "unist-util-visit": "^5.0.0"
+  },
+  "devDependencies": {
+    "@lit-labs/ssr-client": "^1.1.7",
+    "@types/mocha": "^10.0.10",
+    "lit": "^3.3.2",
+    "remark-html": "^13.0.1",
+    "remark-stringify": "^9.0.1"
+  },
+  "peerDependencies": {
+    "astro": ">=5.0.0"
+  },
+  "keywords": ["lion-tools", "astro", "docs", "extend", "lit", "ssr", "remark"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "wireit": {
+    "types": {
+      "command": "tsc --build --pretty",
+      "files": ["src", "test-node", "tsconfig.json"],
+      "output": ["dist-types/**"]
+    }
+  }
+}
