@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-types",
+    "rootDir": ".",
+    "lib": ["es2017", "dom", "es2022.error"]
+  },
+  "include": ["src/**/*.js", "src/**/*.cjs", "test-node/**/*.js", "types/**/*.d.ts"],
+  "exclude": ["dist-types"]
+}

@@ -10,7 +10,7 @@
  */
 import { readFileSync } from 'fs';
 
-const name = '@lion/astro-lit';
+const name = '@lion/portal/lit';
 
 /**
  * Entrypoints, as package subpaths (see the `exports` map in package.json).
@@ -22,8 +22,8 @@ const name = '@lion/astro-lit';
  * "Cannot find the built path for ...". Both the Vite and the Container API
  * paths resolve the same package subpaths, so one specifier works everywhere.
  */
-const serverEntrypoint = '@lion/astro-lit/server.js';
-const clientEntrypoint = '@lion/astro-lit/client.js';
+const serverEntrypoint = '@lion/portal/lit/server.js';
+const clientEntrypoint = '@lion/portal/lit/client.js';
 
 /** Vite configuration needed for Lit to work in dev and in builds. */
 function getViteConfiguration() {
@@ -56,6 +56,13 @@ export default function lit() {
   return {
     name,
     hooks: {
+      /**
+       * @param {{
+       *   updateConfig: (config: { vite: ReturnType<typeof getViteConfiguration> }) => void;
+       *   addRenderer: (renderer: { name: string; serverEntrypoint: string; clientEntrypoint: string }) => void;
+       *   injectScript: (stage: string, content: string) => void;
+       * }} opts
+       */
       'astro:config:setup': ({ updateConfig, addRenderer, injectScript }) => {
         injectScript(
           'head-inline',
@@ -72,6 +79,9 @@ export default function lit() {
         });
         updateConfig({ vite: getViteConfiguration() });
       },
+      /**
+       * @param {{ vite: { ssr?: { noExternal?: unknown } }; target: string }} opts
+       */
       'astro:build:setup': ({ vite, target }) => {
         if (target === 'server') {
           // Astro hands the same mutable Vite config object to every

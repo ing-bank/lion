@@ -12,6 +12,7 @@ import { Directive, directive } from 'lit/directive.js';
  * Records how many times the element directive below actually ran, so a test
  * can prove that it executed during server rendering instead of being skipped.
  */
+/** @type {unknown[]} */
 export const invocationLog = [];
 
 export function resetInvocationLog() {
@@ -25,6 +26,10 @@ export function resetInvocationLog() {
  * rendered DOM to come out correctly.
  */
 export class PartDirective extends Directive {
+  /**
+   * @param {any} elementPart
+   * @param {[{ refs: Record<string, unknown> }, string]} args
+   */
   update(elementPart, [context, name]) {
     invocationLog.push(`part:${name}`);
     elementPart.element.setAttribute('data-part', name);

@@ -13,7 +13,7 @@ import {
 // Something at build time injects `document.currentScript = undefined` instead
 // of `null`. Sass fails on that because it expects `=== null`.
 if (globalThis.document) {
-  document.currentScript = null;
+  /** @type {any} */ (document).currentScript = null;
 }
 
 if (globalThis.HTMLElement) {
@@ -37,7 +37,7 @@ const litDefine = customElements.define;
 // instance to the DOM directly.
 customElements.define = function define(tagName, ctor) {
   /* eslint-disable-next-line no-param-reassign */
-  ctor[Symbol.for('tagName')] = tagName;
+  /** @type {any} */ (ctor)[Symbol.for('tagName')] = tagName;
   return litDefine.call(this, tagName, ctor);
 };
 

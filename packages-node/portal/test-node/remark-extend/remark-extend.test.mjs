@@ -8,7 +8,7 @@ import markdown from 'remark-parse';
 import mdStringify from 'remark-html';
 import gfm from 'remark-gfm';
 
-import { remarkExtend } from '../src/remarkExtend.js';
+import { remarkExtend } from '../../src/remark-extend/remarkExtend.cjs';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
@@ -343,7 +343,7 @@ describe('remarkExtend', () => {
       [
         //
         '### Static Headline',
-        "```js ::importBlock('remark-extend/docs/test.md', '## Test')",
+        "```js ::importBlock('@lion/portal/docs/test.md', '## Test')",
         '```',
       ].join('\n'),
     );

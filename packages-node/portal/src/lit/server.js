@@ -16,13 +16,15 @@ import { LitElementRenderer } from '@lit-labs/ssr/lib/lit-element-renderer.js';
 import { RenderResultIterator } from '@lit-labs/ssr/lib/render.js';
 import * as parse5 from 'parse5';
 
+/** @param {string} name */
 function isCustomElementTag(name) {
   return typeof name === 'string' && /-/.test(name);
 }
 
+/** @param {string | Function} name */
 function getCustomElementConstructor(name) {
-  if (typeof customElements !== 'undefined' && isCustomElementTag(name)) {
-    return customElements.get(name) || null;
+  if (typeof customElements !== 'undefined' && isCustomElementTag(/** @type {string} */ (name))) {
+    return customElements.get(/** @type {string} */ (name)) || null;
   }
   if (typeof name === 'function') {
     return name;
@@ -30,13 +32,15 @@ function getCustomElementConstructor(name) {
   return null;
 }
 
+/** @param {string | Function} Component */
 async function isLitElement(Component) {
   const Ctr = getCustomElementConstructor(Component);
-  return Boolean(Ctr?._$litElement$);
+  return Boolean(/** @type {any} */ (Ctr)?._$litElement$);
 }
 
 /**
  * Tell Astro whether this renderer handles a given component.
+ * @param {string | Function} Component
  */
 async function check(Component) {
   // Lit cannot get a tagName from a constructor, so this must be a string.
@@ -47,6 +51,7 @@ async function check(Component) {
  * A complete lit-labs/ssr render context. Every key matters: `renderValue()`
  * reads `slotStack` / `eventTargetStack` while rendering nested elements, so
  * omitting them (as the old `@astrojs/lit` did) breaks on newer lit-labs/ssr.
+ * @param {any} instance
  */
 function createRenderInfo(instance) {
   return {
@@ -64,16 +69,19 @@ function createRenderInfo(instance) {
  * `RenderResultIterator` (see below), so they may be strings, thunks returning
  * strings/arrays, or arrays of those — exactly like lit-labs/ssr's own
  * `renderTemplateResult()` output.
+ * @param {string | Function} Component
+ * @param {Record<string, unknown>} [attrs]
+ * @param {Record<string, string>} [slots]
  */
 function* render(Component, attrs, slots) {
   let tagName = Component;
   if (typeof tagName !== 'string') {
-    tagName = Component[Symbol.for('tagName')];
+    tagName = /** @type {any} */ (Component)[Symbol.for('tagName')];
   }
-  const instance = new LitElementRenderer(tagName);
+  const instance = new LitElementRenderer(/** @type {string} */ (tagName));
 
   // LitElementRenderer creates a new element instance, so copy over.
-  const Ctr = getCustomElementConstructor(tagName);
+  const Ctr = /** @type {any} */ (getCustomElementConstructor(tagName));
   let shouldDeferHydration = false;
 
   if (attrs) {
@@ -88,7 +96,7 @@ function* render(Component, attrs, slots) {
       if (isReactiveProperty) {
         instance.setProperty(name, value);
       } else {
-        instance.setAttribute(name, value);
+        instance.setAttribute(name, String(value));
       }
     }
   }
@@ -120,8 +128,8 @@ function* render(Component, attrs, slots) {
         // Parse the value as a concatenated string and add the missing slot
         // attribute to the child element nodes.
         const fragment = parse5.parseFragment(`${value}`);
-        for (const node of fragment.childNodes) {
-          if (node.tagName && !node.attrs.some(({ name }) => name === 'slot')) {
+        for (const node of /** @type {any[]} */ (fragment.childNodes)) {
+          if (node.tagName && !node.attrs.some((/** @type {{ name: string }} */ { name }) => name === 'slot')) {
             node.attrs.push({ name: 'slot', value: slot });
           }
         }
@@ -134,8 +142,13 @@ function* render(Component, attrs, slots) {
   yield `</${tagName}>`;
 }
 
+/**
+ * @param {string | Function} Component
+ * @param {Record<string, unknown>} [props]
+ * @param {Record<string, string>} [slots]
+ */
 async function renderToStaticMarkup(Component, props, slots) {
-  const result = new RenderResultIterator(render(Component, props, slots));
+  const result = new RenderResultIterator(/** @type {any} */ (render(Component, props, slots)));
 
   let out = '';
   for (const chunk of result) {
@@ -146,7 +159,7 @@ async function renderToStaticMarkup(Component, props, slots) {
 }
 
 export default {
-  name: '@lion/astro-lit',
+  name: '@lion/portal/lit',
   check,
   renderToStaticMarkup,
 };
