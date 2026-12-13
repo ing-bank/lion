@@ -68,7 +68,7 @@ async function main() {
 
   if (!flag('no-build')) {
     // the portal build (astro + the link pass) runs with the preview's base url; it is the whole
-    // site, so drop the previous output first: a full build may have left _site/prev in there.
+    // site, so drop any previous output first.
     await fsp.rm(SITE, { recursive: true, force: true });
     run('npm', ['--prefix', 'portal', 'run', 'build'], { ASTRO_BASE_URL: base });
   }

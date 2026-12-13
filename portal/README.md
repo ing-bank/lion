@@ -1,11 +1,13 @@
 # portal — the Astro portal (lion.js.org)
 
 The site published at <https://lion.js.org> is rendered from the library's own `docs/` tree by this
-Astro project. `prev-portal/` holds the frozen legacy rocket site that used to own the site root.
+Astro project. It owns the site root; the legacy rocket site that used to live at `/prev` is
+retired - the last published build stays up there (see the root README's deploy note), but nothing
+in this repository builds or maintains it any more.
 
 ## Why it is not a workspace member
 
-Same reasoning as `prev-portal/`: the toolchain is big, has a wide dependency tree of its own (astro,
+The toolchain is big, has a wide dependency tree of its own (astro,
 `@astrojs/*`, vite, shiki, pagefind, the `.astro` integrations) and is only needed to build the
 website, so it should not be part of the install that runs the library's tests, lint or releases.
 Every `npm install` in this repo used to resolve and install it anyway.

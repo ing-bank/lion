@@ -289,11 +289,9 @@ That builds the portal (`npm --prefix portal run build` = `astro build` + the li
   root `npm run build` delegates to it, and `npm run deploy` still publishes `_site/`.
   Run `npm install` at the root once first: the portal renders the library from this checkout and the
   demos in `docs/` resolve their imports from the repository's `node_modules`.
-- **The legacy rocket site lives at `/prev` and is frozen.** Its build lives next to the portal in
-  [`prev-portal/`](./prev-portal/README.md): the rocket tree is unmaintained, so it is kept out of the
-  workspace too and no pipeline installs or builds it. `cd prev-portal && npm install && npm run build`
-  writes `_site/prev` by hand. `/prev` is therefore the last published rocket tree, kept as it was
-  (its root-absolute urls re-prefixed to `/prev`), and nothing regenerates it automatically.
+- **The legacy rocket site that used to live at `/prev` is retired.** The last published build is
+  still served there (`gh-pages` only ever adds files, see below), but nothing in this repository
+  builds or maintains it any more.
 - `next/index.html` redirects to `/` for links that still point at the pre-2026-04-23 layout.
 - `gh-pages` deletes every file that is not in the directory it is given, so the deploy runs with `-a` (`--add`, never remove): without it a deploy silently drops `/prev` and that redirect. Astro's assets are content-hashed, so leftovers from earlier builds are inert; prune them by hand if the branch ever needs it.
 
