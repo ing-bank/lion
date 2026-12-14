@@ -8,6 +8,8 @@ import path from 'path';
  * @property {boolean} [onlyFiles=true] only return files, exclude directories
  * @property {boolean} [onlyDirectories=false] only return directories, exclude files. Takes
  * precedence over `onlyFiles` when set
+ * @property {boolean} [followSymlinks=false] follow symlinked directories when expanding `**`.
+ * Requires Node.js 24.16+ on the 24.x line, or 26.1+
  * @property {typeof nodeFs} [fs] fs implementation to use (e.g. a mocked fs). Note that the
  * actual glob traversal always runs against the real fs bindings (`fs.promises.glob` isn't
  * pluggable), this option only affects the `stat` calls used to filter/resolve results
@@ -62,6 +64,13 @@ function matchesTypeFilter(stat, opts) {
  * @returns {Promise<string[]>} alphabetically sorted array of matching paths
  */
 export async function fsGlob(globOrGlobs, opts) {
+  if (opts?.followSymlinks) {
+    const [major, minor] = process.versions.node.split('.').map(Number);
+    if (!(major === 24 && minor >= 16) && !(major === 26 && minor >= 1) && major < 27) {
+      throw new Error('fsGlob followSymlinks requires Node.js 24.16+ (24.x) or 26.1+');
+    }
+  }
+
   const cwd = opts?.cwd || process.cwd();
   const fs = opts?.fs || nodeFs;
   const patterns = Array.isArray(globOrGlobs) ? globOrGlobs : [globOrGlobs];
@@ -94,6 +103,7 @@ export async function fsGlob(globOrGlobs, opts) {
     for await (const filePath of nodeFs.promises.glob(positiveGlobPatterns, {
       exclude: negatedGlobPatterns,
       cwd,
+      followSymlinks: opts?.followSymlinks,
     })) {
       const fullPath = toFullPath(cwd, filePath);
       try {
