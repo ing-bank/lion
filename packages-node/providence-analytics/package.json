@@ -57,7 +57,7 @@
     "oxc-parser": "0.137.0",
     "oxc-resolver": "^1.12.0",
     "parse5": "^8.0.0",
-    "semver": "^7.7.3"
+    "semver": "^7.8.6"
   },
   "optionalDependencies": {
     "@babel/parser": "^7.29.0"
