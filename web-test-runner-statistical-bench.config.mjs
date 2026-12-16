@@ -1,6 +1,6 @@
 import { litSsrPlugin } from '@lit-labs/testing/web-test-runner-ssr-plugin.js';
 import { playwrightLauncher } from '@web/test-runner-playwright';
-import { advancedPerfPlugin } from '@lion-labs/test-runner-advanced-perf';
+import { advancedPerfPlugin } from 'test-runner-performance';
 
 export default {
   browsers: [playwrightLauncher({ product: 'chromium' })],
