@@ -2,8 +2,7 @@ import { litSsrPlugin } from '@lit-labs/testing/web-test-runner-ssr-plugin.js';
 // @ts-expect-error
 import { playwrightLauncher } from '@web/test-runner-playwright';
 import { glob } from 'node:fs/promises';
-import { globby } from 'globby';
-import { advancedPerfPlugin } from '@lion-labs/test-runner-advanced-perf';
+import { advancedPerfPlugin } from 'test-runner-performance';
 
 const config = {
   shouldLoadPolyfill: !process.argv.includes('--no-scoped-registries-polyfill'),
@@ -24,17 +23,23 @@ async function getTestGroups() {
   });
 
   return Promise.all(
-    allDirs.map(async dir => ({
-      // @ts-expect-error
-      name: dir.split('/').at(-2),
+    allDirs.map(async dir => {
+      const files = [];
       // Screen reader tests run through their own config (web-test-runner-sr.config.mjs) with the
       // plugin that drives a real reader; visual tests need the visualRegressionPlugin, which only
       // the visual config provides. Neither is present in the default run, so both are excluded
       // here instead of relying on a shared file extension.
-      files: await globby(`${dir}/**/*.test.js`, {
-        ignore: ['**/*.sr.test.js', '**/*.visual.test.js'],
-      }),
-    })),
+      for await (const f of glob(`${dir}/**/*.test.js`, {
+        exclude: f => f.endsWith('.sr.test.js') || f.endsWith('.visual.test.js'),
+      })) {
+        files.push(f);
+      }
+      return {
+        // @ts-expect-error
+        name: dir.split('/').at(-2),
+        files,
+      };
+    }),
   );
 }
 

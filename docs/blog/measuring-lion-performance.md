@@ -31,7 +31,7 @@ The one residual — select-rich's hidden-content width pre-size — is a delibe
 The fix is proven against a **baseline worktree at the previous state**, not by assertion:
 
 - `@lion-tools/smart-baseline` runs _any_ spec in the current worktree against a baseline worktree checked out at the previous revision (`git worktree add --detach`). Baselines are re-derived from git — no heavy artifact store, no repo pollution, at most the ref needed to reproduce a previously accepted baseline.
-- `@lion-labs/test-runner-advanced-perf` distinguishes **forced** from **scheduled** layout (Chromium CDP) and exposes an FCP proxy — the number of forced-layout events during construction → first render.
+- `test-runner-performance` distinguishes **forced** from **scheduled** layout (Chromium CDP) and exposes an FCP proxy — the number of forced-layout events during construction → first render.
 
 That turns "did this help?" into a `git rev-parse` away.
 

@@ -13,14 +13,14 @@ import '@lion/ui/define/lion-option.js';
  * A forced layout during construction/first render is a synchronous geometry read on the FCP path
  * (for elements created during page load). This spec traces it for the width-alignment scenarios;
  * the same measurement is exposed as `measureFcpForcedLayout` in
- * `@lion-labs/test-runner-advanced-perf/browser.js`. The logic is inlined here (rather than
+ * `test-runner-performance/browser.js`. The logic is inlined here (rather than
  * importing the plugin package) so the identical file runs in a baseline worktree that predates the
  * plugin; the spec result is emitted as `__BASELINE_RESULT__` for @lion-tools/smart-baseline.
  *
  * Run via smart-baseline:
  *   node compare-measures.mjs --current <branch-worktree> \
- *     --spec packages-node/test-runner-advanced-perf/specs/fcp-construction.trace-test.js \
- *     --config packages-node/test-runner-advanced-perf/web-test-runner.measure.config.mjs
+ *     --spec packages-node/test-runner-performance/specs/fcp-construction.trace-test.js \
+ *     --config packages-node/test-runner-performance/web-test-runner.measure.config.mjs
  */
 
 /** @param {() => void | Promise<void>} setup */

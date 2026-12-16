@@ -1,5 +1,5 @@
 import { fixture, html, expect } from '@open-wc/testing';
-import { runBenchmarks } from '@lion-labs/test-runner-advanced-perf/browser.js';
+import { runBenchmarks } from 'test-runner-performance/browser.js';
 import '@lion/ui/define/lion-select-rich.js';
 import '@lion/ui/define/lion-option.js';
 

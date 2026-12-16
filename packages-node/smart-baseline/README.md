@@ -5,7 +5,7 @@ Generic **baseline-worktree comparison**: run any spec in the **current worktree
 worktree of the previous state" idea as `scripts/screenshots-comparison`, but as a standalone,
 **performance-agnostic** package. Smart-baseline knows nothing about forced layout, FCP, paint,
 or any metric: the spec and its WTR config decide what is measured (see
-`@lion-labs/test-runner-advanced-perf` for the tracing/FCP specs).
+`test-runner-performance` for the tracing/FCP specs).
 
 **Accurate baselines, without a heavy artifact-storing solution and without polluting a git repo.**
 A baseline is never a checked-in binary (no committed screenshots/dumps to churn). It is re-derived
@@ -56,5 +56,5 @@ run the exact same file; only the code under measurement differs.
 - The result marker is parsed by `run-measure.mjs` from WTR output; `compare-measures.mjs` diffs the
   `value` per `name` and prints the table.
 - What is measured is entirely the caller's choice: point `--spec`/`--config` at the tracing specs
-  shipped by `@lion-labs/test-runner-advanced-perf` for forced-layout/FCP measurements, or at any
+  shipped by `test-runner-performance` for forced-layout/FCP measurements, or at any
   other spec.
