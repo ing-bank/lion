@@ -80,6 +80,7 @@ export async function resolveImportPathWithNodeResolve(importee, importer, opts 
   );
   const result = await resolveIdHandler?.call(pluginContext, importee, importer, {
     isEntry: false,
+    attributes: {},
   });
 
   if (!result || typeof result === 'string' || !result.id) {
