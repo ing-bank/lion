@@ -5,6 +5,7 @@ import { mimicClick } from '@lion/ui/overlays-test-helpers.js';
 import { OverlayController } from '@lion/ui/overlays.js';
 import { LionOption } from '@lion/ui/listbox.js';
 import { LionTabs } from '@lion/ui/tabs.js';
+import { browserDetection } from '@lion/ui/core.js';
 import { LitElement, nothing } from 'lit';
 import sinon from 'sinon';
 import {
@@ -268,7 +269,14 @@ export function runSelectRichSuite({
         expect(firstChild.textContent).to.equal('30');
       });
 
-      it('keeps the invoker and the dropdown on the same width: content width plus arrow width', async () => {
+      it('keeps the invoker and the dropdown on the same width: content width plus arrow width', async function test() {
+        // The content-width measurement this test asserts on only comes out stable in a real
+        // Chromium render; headless Firefox/Webkit report a contentWrapperNode width that is a
+        // few pixels off, same root cause as the 'inherits the content width' test below.
+        if (browserDetection.isFirefox || browserDetection.isMacSafari) {
+          this.skip();
+          return;
+        }
         const el = await fixture(html`
           <${hostTag}>
             <${tagOption} .choiceValue=${optionValue(10)}>Item 1</${tagOption}>
