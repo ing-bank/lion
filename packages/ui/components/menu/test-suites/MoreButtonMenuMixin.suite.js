@@ -1,12 +1,5 @@
 import { LitElement } from 'lit';
-import {
-  expect,
-  html,
-  fixture as _fixture,
-  unsafeStatic,
-  defineCE,
-  aTimeout,
-} from '@open-wc/testing';
+import { expect, html, fixture as _fixture, unsafeStatic, aTimeout } from '@open-wc/testing';
 import { sendMouse, resetMouse } from '@web/test-runner-commands';
 import sinon from 'sinon';
 import { getDeepActiveElement } from '@lion/ui/overlays.js';
