@@ -81,7 +81,73 @@ describe('lion-validation-feedback', () => {
     expect(validationFeedbackType?.textContent?.trim()).to.not.equal('Error');
   });
 
+  describe('screenReaderMessage', () => {
+    const message = 'Please use alphanumeric characters only (do not use !@##$%^%&*())';
+    const screenReaderMessage = 'Please use alphanumeric characters only';
+
+    it('shows the message visually but hides it from screen readers', async () => {
+      const el = /** @type {LionValidationFeedback} */ (
+        await fixture(html`<lion-validation-feedback></lion-validation-feedback>`)
+      );
+      el.feedbackData = [
+        { message, screenReaderMessage, type: 'error', validator: new AlwaysInvalid() },
+      ];
+      await el.updateComplete;
+
+      const visible = el.shadowRoot?.querySelector('.validation-feedback__message');
+      expect(visible?.getAttribute('aria-hidden')).to.equal('true');
+      expect(visible?.textContent?.trim()).to.equal(message);
+    });
+
+    it('renders screenReaderMessage visually hidden for screen readers', async () => {
+      const el = /** @type {LionValidationFeedback} */ (
+        await fixture(html`<lion-validation-feedback></lion-validation-feedback>`)
+      );
+      el.feedbackData = [
+        { message, screenReaderMessage, type: 'error', validator: new AlwaysInvalid() },
+      ];
+      await el.updateComplete;
+
+      const alt = /** @type {HTMLElement} */ (
+        el.shadowRoot?.querySelector('.validation-feedback__screen-reader-message')
+      );
+      expect(alt.textContent?.trim()).to.equal(screenReaderMessage);
+      expect(alt.closest('[aria-hidden]')).to.be.null;
+      expect(getComputedStyle(alt).position).to.equal('absolute');
+      expect(alt.getBoundingClientRect().width).to.be.at.most(1);
+    });
+
+    it('does not hide the message when no screenReaderMessage is given', async () => {
+      const el = /** @type {LionValidationFeedback} */ (
+        await fixture(html`<lion-validation-feedback></lion-validation-feedback>`)
+      );
+      el.feedbackData = [{ message, type: 'error', validator: new AlwaysInvalid() }];
+      await el.updateComplete;
+
+      expect(el.shadowRoot?.querySelector('[aria-hidden]')).to.be.null;
+      expect(el.shadowRoot?.querySelector('.validation-feedback__screen-reader-message')).to.be
+        .null;
+      expect(el.shadowRoot?.textContent).to.include(message);
+    });
+  });
+
   describe('accessibility', () => {
+    it('passes a11y audit with an screenReaderMessage', async () => {
+      const el = /** @type {LionValidationFeedback} */ (
+        await fixture(html`<lion-validation-feedback></lion-validation-feedback>`)
+      );
+      el.feedbackData = [
+        {
+          message: 'hello (details)',
+          screenReaderMessage: 'hello',
+          type: 'error',
+          validator: new AlwaysInvalid(),
+        },
+      ];
+      await el.updateComplete;
+      await expect(el).to.be.accessible();
+    });
+
     it('passes a11y audit when with a message', async () => {
       const el = /** @type {LionValidationFeedback} */ (
         await fixture(html`<lion-validation-feedback></lion-validation-feedback>`)

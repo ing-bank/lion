@@ -32,7 +32,8 @@ export class LionValidationFeedback extends LocalizeMixin(LitElement) {
   static get styles() {
     return [
       css`
-        .validation-feedback__type {
+        .validation-feedback__type,
+        .validation-feedback__screen-reader-message {
           position: absolute;
           width: 1px;
           height: 1px;
@@ -86,13 +87,22 @@ export class LionValidationFeedback extends LocalizeMixin(LitElement) {
     return html`
       ${this.feedbackData &&
       this.feedbackData.map(
-        ({ message, type, validator }) => html`
+        ({ message, type, validator, screenReaderMessage }) => html`
           <span class="validation-feedback__type">
             ${message && type
               ? this._localizeManager.msg(`lion-form-core:validation${capitalize(type)}`)
               : nothing}
           </span>
-          ${this._messageTemplate({ message, type, validator })}
+          ${screenReaderMessage
+            ? html`
+                <span class="validation-feedback__message" aria-hidden="true"
+                  >${this._messageTemplate({ message, type, validator })}</span
+                >
+                <span class="validation-feedback__screen-reader-message"
+                  >${screenReaderMessage}</span
+                >
+              `
+            : this._messageTemplate({ message, type, validator })}
         `,
       )}
     `;

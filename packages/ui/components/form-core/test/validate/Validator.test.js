@@ -27,6 +27,8 @@ function getProtectedMembers(validatorEl) {
   return {
     // @ts-ignore
     getMessage: (...args) => validatorEl._getMessage(...args),
+    // @ts-ignore
+    getScreenReaderMessage: (...args) => validatorEl._getScreenReaderMessage(...args),
   };
 }
 
@@ -124,6 +126,65 @@ describe('Validator', () => {
       type: 'error',
       params: 'myParam',
       config: { fieldName: 'X' },
+    });
+  });
+
+  describe('getScreenReaderMessage', () => {
+    class MyValidator extends Validator {
+      static get validatorName() {
+        return 'MyValidator';
+      }
+    }
+
+    it('has no getScreenReaderMessage by default', () => {
+      const { getScreenReaderMessage } = getProtectedMembers(new MyValidator());
+      expect(getScreenReaderMessage()).to.be.undefined;
+    });
+
+    it('throws when the getScreenReaderMessage config property is not of type function', async () => {
+      // @ts-ignore needed for test
+      const vali = new MyValidator({}, { getScreenReaderMessage: 'Not a function' });
+      const { getScreenReaderMessage } = getProtectedMembers(vali);
+
+      await expectThrowsAsync(
+        () => getScreenReaderMessage(),
+        "You must provide a value for getScreenReaderMessage of type 'function', you provided a value of type: string",
+      );
+    });
+
+    it('has access to name, type, params, config in getScreenReaderMessage provided by config', () => {
+      const configSpy = sinon.spy();
+      const vali = new MyValidator('myParam', {
+        fieldName: 'X',
+        getScreenReaderMessage: configSpy,
+      });
+      const { getScreenReaderMessage } = getProtectedMembers(vali);
+      getScreenReaderMessage({ fieldName: 'Y' });
+
+      expect(configSpy.args[0][0]).to.deep.equal({
+        name: 'MyValidator',
+        type: 'error',
+        params: 'myParam',
+        config: { fieldName: 'X', getScreenReaderMessage: configSpy },
+        fieldName: 'Y',
+      });
+    });
+
+    it('uses static getScreenReaderMessage, overridden by config.getScreenReaderMessage', async () => {
+      class MyAltValidator extends MyValidator {
+        /**
+         * @param {Object.<string,any>} data
+         */
+        static async getScreenReaderMessage(data) {
+          return `global ${data.params}`;
+        }
+      }
+      const { getScreenReaderMessage: getGlobal } = getProtectedMembers(new MyAltValidator('p'));
+      expect(await getGlobal()).to.equal('global p');
+
+      const local = new MyAltValidator('p', { getScreenReaderMessage: async () => 'local' });
+      const { getScreenReaderMessage: getLocal } = getProtectedMembers(local);
+      expect(await getLocal()).to.equal('local');
     });
   });
 

@@ -426,6 +426,25 @@ export const overrideFieldName = () => html`
 `;
 ```
 
+### Screen reader alternative for a message
+
+Use `getScreenReaderMessage` when the visible message contains content that reads badly with a screen reader. The visible message is hidden from assistive technology and the screen reader message is read instead; it is never shown visually. It works like `getMessage`: a function that receives the same data, configured per instance via the config, or globally via a static `getScreenReaderMessage` on the Validator class (for instance `MyValidator.getScreenReaderMessage = async () => '...'`). The config function wins over the static one.
+
+```js preview-story
+export const screenReaderMessage = () => html`
+  <lion-input
+    .validators="${[
+      new Pattern(/^[a-z0-9]*$/i, {
+        getMessage: () => 'Please use alphanumeric characters only (do not use !@#$%^&*())',
+        getScreenReaderMessage: () => 'Please use alphanumeric characters only',
+      }),
+    ]}"
+    .modelValue="${'ab!c'}"
+    label="Username"
+  ></lion-input>
+`;
+```
+
 ## Custom Validators
 
 Here is an example how you can make your own validator and providing the error messages directly within. You can even hard code localization in there if needed or you can use a localization system.
