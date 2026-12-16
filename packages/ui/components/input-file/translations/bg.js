@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Моля, качете файл от тип {allowedType} с макс. размер {maxSize}.',
   allowedFileValidatorComplex:
     'Моля, качете файл от тип {allowedTypesArray} или {allowedTypesLastItem} с макс. размер {maxSize}.',
-  dragAndDropText: 'Плъзнете и пуснете Вашите файлове тук или',
+  dragAndDropText: 'Плъзнете и пуснете файла си тук или',
+  dragAndDropTextMultiple: 'Плъзнете и пуснете Вашите файлове тук или',
   fileNameDescriptionLabel: 'Име на файл: ',
   generalValidatorMessage: '"{validatorMessage}", за {listOfErroneousFiles}.',
   noFilesSelected: 'Не са избрани файлове.',

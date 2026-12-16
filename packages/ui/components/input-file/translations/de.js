@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Laden Sie eine {allowedType}-Datei mit max. {maxSize} hoch.',
   allowedFileValidatorComplex:
     'Laden Sie eine {allowedTypesArray} oder {allowedTypesLastItem}-Datei mit max. {maxSize} hoch.',
-  dragAndDropText: 'Ziehen Sie Ihre Dateien per Drag & Drop hierher oder',
+  dragAndDropText: 'Ziehen Sie Ihre Datei per Drag & Drop hierher oder',
+  dragAndDropTextMultiple: 'Ziehen Sie Ihre Dateien per Drag & Drop hierher oder',
   fileNameDescriptionLabel: 'Dateiname: ',
   generalValidatorMessage: '"{validatorMessage}", für {listOfErroneousFiles}.',
   noFilesSelected: 'Keine Dateien ausgewählt.',

@@ -4,7 +4,8 @@ export default {
     'Nahrajte soubor typu {allowedTypesLastItem} s max. velikostí {maxSize}.',
   allowedFileValidatorComplex:
     'Nahrajte soubor typu {allowedTypesArray} nebo {allowedTypesLastItem} s max. velikostí {maxSize}.',
-  dragAndDropText: 'Přetáhněte soubory sem nebo',
+  dragAndDropText: 'Přetáhněte soubor sem nebo',
+  dragAndDropTextMultiple: 'Přetáhněte soubory sem nebo',
   fileNameDescriptionLabel: 'Název souboru: ',
   generalValidatorMessage: '"{validatorMessage}", pro {listOfErroneousFiles}.',
   noFilesSelected: 'Nebyly vybrány žádné soubory.',

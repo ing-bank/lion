@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Prześlij plik {allowedType} o maks. rozmiarze {maxSize}.',
   allowedFileValidatorComplex:
     'Prześlij plik {allowedTypesArray} lub {allowedTypesLastItem} o maks. rozmiarze {maxSize}.',
-  dragAndDropText: 'Przeciągnij i upuść pliki tutaj lub',
+  dragAndDropText: 'Przeciągnij i upuść plik tutaj lub',
+  dragAndDropTextMultiple: 'Przeciągnij i upuść pliki tutaj lub',
   fileNameDescriptionLabel: 'Nazwa pliku: ',
   generalValidatorMessage: '"{validatorMessage}", dla {listOfErroneousFiles}.',
   noFilesSelected: 'Nie wybrano żadnych plików.',

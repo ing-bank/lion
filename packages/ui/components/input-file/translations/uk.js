@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Завантажте файл {allowedType} розміром до {maxSize}.',
   allowedFileValidatorComplex:
     'Завантажте файл {allowedTypesArray} або {allowedTypesLastItem} розміром до {maxSize}.',
-  dragAndDropText: 'Перетягніть файли сюди або',
+  dragAndDropText: 'Перетягніть файл сюди або',
+  dragAndDropTextMultiple: 'Перетягніть файли сюди або',
   fileNameDescriptionLabel: 'Ім’я файлу: ',
   generalValidatorMessage: '"{validatorMessage}", для {listOfErroneousFiles}.',
   noFilesSelected: 'Не вибрано жодного файлу.',

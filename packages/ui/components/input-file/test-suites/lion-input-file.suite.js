@@ -1053,6 +1053,19 @@ export function runInputFileSuite({
         await el.updateComplete;
       });
 
+      it('has drag and drop message for a single file', async () => {
+        el = await fixture(html`
+          <${tag} name="myFiles" enable-drop-zone></${tag}>
+        `);
+        const dropzone = el.shadowRoot?.querySelector('.input-file__drop-zone');
+        expect(dropzone?.textContent.trim()).to.equal('Drag & Drop your file here or');
+      });
+
+      it('has drag and drop message for multiple files, when multiple is set', async () => {
+        const dropzone = el.shadowRoot?.querySelector('.input-file__drop-zone');
+        expect(dropzone?.textContent.trim()).to.equal('Drag & Drop your files here or');
+      });
+
       it('should set "is-dragging" on dragenter', async () => {
         const dropzone = el.shadowRoot?.querySelector('.input-file__drop-zone');
         dropzone?.dispatchEvent(new Event('dragenter', { bubbles: true }));

@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Încărcaţi un fişier {allowedType} de max. {maxSize}.',
   allowedFileValidatorComplex:
     'Încărcaţi un fişier {allowedTypesArray} sau {allowedTypesLastItem} de max. {maxSize}.',
-  dragAndDropText: 'Glisaţi şi fixaţi fişierele aici sau',
+  dragAndDropText: 'Glisaţi şi fixaţi fișierul aici sau',
+  dragAndDropTextMultiple: 'Glisaţi şi fixaţi fişierele aici sau',
   fileNameDescriptionLabel: 'Nume fişier: ',
   generalValidatorMessage: '"{validatorMessage}", pentru {listOfErroneousFiles}.',
   noFilesSelected: 'Niciun fișier selectat.',

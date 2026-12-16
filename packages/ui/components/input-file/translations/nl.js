@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Upload een {allowedType}-bestand van maximaal {maxSize}.',
   allowedFileValidatorComplex:
     'Upload een {allowedTypesArray} of {allowedTypesLastItem}-bestand van maximaal {maxSize}.',
-  dragAndDropText: 'Sleep uw bestanden hierheen of',
+  dragAndDropText: 'Sleep uw bestand hierheen of',
+  dragAndDropTextMultiple: 'Sleep uw bestanden hierheen of',
   fileNameDescriptionLabel: 'Bestandsnaam: ',
   generalValidatorMessage: '"{validatorMessage}", voor {listOfErroneousFiles}.',
   noFilesSelected: 'Geen bestanden geselecteerd.',
