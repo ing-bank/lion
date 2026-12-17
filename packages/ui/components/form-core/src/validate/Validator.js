@@ -171,6 +171,37 @@ export class Validator extends EventTarget {
    * @protected
    */
   async _getMessage(data) {
+    return this.__callHighestPrio('getMessage', data);
+  }
+
+  /**
+   * Same as `_getMessage`, but for the screen reader only alternative of the visible message.
+   * Gathers the same data and calls the highest prio getScreenReaderMessage function found:
+   * - `this.config.getScreenReaderMessage`, locally provided by consumers of the Validator
+   * - `MyValidator.getScreenReaderMessage`, globally provided by creators or consumers of the Validator
+   * @example
+   * ```js
+   * // 1. globally defined
+   * MyValidator.getScreenReaderMessage = async () => 'read by screen readers instead of getMessage';
+   * // 2. locally overridden
+   * new MyValidator(myParam, { getScreenReaderMessage: async () => 'locally defined, always wins' });
+   * ```
+   * @param {Partial<FeedbackMessageData>} [data]
+   * @returns {Promise<string|undefined>|string|undefined} sync `undefined` when there is no
+   * alternative, so feedback without one renders as fast as before
+   * @protected
+   */
+  _getScreenReaderMessage(data) {
+    return this.__callHighestPrio('getScreenReaderMessage', data);
+  }
+
+  /**
+   * @param {'getMessage'|'getScreenReaderMessage'} fnName
+   * @param {Partial<FeedbackMessageData>} [data]
+   * @returns {any}
+   * @private
+   */
+  __callHighestPrio(fnName, data) {
     const ctor = /** @type {typeof Validator} */ (this.constructor);
     const composedData = {
       name: ctor.validatorName,
@@ -179,16 +210,16 @@ export class Validator extends EventTarget {
       config: this.config,
       ...data,
     };
-    if (this.config.getMessage) {
-      if (typeof this.config.getMessage === 'function') {
-        return this.config.getMessage(composedData);
+    const localFn = this.config[fnName];
+    if (localFn) {
+      if (typeof localFn === 'function') {
+        return localFn(composedData);
       }
       throw new Error(
-        `You must provide a value for getMessage of type 'function', you provided a value of type: ${typeof this
-          .config.getMessage}`,
+        `You must provide a value for ${fnName} of type 'function', you provided a value of type: ${typeof localFn}`,
       );
     }
-    return ctor.getMessage(composedData);
+    return ctor[fnName](composedData);
   }
 
   /**
@@ -210,6 +241,29 @@ export class Validator extends EventTarget {
   // eslint-disable-next-line no-unused-vars
   static async getMessage(data) {
     return `Please configure an error message for "${this.name}" by overriding "static async getMessage()"`;
+  }
+
+  /**
+   * Called inside Validator.prototype._getScreenReaderMessage (see explanation).
+   * When it returns a value, screen readers read it instead of the visible message, which is
+   * then hidden from assistive technology. By default there is no alternative.
+   * @example
+   * ```js
+   * class MyValidator extends Validator {
+   *   static async getScreenReaderMessage() {
+   *     return 'lowest prio, defined globally by Validator author'
+   *   }
+   * }
+   * // globally overridden
+   * MyValidator.getScreenReaderMessage = async() => 'overrides already configured getScreenReaderMessage';
+   * ```
+   * @overridable
+   * @param {Partial<FeedbackMessageData>} [data]
+   * @returns {Promise<string|undefined>|string|undefined}
+   */
+  // eslint-disable-next-line no-unused-vars
+  static getScreenReaderMessage(data) {
+    return undefined;
   }
 
   /**

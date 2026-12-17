@@ -28,6 +28,10 @@ export type ValidatorParam = any;
  */
 export type ValidatorConfig = {
   getMessage?: (data: Partial<FeedbackMessageData>) => Promise<string | Element> | string | Element;
+  /** Read by screen readers instead of the visible message; not rendered visually */
+  getScreenReaderMessage?: (
+    data: Partial<FeedbackMessageData>,
+  ) => Promise<string | undefined> | string | undefined;
   type?: ValidationType;
   node?: FormControlHost;
   fieldName?: string | Promise<string>;

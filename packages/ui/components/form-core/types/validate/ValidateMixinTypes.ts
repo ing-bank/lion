@@ -10,6 +10,7 @@ import { Validator } from '../../src/validate/Validator.js';
 
 export type FeedbackMessage = {
   message: string | Node;
+  screenReaderMessage?: string;
   type: ValidationType | string;
   validator?: Validator;
 };

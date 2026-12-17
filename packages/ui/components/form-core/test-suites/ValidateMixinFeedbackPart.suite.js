@@ -641,6 +641,57 @@ export function runValidateMixinFeedbackPart(customConfig = {}) {
         });
       });
 
+      it('passes config.getScreenReaderMessage to "._feedbackNode"', async () => {
+        const el = /** @type {ValidateElement} */ (
+          await fixture(html`
+          <${tag}
+            .submitted=${true}
+            .validators=${[new MinLength(4, { getScreenReaderMessage: async () => 'Too short' })]}
+            .modelValue=${'cat'}
+          >${lightDom}</${tag}>
+        `)
+        );
+        const { _feedbackNode } = getFormControlMembers(el);
+        await el.updateComplete;
+        await el.feedbackComplete;
+
+        expect(_feedbackNode.feedbackData?.[0].message).to.equal('Message for MinLength');
+        expect(_feedbackNode.feedbackData?.[0].screenReaderMessage).to.equal('Too short');
+      });
+
+      it('calls config.getScreenReaderMessage function with the same data as getMessage', async () => {
+        const getScreenReaderMessage = sinon.spy(
+          /** @param {Partial<FeedbackMessageData>} data */
+          ({ fieldName, params }) => `${fieldName} needs ${params} characters`,
+        );
+        const el = /** @type {ValidateElement} */ (
+          await fixture(html`
+          <${tag}
+            .submitted=${true}
+            .validators=${[new MinLength(4, { getScreenReaderMessage })]}
+            .modelValue=${'cat'}
+            .fieldName=${'myField'}
+          >${lightDom}</${tag}>
+        `)
+        );
+        const { _feedbackNode } = getFormControlMembers(el);
+        await el.updateComplete;
+        await el.feedbackComplete;
+
+        expect(getScreenReaderMessage.args[0][0]).to.include({
+          modelValue: 'cat',
+          fieldName: 'myField',
+          params: 4,
+          name: 'MinLength',
+          type: 'error',
+          outcome: true,
+          formControl: el,
+        });
+        expect(_feedbackNode.feedbackData?.[0].screenReaderMessage).to.equal(
+          'myField needs 4 characters',
+        );
+      });
+
       it('".getMessage()" gets .fieldName defined on instance', async () => {
         const constructorValidator = new MinLength(4);
         const ctorValidator = /** @type {typeof MinLength} */ (constructorValidator.constructor);
