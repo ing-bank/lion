@@ -30,7 +30,7 @@ async function getTestGroups() {
       // the visual config provides. Neither is present in the default run, so both are excluded
       // here instead of relying on a shared file extension.
       for await (const f of glob(`${dir}/**/*.test.js`, {
-        exclude: f => f.endsWith('.sr.test.js') || f.endsWith('.visual.test.js'),
+        exclude: fileName => fileName.endsWith('.sr.test.js') || fileName.endsWith('.visual.test.js'),
       })) {
         files.push(f);
       }
