@@ -78,6 +78,13 @@ jobs:
     # (focus while tabbing), which skips itself on Safari through Lion's own core browser detection.
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    env:
+      # Install into node_modules/playwright-core/.local-browsers instead of the global
+      # ~/.cache/ms-playwright. A standalone `playwright install` smoke check kept passing while
+      # @web/test-runner-playwright's own launch failed moments later at the identical global
+      # path - the two resolve a playwright-core copy independently and can disagree about where
+      # browsers live. Pinning both to the local, install-relative path removes that ambiguity.
+      PLAYWRIGHT_BROWSERS_PATH: '0'
     steps:
       - uses: google/wireit@setup-github-actions-caching/v2
       - uses: actions/checkout@v4
@@ -109,7 +116,7 @@ jobs:
         # download because it believes the browser is already present.
         run: |
           for attempt in 1 2; do
-            rm -rf ~/.cache/ms-playwright
+            rm -rf node_modules/playwright-core/.local-browsers
             node node_modules/playwright/cli.js install --with-deps webkit
             if node -e "require('playwright').webkit.launch().then(b => b.close()).then(() => process.exit(0)).catch(() => process.exit(1))"; then
               exit 0
@@ -123,7 +130,7 @@ jobs:
           for attempt in 1 2 3; do
             npx web-test-runner --config web-test-runner-webkit.config.mjs && exit 0
             echo "::warning::WebKit attempt ${attempt} failed, retrying..."
-            rm -rf ~/.cache/ms-playwright
+            rm -rf node_modules/playwright-core/.local-browsers
             node node_modules/playwright/cli.js install --with-deps webkit
           done
           exit 1
