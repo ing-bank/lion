@@ -12,10 +12,25 @@ import { fsAdapter } from './fs-adapter.js';
  * @typedef {import('../../../types/index.js').AnalyzerAst} AnalyzerAst
  * @typedef {import('../../../types/index.js').SwcBinding} SwcBinding
  * @typedef {import('../../../types/index.js').SwcPath} SwcPath
- * @typedef {import('@swc/core').Node} SwcNode
+ * @typedef {import('../../../types/index.js').AstNode & {
+ *   body?: AstNode[];
+ *   declaration?: AstNode;
+ *   expression?: AstNode;
+ *   init?: AstNode;
+ *   id?: AstNode;
+ *   identifier?: AstNode;
+ *   source?: AstNode;
+ *   specifiers?: AstNode[];
+ *   imported?: AstNode;
+ *   local?: AstNode;
+ *   orig?: AstNode;
+ *   start?: number | null;
+ *   end?: number | null;
+ *   span?: { start: number; end: number };
+ * }} AstNode
  * @typedef {import("oxc-parser").ParseResult} OxcParseResult
- * @typedef {import('@swc/core').Module} SwcAstModule
- * @typedef {OxcParseResult|SwcAstModule|SwcNode} ParsedAst
+ * @typedef {import('../../../types/index.js').AstNode} AstModule
+ * @typedef {OxcParseResult|AstModule|AstNode} ParsedAst
  */
 
 /**
@@ -35,7 +50,7 @@ export function getFilePathOrExternalSource({ rootPath, localPath }) {
 
 /**
  * Checks whether we are a Declaration (like class X {}) or Declarator (like const x = 88)
- * @param {SwcNode} node
+ * @param {AstNode} node
  * @returns {boolean}
  */
 function containsIdentifier(node) {
@@ -68,8 +83,9 @@ export function getReferencedDeclaration({ referencedIdentifierName, globalScope
   if (!identifierBinding) return null;
 
   const { type } = identifierBinding.path.node;
+  const declarationNode = /** @type {AstNode} */ (identifierBinding.path.node);
   const isNonRefDeclaration = type.endsWith('Declaration');
-  if (isNonRefDeclaration && !containsIdentifier(identifierBinding.path.node)) {
+  if (isNonRefDeclaration && !containsIdentifier(declarationNode)) {
     throw new Error('Make sure entries added to globalScopeBindings contains an identifier');
   }
 
@@ -78,10 +94,10 @@ export function getReferencedDeclaration({ referencedIdentifierName, globalScope
     return identifierBinding.path;
   }
 
-  const isRefDeclarator = identifierBinding.path.node.init.type === 'Identifier';
+  const isRefDeclarator = declarationNode.init?.type === 'Identifier';
   if (isRefDeclarator) {
     return getReferencedDeclaration({
-      referencedIdentifierName: nameOf(identifierBinding.path.node.init),
+      referencedIdentifierName: nameOf(/** @type {AstNode} */ (declarationNode.init)),
       globalScopeBindings,
     });
   }
@@ -125,15 +141,10 @@ export async function getSourceCodeFragmentOfDeclaration({
   // Type guard: ensure ast is defined
   if (!ast) throw new Error('Failed to generate AST');
 
-  // compensate for swc span bug: https://github.com/swc-project/swc/issues/1366#issuecomment-1516539812
-  const offset = parser === 'swc' ? await AstService._getSwcOffset() : -1;
-
-  /** @type {SwcPath} */
+  /** @type {SwcPath|undefined} */
   let finalNodePath;
 
-  const moduleOrProgramHandler = (
-    /** @type {{ stop: () => void; node: { body: any[]; }; scope: { bindings: { [x: string]: { path: any; }; }; }; }} */ astPath,
-  ) => {
+  const moduleOrProgramHandler = (/** @type {SwcPath} */ astPath) => {
     astPath.stop();
 
     // Situations
@@ -144,19 +155,24 @@ export async function getSourceCodeFragmentOfDeclaration({
     //   - declared right away
     //   - referenced (possibly recursively) by other declaration
 
-    const globalScopeBindings = getPathFromNode(astPath.node.body?.[0])?.scope.bindings;
+    const moduleNode = /** @type {AstNode} */ (astPath.node);
+    const globalScopeBindings = getPathFromNode(/** @type {AstNode} */ (moduleNode.body?.[0]))
+      ?.scope?.bindings;
 
     if (exportedIdentifier === '[default]') {
       const defaultExportPath = /** @type {SwcPath} */ (
         getPathFromNode(
-          astPath.node.body.find((/** @type {{ type: string; }} */ child) =>
-            ['ExportDefaultDeclaration', 'ExportDefaultExpression'].includes(child.type),
+          /** @type {AstNode} */ (
+            moduleNode.body?.find((/** @type {{ type: string; }} */ child) =>
+              ['ExportDefaultDeclaration', 'ExportDefaultExpression'].includes(child.type),
+            )
           ),
         )
       );
+      const defaultExportNode = /** @type {AstNode|undefined} */ (defaultExportPath?.node);
 
       const isReferenced =
-        (defaultExportPath?.node.declaration?.type || defaultExportPath?.node.expression?.type) ===
+        (defaultExportNode?.declaration?.type || defaultExportNode?.expression?.type) ===
         'Identifier';
 
       if (!isReferenced) {
@@ -169,7 +185,9 @@ export async function getSourceCodeFragmentOfDeclaration({
         finalNodePath = /** @type {SwcPath} */ (
           getReferencedDeclaration({
             referencedIdentifierName: nameOf(
-              defaultExportPath.node.declaration || defaultExportPath.node.expression,
+              /** @type {AstNode} */ (
+                defaultExportNode?.declaration || defaultExportNode?.expression
+              ),
             ),
             // @ts-expect-error
             globalScopeBindings,
@@ -177,7 +195,7 @@ export async function getSourceCodeFragmentOfDeclaration({
         );
       }
     } else {
-      const globalBindingForIdentifier = astPath.scope.bindings[exportedIdentifier];
+      const globalBindingForIdentifier = astPath.scope?.bindings[exportedIdentifier];
 
       // If the identifier is not in root scope, search nested scopes
       if (!globalBindingForIdentifier) {
@@ -186,8 +204,8 @@ export async function getSourceCodeFragmentOfDeclaration({
           ast,
           {
             VariableDeclarator(/** @type {SwcPath} */ varPath) {
-              if (nameOf(varPath.node.id) === exportedIdentifier) {
-                const varDeclNode = varPath.node;
+              const varDeclNode = /** @type {AstNode} */ (varPath.node);
+              if (nameOf(/** @type {AstNode} */ (varDeclNode.id)) === exportedIdentifier) {
                 const initType = varDeclNode.init?.type;
 
                 if (!varDeclNode.init) {
@@ -198,7 +216,7 @@ export async function getSourceCodeFragmentOfDeclaration({
                   finalNodePath = /** @type {SwcPath} */ (varPath.get('init') || varPath);
                 } else if (initType === 'Identifier') {
                   // References another identifier - try to resolve it
-                  const referencedName = nameOf(varDeclNode.init);
+                  const referencedName = nameOf(/** @type {AstNode} */ (varDeclNode.init));
                   // Get the global scope to look up the binding
 
                   if (globalScopeBindings) {
@@ -235,15 +253,17 @@ export async function getSourceCodeFragmentOfDeclaration({
       }
 
       const variableDeclaratorPath = globalBindingForIdentifier.path;
-      const varDeclNode = variableDeclaratorPath.node;
+      const varDeclNode = /** @type {AstNode} */ (variableDeclaratorPath.node);
       const initType = varDeclNode.init?.type;
       const contentPath = /** @type {SwcPath} */ (
         varDeclNode.init ? variableDeclaratorPath.get('init') : variableDeclaratorPath
       );
 
       const name = varDeclNode.init
-        ? nameOf(varDeclNode.init)
-        : nameOf(varDeclNode.id) || nameOf(varDeclNode.imported) || nameOf(varDeclNode.orig);
+        ? nameOf(/** @type {AstNode} */ (varDeclNode.init))
+        : nameOf(/** @type {AstNode} */ (varDeclNode.id)) ||
+          nameOf(/** @type {AstNode} */ (varDeclNode.imported)) ||
+          nameOf(/** @type {AstNode} */ (varDeclNode.orig));
 
       if (!varDeclNode.init) {
         // No init value
@@ -286,13 +306,13 @@ export async function getSourceCodeFragmentOfDeclaration({
     { needsAdvancedPaths: true },
   );
 
-  // @ts-expect-error
-  if (finalNodePath.type === 'ImportSpecifier') {
-    // @ts-expect-error
-    const importDeclNode = finalNodePath.parentPath.node;
-    const source = nameOf(importDeclNode.source);
-    // @ts-expect-error
-    const identifierName = nameOf(finalNodePath.node.imported) || nameOf(finalNodePath.node.local);
+  if (finalNodePath?.type === 'ImportSpecifier') {
+    const importDeclNode = /** @type {AstNode} */ (finalNodePath.parentPath?.node);
+    const source = nameOf(/** @type {AstNode} */ (importDeclNode.source));
+    const importedNode = /** @type {AstNode} */ (finalNodePath.node);
+    const identifierName =
+      nameOf(/** @type {AstNode} */ (importedNode.imported)) ||
+      nameOf(/** @type {AstNode} */ (importedNode.local));
     const currentFilePath = filePath;
 
     const rootFile = await trackDownIdentifier(
@@ -326,7 +346,6 @@ export async function getSourceCodeFragmentOfDeclaration({
   }
 
   // Guard against finalNodePath not being found
-  // @ts-expect-error - finalNodePath is assigned within oxcTraverse callback
   if (!finalNodePath) {
     return {
       sourceNodeType: 'Unknown',
@@ -335,18 +354,23 @@ export async function getSourceCodeFragmentOfDeclaration({
     };
   }
 
-  const startOf = (/** @type {{ start: number; span: { start: number; }; }} */ node) =>
-    node.start || node.span.start;
-  const endOf = (/** @type {{ end: number; span: { end: number; }; }} */ node) =>
-    node.end || node.span.end;
+  /**
+   * @param {AstNode} node
+   * @returns {number}
+   */
+  const startOf = node => /** @type {number} */ (node.start || node.span?.start);
+  /**
+   * @param {AstNode} node
+   * @returns {number}
+   */
+  const endOf = node => /** @type {number} */ (node.end || node.span?.end);
 
-  const sourceFragment = code.slice(
-    startOf(finalNodePath.node) - 1 - offset,
-    endOf(finalNodePath.node) - 1 - offset,
-  );
+  const finalNode = /** @type {AstNode} */ (finalNodePath.node);
+
+  const sourceFragment = code.slice(startOf(finalNode), endOf(finalNode));
 
   return {
-    sourceNodeType: finalNodePath.node.type,
+    sourceNodeType: finalNode.type,
     sourceFragment,
     // sourceFragment: finalNodePath.node?.raw || finalNodePath.node?.value,
     externalImportSource: null,

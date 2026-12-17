@@ -1,21 +1,20 @@
 /* eslint-disable no-unused-expressions */
 /* eslint-disable import/no-extraneous-dependencies */
-import commander from 'commander';
 import { expect } from 'chai';
 import { it } from 'mocha';
 import sinon from 'sinon';
 
-import { mockProject } from '../../test-helpers/mock-project-helpers.js';
-import { InputDataService } from '../../src/program/core/InputDataService.js';
-import { QueryService } from '../../src/program/core/QueryService.js';
-import { _providenceModule } from '../../src/program/providence.js';
-import { _cliHelpersModule } from '../../src/cli/cli-helpers.js';
-import { cli } from '../../src/cli/cli.js';
-import { memoize } from '../../src/program/utils/memoize.js';
-import { setupAnalyzerTest } from '../../test-helpers/setup-analyzer-test.js';
+import { mockProject } from '#test-helpers/mock-project-helpers.js';
+import { InputDataService } from '#core/InputDataService.js';
+import { QueryService } from '#core/QueryService.js';
+import { _providenceModule } from '#program/providence.js';
+import { _cliHelpersModule } from '#cli/cli-helpers.js';
+import { cli } from '#cli/cli.js';
+import { memoize } from '#utils/memoize.js';
+import { setupAnalyzerTest } from '#test-helpers/setup-analyzer-test.js';
 
 /**
- * @typedef {import('../../types/index.js').QueryResult} QueryResult
+ * @typedef {import('#types/index.js').QueryResult} QueryResult
  */
 
 const externalCfgMock = {
@@ -59,14 +58,13 @@ describe('Providence CLI', () => {
   let qConfStub;
 
   before(() => {
-    // Prevent MaxListenersExceededWarning
-    commander.setMaxListeners(100);
+    /** @type {sinon.SinonStub} */
+    providenceStub = sinon.stub(_providenceModule, 'providence');
+    providenceStub.returns(Promise.resolve());
 
     /** @type {sinon.SinonStub} */
-    providenceStub = sinon.stub(_providenceModule, 'providence').returns(Promise.resolve());
-
-    /** @type {sinon.SinonStub} */
-    iExtConfStub = sinon.stub(InputDataService, 'getExternalConfig').returns(externalCfgMock);
+    iExtConfStub = sinon.stub(InputDataService, 'getExternalConfig');
+    iExtConfStub.returns(externalCfgMock);
 
     /** @type {sinon.SinonStub} */
     qConfStub = sinon.stub(QueryService, 'getQueryConfigFromAnalyzer').returns(
@@ -81,8 +79,6 @@ describe('Providence CLI', () => {
   });
 
   after(() => {
-    commander.setMaxListeners(10);
-
     providenceStub.restore();
     iExtConfStub.restore();
     qConfStub.restore();
@@ -136,12 +132,10 @@ describe('Providence CLI', () => {
     let appendProjectDependencyPathsStub;
 
     before(() => {
-      pathsArrayFromCsStub = sinon
-        .stub(_cliHelpersModule, 'pathsArrayFromCs')
-        .returns(['/mocked/path/example-project']);
-      pathsArrayFromCollectionStub = sinon
-        .stub(_cliHelpersModule, 'pathsArrayFromCollectionName')
-        .returns(['/mocked/path/example-project']);
+      pathsArrayFromCsStub = sinon.stub(_cliHelpersModule, 'pathsArrayFromCs');
+      pathsArrayFromCsStub.returns(['/mocked/path/example-project']);
+      pathsArrayFromCollectionStub = sinon.stub(_cliHelpersModule, 'pathsArrayFromCollectionName');
+      pathsArrayFromCollectionStub.returns(['/mocked/path/example-project']);
       appendProjectDependencyPathsStub = sinon
         .stub(_cliHelpersModule, 'appendProjectDependencyPaths')
         .returns(

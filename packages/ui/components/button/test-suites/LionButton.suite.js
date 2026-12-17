@@ -1,19 +1,20 @@
 /* eslint-disable lit-a11y/click-events-have-key-events */
 import { LionButton } from '@lion/ui/button.js';
 import { browserDetection } from '@lion/ui/core.js';
-import {
-  aTimeout,
-  defineCE,
-  expect,
-  fixture,
-  html,
-  oneEvent,
-  unsafeStatic,
-} from '@open-wc/testing';
+import { aTimeout, expect, fixture, html, oneEvent, unsafeStatic } from '@open-wc/testing';
 import sinon from 'sinon';
+import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
-export function LionButtonSuite({ klass = LionButton } = {}) {
-  const tagStringButton = defineCE(class extends klass {});
+/**
+ * Runs the `LionButton` behavioural suite. The caller hands the element to run against; anything
+ * left out keeps the element this suite registers from the Lion class.
+ * @typedef {import('@lion/ui/types/test-suites.js').SuiteElement} SuiteElement
+ * @param {import('@lion/ui/types/test-suites.js').SuiteConfig<{host: SuiteElement}>} [customConfig]
+ */
+export function LionButtonSuite({ classes = {}, tagString } = {}) {
+  // When a subclasser passes its own registered tag name, that element is tested as-is; otherwise
+  // the suite registers an anonymous subclass so the Lion defaults stay covered.
+  const tagStringButton = resolveSuiteTag(classes.host, tagString, LionButton);
   const tagButton = unsafeStatic(tagStringButton);
 
   describe('LionButton', () => {
@@ -345,6 +346,7 @@ export function LionButtonSuite({ klass = LionButton } = {}) {
         `);
 
         const lionButton = /** @type {LionButton} */ (form.querySelector(tagStringButton));
+        lionButton.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
         lionButton.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
         await aTimeout(0);
         await aTimeout(0);
@@ -361,11 +363,35 @@ export function LionButtonSuite({ klass = LionButton } = {}) {
         `);
 
         const button = /** @type {LionButton} */ (form.querySelector(tagStringButton));
+        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         button.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
         await aTimeout(0);
         await aTimeout(0);
 
         expect(formButtonClickedSpy).to.have.been.calledOnce;
+      });
+
+      it('does not click on a keyup whose keydown was not on the button', async () => {
+        const clickSpy = sinon.spy();
+        const onClick = /** @type {EventListener} */ (clickSpy);
+        const el = /** @type {LionButton} */ (
+          await fixture(html`<${tagButton} @click="${onClick}">foo</${tagButton}>`)
+        );
+
+        // focus moved to the button between keydown and keyup, as a closing dialog does (#2555)
+        el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+        el.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+        // keydown on the button, keyup elsewhere, then a keyup on the button on its own
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+        el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+        await aTimeout(0);
+        expect(clickSpy.callCount).to.equal(0);
+
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+        await aTimeout(0);
+        expect(clickSpy.callCount).to.equal(1);
       });
     });
   });

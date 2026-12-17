@@ -89,10 +89,10 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
   }
 
   /**
-   * @protected
+   * Must remain public: narrowing the public Listbox member causes TS2415.
+   * Unlike Listbox, this override was protected in Lion 0.21.1.
    * @configure FocusMixin
    */
-  // @ts-ignore
   get _focusableNode() {
     return this._invokerNode;
   }
@@ -108,6 +108,21 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
         ._scrollTargetNode || this._overlayContentNode
     );
   }
+
+  /**
+   * @configure ListboxMixin
+   * @param {HTMLElement} el
+   * @param {HTMLElement} [scrollTargetEl]
+   * @protected
+   */
+  _scrollIntoView(el, scrollTargetEl) {
+    if (this.opened) {
+      super._scrollIntoView(el, scrollTargetEl);
+    }
+  }
+
+  /** @protected */
+  _arrowWidth;
 
   constructor() {
     super();
@@ -126,7 +141,6 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
     this.interactionMode = 'auto';
 
     this.singleOption = false;
-    /** @protected */
     this._arrowWidth = 28;
 
     /** @private */
@@ -285,6 +299,7 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
 
   /** @protected */
   _onFormElementsChanged() {
+    super._onFormElementsChanged();
     this.singleOption = this.formElements.length === 1 && !this.hasNoDefaultSelected;
     this._invokerNode.singleOption = this.singleOption;
   }

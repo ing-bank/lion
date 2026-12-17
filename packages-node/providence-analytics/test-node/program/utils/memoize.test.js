@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import { it } from 'mocha';
 import sinon from 'sinon';
 
-import { memoize } from '../../../src/program/utils/memoize.js';
+import { memoize } from '#utils/memoize.js';
 
 describe('Memoize', () => {
   // This is important, since memoization only works when cache is disabled.
@@ -182,7 +182,12 @@ describe('Memoize', () => {
           sumCalled += 1;
           return { ...a, ...b };
         }
-        const sumMemoized = memoize(sum, { serializeObjects: true });
+        const sumMemoized = memoize(
+          sum,
+          /** @type {Parameters<typeof memoize>[1] & { serializeObjects: boolean }} */ ({
+            serializeObjects: true,
+          }),
+        );
 
         // Put in cache for args combination
         expect(sumMemoized({ x: 1 }, { y: 2 })).to.deep.equal({ x: 1, y: 2 });

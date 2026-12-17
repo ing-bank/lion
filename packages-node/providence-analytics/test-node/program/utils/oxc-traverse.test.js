@@ -2,29 +2,29 @@ import { expect } from 'chai';
 import { it } from 'mocha';
 // @ts-expect-error
 import babelTraversePkg from '@babel/traverse';
-import { oxcTraverse } from '../../../src/program/utils/oxc-traverse.js';
-import { AstService } from '../../../src/program/core/AstService.js';
+import { oxcTraverse } from '#utils/oxc-traverse.js';
+import { AstService } from '#core/AstService.js';
 
 /**
- * @typedef {import('@swc/core').Module} SwcAstModule
- * @typedef {import('../../../types/index.js').SwcPath} SwcPath
- * @typedef {import('../../../types/index.js').SwcScope} SwcScope
+ * @typedef {import('#types/index.js').AstNode} AstModule
+ * @typedef {import('#types/index.js').SwcPath} SwcPath
+ * @typedef {import('#types/index.js').SwcScope} SwcScope
  */
 
 /**
- * @param {SwcAstModule} oxcAst
+ * @param {AstModule} oxcAst
  */
 function gatherAllScopes(oxcAst) {
   /** @type {SwcScope[]} */
-  const swcScopes = [];
+  const oxcScopes = [];
   oxcTraverse(oxcAst, {
     enter({ scope }) {
-      if (scope && !swcScopes.includes(scope)) {
-        swcScopes.push(scope);
+      if (scope && !oxcScopes.includes(scope)) {
+        oxcScopes.push(scope);
       }
     },
   });
-  return swcScopes;
+  return oxcScopes;
 }
 
 /**
@@ -34,9 +34,19 @@ function nameOf(node) {
   return node.value || node.name;
 }
 
+/**
+ * The `id` of a `VariableDeclarator` path, narrowed to an `Identifier`.
+ * @param {SwcPath} path
+ * @returns {import('#types/index.js').AstNode}
+ */
+function identifierOf(path) {
+  const declarator = /** @type {import('#types/index.js').AstNode} */ (path.node);
+  return /** @type {import('#types/index.js').AstNode} */ (declarator.id);
+}
+
 describe('oxcTraverse', () => {
   describe('Visitor', () => {
-    it('traverses an swc AST based on <Node.type> visitor', async () => {
+    it('traverses an oxc AST based on <Node.type> visitor', async () => {
       const code = `import x from 'y';`;
       const oxcAst = await AstService._getOxcAst(code);
 
@@ -139,8 +149,8 @@ describe('oxcTraverse', () => {
 
   describe.skip('Paths', () => {
     it(`adds {
-      node: SwcNode;
-      parent: SwcNode;
+      node: OxcNode;
+      parent: OxcNode;
       stop: function;
       scope: SwcScope;
       parentPath: SwcPath;
@@ -158,9 +168,9 @@ describe('oxcTraverse', () => {
           const middleScope = 1;
           {
             const deepestScope = 2;
-          }  
+          }
         }
-        const alsoGlobalScope = 3;    
+        const alsoGlobalScope = 3;
       `;
         const oxcAst = await AstService._getOxcAst(code);
 
@@ -180,7 +190,7 @@ describe('oxcTraverse', () => {
         expect(declaratorPaths[1].scope?.id).to.equal(1);
         expect(declaratorPaths[2].scope?.id).to.equal(2);
 
-        expect(nameOf(declaratorPaths[0].node.id)).to.equal('globalScope');
+        expect(nameOf(identifierOf(declaratorPaths[0]))).to.equal('globalScope');
         if (declaratorPaths[0].scope?.bindings) {
           expect(Object.keys(declaratorPaths[0].scope?.bindings)).to.deep.equal([
             'globalScope',
@@ -188,7 +198,7 @@ describe('oxcTraverse', () => {
           ]);
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[0].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[0]).value}`,
           );
         }
 
@@ -205,14 +215,14 @@ describe('oxcTraverse', () => {
           expect(Object.keys(declaratorPaths[1].scope.bindings)).to.deep.equal(['middleScope']);
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[1].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[1]).value}`,
           );
         }
         if (declaratorPaths[2].scope?.bindings) {
           expect(Object.keys(declaratorPaths[2].scope.bindings)).to.deep.equal(['deepestScope']);
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[2].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[2]).value}`,
           );
         }
       });
@@ -290,8 +300,8 @@ describe('oxcTraverse', () => {
         };
         oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
 
-        expect(nameOf(declaratorPaths[0].node.id)).to.equal('myCases');
-        expect(nameOf(declaratorPaths[1].node.id)).to.equal('x');
+        expect(nameOf(identifierOf(declaratorPaths[0]))).to.equal('myCases');
+        expect(nameOf(identifierOf(declaratorPaths[1]))).to.equal('x');
         expect(declaratorPaths[0].scope?.id).to.equal(0);
         expect(declaratorPaths[1].scope?.id).to.equal(1);
       });
@@ -307,14 +317,19 @@ describe('oxcTraverse', () => {
         /** @type {SwcPath[]} */
         const results = [];
         const visitor = {
-          // MethodProperty for swc...
           ObjectExpression(/** @type {any} */ path) {
             results.push(path);
           },
         };
         oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
 
-        expect(nameOf(results[0].node.properties[0].key)).to.equal('toString');
+        expect(
+          nameOf(
+            /** @type {import('oxc-parser').ObjectProperty} */ (
+              /** @type {import('#types/index.js').AstNode} */ (results[0].node).properties[0]
+            ).key,
+          ),
+        ).to.equal('toString');
         expect(results[0].scope?.id).to.equal(0);
       });
 
@@ -337,8 +352,8 @@ describe('oxcTraverse', () => {
         };
         oxcTraverse(oxcAst, visitor, { needsAdvancedPaths: true });
 
-        expect(nameOf(declaratorPaths[0].node.id)).to.equal('x');
-        expect(nameOf(declaratorPaths[1].node.id)).to.equal('z');
+        expect(nameOf(identifierOf(declaratorPaths[0]))).to.equal('x');
+        expect(nameOf(identifierOf(declaratorPaths[1]))).to.equal('z');
         expect(declaratorPaths[0].scope?.id).to.equal(0);
         expect(declaratorPaths[1].scope?.id).to.equal(1);
       });
@@ -352,9 +367,9 @@ describe('oxcTraverse', () => {
           let middleScope = 1;
           {
             const deepestScope = 2;
-          }  
+          }
         }
-        let alsoGlobalScope = 3;    
+        let alsoGlobalScope = 3;
       `;
         const oxcAst = await AstService._getOxcAst(code);
 
@@ -384,7 +399,7 @@ describe('oxcTraverse', () => {
           );
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[0].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[0]).value}`,
           );
         }
       });
@@ -396,7 +411,7 @@ describe('oxcTraverse', () => {
           var stillGlobalScope = 1;
           function middleScope() {
             var insideFnScope = 2;
-          }  
+          }
         }
       `;
         const oxcAst = await AstService._getOxcAst(code);
@@ -417,21 +432,21 @@ describe('oxcTraverse', () => {
           ]);
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[0].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[0]).value}`,
           );
         }
         if (declaratorPaths[1].scope?.bindings) {
           expect(Object.keys(declaratorPaths[1].scope?.bindings)).to.deep.equal(['middleScope']);
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[1].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[1]).value}`,
           );
         }
         if (declaratorPaths[2].scope?.bindings) {
           expect(Object.keys(declaratorPaths[2].scope?.bindings)).to.deep.equal(['insideFnScope']);
         } else {
           expect.fail(
-            `Expected scope bindings to be defined in ${declaratorPaths[2].node.id.name}`,
+            `Expected scope bindings to be defined in ${identifierOf(declaratorPaths[2]).value}`,
           );
         }
       });
@@ -464,32 +479,32 @@ describe('oxcTraverse', () => {
       });
 
       /** @type {SwcScope[]} */
-      const swcScopes = [];
+      const oxcScopes = [];
       oxcTraverse(oxcAst, {
         enter({ scope }) {
-          if (scope && !swcScopes.includes(scope)) {
-            swcScopes.push(scope);
+          if (scope && !oxcScopes.includes(scope)) {
+            oxcScopes.push(scope);
           }
         },
       });
 
       const babelRootScopeIdOffset = babelScopes[0].uid;
 
-      expect(babelScopes.length).to.equal(swcScopes.length);
+      expect(babelScopes.length).to.equal(oxcScopes.length);
       for (let i = 0; i < babelScopes.length; i += 1) {
-        expect(babelScopes[i].uid - babelRootScopeIdOffset).to.equal(swcScopes[i].id);
+        expect(babelScopes[i].uid - babelRootScopeIdOffset).to.equal(oxcScopes[i].id);
 
         const babelEntries = Object.entries(babelScopes[i].bindings);
-        const swcEntries = Object.entries(swcScopes[i].bindings);
+        const oxcEntries = Object.entries(oxcScopes[i].bindings);
         for (const [j, [bindingKey, binding]] of babelEntries.entries()) {
-          expect(bindingKey).to.equal(swcEntries[j][0]);
-          expect(binding.path.node.type).to.equal(swcEntries[j][1]?.path?.node.type);
+          expect(bindingKey).to.equal(oxcEntries[j][0]);
+          expect(binding.path.node.type).to.equal(oxcEntries[j][1]?.path?.node.type);
         }
 
         // expect(Object.keys(babelScopes[i].bindings)).to.deep.equal(
-        //   Object.keys(swcScopes[i].bindings),
+        //   Object.keys(oxcScopes[i].bindings),
         // );
-        // expect(babelScopes[i].references).to.deep.equal(swcResults[i].references);
+        // expect(babelScopes[i].references).to.deep.equal(oxcScopes[i].references);
       }
     }
 

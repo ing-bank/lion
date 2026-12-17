@@ -1,7 +1,5 @@
 import { LitElement } from 'lit';
 import { IsNumber, Required, LionField, Validator, FormGroupMixin } from '@lion/ui/form-core.js';
-import '@lion/ui/define/lion-field.js';
-import '@lion/ui/define/lion-validation-feedback.js';
 
 import { localizeTearDown } from '@lion/ui/localize-test-helpers.js';
 import {
@@ -15,11 +13,20 @@ import {
 } from '@open-wc/testing';
 import sinon from 'sinon';
 import { getFormControlMembers } from '@lion/ui/form-core-test-helpers.js';
+import { resolveSuiteTag } from '../../../core/test-helpers/resolveSuiteTag.js';
 
 /**
- * @param {{ tagString?: string, childTagString?:string }} [cfg]
+ * Runs the form-group suite. The caller hands the elements it should run against - `host` is the
+ * group, `child` what sits inside it; anything left out keeps the class this suite builds from the
+ * mixins.
+ * @typedef {import('@lion/ui/types/test-suites.js').SuiteElement} SuiteElement
+ * @param {import('@lion/ui/types/test-suites.js').SuiteConfig<{host: SuiteElement; child: SuiteElement}>} [customConfig]
  */
-export function runFormGroupMixinSuite(cfg = {}) {
+export function runFormGroupMixinSuite({
+  classes = {},
+  tagString: legacyTagString,
+  childTagString: legacyChildTagString,
+} = {}) {
   class FormChild extends LionField {
     // @ts-ignore
     get slots() {
@@ -30,7 +37,7 @@ export function runFormGroupMixinSuite(cfg = {}) {
     }
   }
 
-  const childTagString = cfg.childTagString || defineCE(FormChild);
+  const childTagString = resolveSuiteTag(classes?.child, legacyChildTagString, FormChild);
 
   class FormGroup extends FormGroupMixin(LitElement) {
     constructor() {
@@ -42,7 +49,7 @@ export function runFormGroupMixinSuite(cfg = {}) {
     }
   }
 
-  const tagString = cfg.tagString || defineCE(FormGroup);
+  const tagString = resolveSuiteTag(classes?.host, legacyTagString, FormGroup);
   const tag = unsafeStatic(tagString);
   const childTag = unsafeStatic(childTagString);
   const inputSlots = html`
@@ -142,11 +149,13 @@ export function runFormGroupMixinSuite(cfg = {}) {
       const el = /**  @type {FormGroup} */ (await fixture(html`<${tag} name="foo"></${tag}>`));
       try {
         // we test the api directly as errors thrown from a web component are in a
-        // different context and we can not catch them here => register fake elements
+        // different context and we can not catch them here => register detached elements
         el.addFormElement(
-          /**  @type {HTMLElement & import('../../types/FormControlMixinTypes.js').FormControlHost} */ ({
-            name: 'foo',
-          }),
+          /**  @type {FormChild} */ (
+            Object.assign(document.createElement(childTagString), {
+              name: 'foo',
+            })
+          ),
         );
       } catch (err) {
         error = err;
@@ -167,16 +176,20 @@ export function runFormGroupMixinSuite(cfg = {}) {
       const el = /**  @type {FormGroup} */ (await fixture(html`<${tag}></${tag}>`));
       try {
         // we test the api directly as errors thrown from a web component are in a
-        // different context and we can not catch them here => register fake elements
+        // different context and we can not catch them here => register detached elements
         el.addFormElement(
-          /**  @type {HTMLElement & import('../../types/FormControlMixinTypes.js').FormControlHost} */ ({
-            name: 'fooBar',
-          }),
+          /**  @type {FormChild} */ (
+            Object.assign(document.createElement(childTagString), {
+              name: 'fooBar',
+            })
+          ),
         );
         el.addFormElement(
-          /**  @type {HTMLElement & import('../../types/FormControlMixinTypes.js').FormControlHost} */ ({
-            name: 'fooBar',
-          }),
+          /**  @type {FormChild} */ (
+            Object.assign(document.createElement(childTagString), {
+              name: 'fooBar',
+            })
+          ),
         );
       } catch (err) {
         error = err;
@@ -594,6 +607,31 @@ export function runFormGroupMixinSuite(cfg = {}) {
         // make Required trigger error state again
         el.formElements.fieldA.modelValue = '';
         expect(el.validationStates.error.Required).to.be.true;
+      });
+
+      it('does not show error feedback (nor aria-invalid) for invalid children before interaction', async () => {
+        const el = /**  @type {FormGroup} */ (
+          await fixture(html`
+        <${tag}>
+          <${childTag} name="myField" .validators=${[new Required()]}></${childTag}>
+        </${tag}>
+      `)
+        );
+        await el.updateComplete;
+        await el.feedbackComplete;
+
+        // the group itself is already invalid, but its error feedback should not be
+        // visible before the user interacted with the group
+        expect(el.hasFeedbackFor).to.deep.equal(['error']);
+        expect(el.showsFeedbackFor).to.deep.equal([]);
+        expect(el.getAttribute('aria-invalid')).to.equal('false');
+
+        // after interaction, feedback becomes visible
+        el.submitGroup();
+        await el.updateComplete;
+        await el.feedbackComplete;
+        expect(el.showsFeedbackFor).to.deep.equal(['error']);
+        expect(el.getAttribute('aria-invalid')).to.equal('true');
       });
 
       it('validates on children (de)registration', async () => {

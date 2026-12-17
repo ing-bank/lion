@@ -1,13 +1,13 @@
 import { expect } from 'chai';
 import { it } from 'mocha';
-import { mockProject, restoreMockedProjects } from '../../../test-helpers/mock-project-helpers.js';
-import { setupAnalyzerTest } from '../../../test-helpers/setup-analyzer-test.js';
-import { QueryService } from '../../../src/program/core/QueryService.js';
-import { providence } from '../../../src/program/providence.js';
-import { DummyAnalyzer } from '../../../test-helpers/templates/DummyAnalyzer.js';
+import { mockProject, restoreMockedProjects } from '#test-helpers/mock-project-helpers.js';
+import { setupAnalyzerTest } from '#test-helpers/setup-analyzer-test.js';
+import { QueryService } from '#core/QueryService.js';
+import { providence } from '#program/providence.js';
+import { DummyAnalyzer } from '#test-helpers/templates/DummyAnalyzer.js';
 
 /**
- * @typedef {import('../../../types/index.js').ProvidenceConfig} ProvidenceConfig
+ * @typedef {import('#types/index.js').ProvidenceConfig} ProvidenceConfig
  */
 
 setupAnalyzerTest();
@@ -25,9 +25,9 @@ describe('Analyzer', async () => {
     });
 
     it('has a "requiredAst" string', async () => {
-      expect(typeof dummyAnalyzer.constructor.requiredAst).to.equal('string');
+      expect(typeof DummyAnalyzer.requiredAst).to.equal('string');
       const allowedAsts = ['babel'];
-      expect(allowedAsts).to.include(dummyAnalyzer.constructor.requiredAst);
+      expect(allowedAsts).to.include(DummyAnalyzer.requiredAst);
     });
 
     it('has a "requiresReference" boolean', async () => {

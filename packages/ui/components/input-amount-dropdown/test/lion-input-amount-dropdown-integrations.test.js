@@ -1,12 +1,11 @@
-import { runFormatMixinSuite } from '@lion/ui/form-core-test-suites.js';
+import { runFormatMixinSuite } from '@lion/ui/test-suites/form-core.js';
 
+import { LionInputAmountDropdown } from '@lion/ui/input-amount-dropdown.js';
 import '@lion/ui/define/lion-input-amount-dropdown.js';
-
-const tagString = 'lion-input-amount-dropdown';
 
 describe('<lion-input-amount-dropdown> integrations', () => {
   runFormatMixinSuite({
-    tagString,
+    classes: { host: LionInputAmountDropdown },
     modelValueType: Object,
     parser: value => value.replace('foo: ', ''),
     valueToggler: ({ toggleValue, viewValue }) => {
@@ -15,9 +14,18 @@ describe('<lion-input-amount-dropdown> integrations', () => {
       }
       return !toggleValue ? { amount: 123, currency: 'EUR' } : { amount: 456, currency: 'EUR' };
     },
-    getExpectedInitialModelValue: el => ({ currency: /** @type {any} */ (el).currency }),
-    getExpectedInitialFormattedValue: el => ({ currency: /** @type {any} */ (el).currency }),
-    getExpectedInitialSerializedValue: el => ({ currency: /** @type {any} */ (el).currency }),
+    getExpectedInitialModelValue: el => ({
+      currency: /** @type {any} */ (el).currency,
+      amount: '',
+    }),
+    getExpectedInitialFormattedValue: el => ({
+      currency: /** @type {any} */ (el).currency,
+      amount: '',
+    }),
+    getExpectedInitialSerializedValue: el => ({
+      currency: /** @type {any} */ (el).currency,
+      amount: '',
+    }),
     getExpectedModelValueForEmptyInputNode: el => ({
       currency: /** @type {any} */ (el).currency,
       amount: '',

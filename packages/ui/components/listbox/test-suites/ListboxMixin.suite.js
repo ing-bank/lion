@@ -2,9 +2,7 @@ import { LitElement } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { Required } from '@lion/ui/form-core.js';
-import { LionOptions } from '@lion/ui/listbox.js';
-import '@lion/ui/define/lion-listbox.js';
-import '@lion/ui/define/lion-option.js';
+import { LionListbox, LionOption, LionOptions } from '@lion/ui/listbox.js';
 import {
   aTimeout,
   defineCE,
@@ -18,10 +16,9 @@ import { sendKeys } from '@web/test-runner-commands';
 import sinon from 'sinon';
 import { getListboxMembers } from '../../../exports/listbox-test-helpers.js';
 import { getCachedFixture } from '../../core/test-helpers/getCachedFixture.js';
+import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
 /**
- * @typedef {import('../src/LionListbox.js').LionListbox} LionListbox
- * @typedef {import('../src/LionOption.js').LionOption} LionOption
  * @typedef {import('../../select-rich/src/LionSelectInvoker.js').LionSelectInvoker} LionSelectInvoker
  * @typedef {import('lit').TemplateResult} TemplateResult
  */
@@ -39,27 +36,65 @@ function mimicKeyPress(el, key, code = '') {
 }
 
 /**
- * @param { {tagString?:string, optionTagString?:string} } [customConfig]
+ * @param { { classes?: Record<string, CustomElementConstructor>, tagString?:string, optionTagString?:string} } [customConfig]
  */
-export function runListboxMixinSuite(customConfig = {}) {
-  const cfg = {
-    tagString: 'lion-listbox',
-    optionTagString: 'lion-option',
-    ...customConfig,
+export function runListboxMixinSuite({
+  classes: { host = LionListbox, option: roleOption = LionOption } = {},
+  tagString: legacyTagString,
+  optionTagString: legacyOptionTagString,
+} = {}) {
+  const hostTagString = resolveSuiteTag(host, legacyTagString);
+  const optionTagString = resolveSuiteTag(roleOption, legacyOptionTagString);
+  const optionsTagString = resolveSuiteTag(LionOptions);
+  const tags = {
+    host: unsafeStatic(hostTagString),
+    option: unsafeStatic(optionTagString),
+    options: unsafeStatic(optionsTagString),
   };
 
-  const tag = unsafeStatic(cfg.tagString);
-  const optionTag = unsafeStatic(cfg.optionTagString);
-
   describe('ListboxMixin', () => {
+    it('updates grouped option positions and navigation after one microtask', async () => {
+      const el = await fixture(html`
+        <${tags.host} opened autocomplete="none" show-all-on-empty>
+          <div><${tags.option} .choiceValue=${'one'}>One</${tags.option}></div>
+          <div>
+            <${tags.option} .choiceValue=${'two'}>Two</${tags.option}>
+            <${tags.option} .choiceValue=${'three'}>Three</${tags.option}>
+          </div>
+        </${tags.host}>
+      `);
+      const { _listboxNode, _activeDescendantOwnerNode } = getListboxMembers(el);
+      const groups = [..._listboxNode.children];
+      const target = document.createElement('div');
+      _listboxNode.appendChild(target);
+      groups.forEach(group => target.appendChild(group));
+      await Promise.resolve();
+
+      const options = [...target.querySelectorAll(optionTagString)];
+      expect([...el.formElements]).to.deep.equal(options);
+      options.forEach((option, index) => {
+        expect(option.getAttribute('aria-posinset')).to.equal(String(index + 1));
+        expect(option.getAttribute('aria-setsize')).to.equal('3');
+      });
+      el.activeIndex = 0;
+      mimicKeyPress(_activeDescendantOwnerNode, 'ArrowDown');
+      expect(el.formElements[1]).to.equal(options[1]);
+      expect(el.formElements[1].active).to.be.true;
+
+      options[1].remove();
+      await Promise.resolve();
+      expect(options[2].getAttribute('aria-posinset')).to.equal('2');
+      expect(options[2].getAttribute('aria-setsize')).to.equal('2');
+    });
+
     // TODO: See if it is possible to get functionality from ChoiceGroup and/or Field suite(s)
     describe('FormControl (Field / ChoiceGroup) functionality', () => {
       it('has a single modelValue representing the currently checked option', async () => {
         const el = await fixture(html`
-        <${tag} name="foo">
-          <${optionTag} .choiceValue=${'10'} checked>Item 1</${optionTag}>
-          <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-        </${tag}>
+        <${tags.host} name="foo">
+          <${tags.option} .choiceValue=${'10'} checked>Item 1</${tags.option}>
+          <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+        </${tags.host}>
       `);
         expect(el.modelValue).to.equal('10');
       });
@@ -67,11 +102,11 @@ export function runListboxMixinSuite(customConfig = {}) {
       it('should dispatch model-value-changed 1 time on first paint', async () => {
         const spy = sinon.spy();
         await fixture(html`
-          <${tag} @model-value-changed="${spy}">
-            <${optionTag} .choiceValue="${'10'}">Item 1</${optionTag}>
-            <${optionTag} .choiceValue="${'20'}">Item 2</${optionTag}>
-            <${optionTag} .choiceValue="${'30'}">Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host} @model-value-changed="${spy}">
+            <${tags.option} .choiceValue="${'10'}">Item 1</${tags.option}>
+            <${tags.option} .choiceValue="${'20'}">Item 2</${tags.option}>
+            <${tags.option} .choiceValue="${'30'}">Item 3</${tags.option}>
+          </${tags.host}>
         `);
         expect(spy.callCount).to.equal(1);
       });
@@ -79,11 +114,11 @@ export function runListboxMixinSuite(customConfig = {}) {
       it('should dispatch model-value-changed 1 time on interaction', async () => {
         const spy = sinon.spy();
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag} .choiceValue="${'10'}">Item 1</${optionTag}>
-            <${optionTag} .choiceValue="${'20'}">Item 2</${optionTag}>
-            <${optionTag} .choiceValue="${'30'}">Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option} .choiceValue="${'10'}">Item 1</${tags.option}>
+            <${tags.option} .choiceValue="${'20'}">Item 2</${tags.option}>
+            <${tags.option} .choiceValue="${'30'}">Item 3</${tags.option}>
+          </${tags.host}>
         `);
 
         el.addEventListener('model-value-changed', spy);
@@ -99,11 +134,11 @@ export function runListboxMixinSuite(customConfig = {}) {
       it('should not dispatch model-value-changed on reappend checked child', async () => {
         const spy = sinon.spy();
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag} .choiceValue="${'10'}">Item 1</${optionTag}>
-            <${optionTag} .choiceValue="${'20'}">Item 2</${optionTag}>
-            <${optionTag} .choiceValue="${'30'}">Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option} .choiceValue="${'10'}">Item 1</${tags.option}>
+            <${tags.option} .choiceValue="${'20'}">Item 2</${tags.option}>
+            <${tags.option} .choiceValue="${'30'}">Item 3</${tags.option}>
+          </${tags.host}>
         `);
 
         el.addEventListener('model-value-changed', spy);
@@ -116,17 +151,17 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('automatically sets the name attribute of child checkboxes to its own name', async () => {
         const el = await fixture(html`
-        <${tag} name="foo">
-          <${optionTag} .choiceValue=${10} checked>Item 1</${optionTag}>
-          <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-        </${tag}>
+        <${tags.host} name="foo">
+          <${tags.option} .choiceValue=${10} checked>Item 1</${tags.option}>
+          <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+        </${tags.host}>
       `);
 
         expect(el.formElements[0].name).to.equal('foo');
         expect(el.formElements[1].name).to.equal('foo');
 
         const validChild = await fixture(
-          html` <${optionTag} .choiceValue=${30}>Item 3</${optionTag}> `,
+          html` <${tags.option} .choiceValue=${30}>Item 3</${tags.option}> `,
         );
         el.appendChild(validChild);
 
@@ -135,29 +170,29 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('throws if a child element without a modelValue like { value: "foo", checked: false } tries to register', async () => {
         const el = await fixture(html`
-        <${tag} name="foo">
-          <${optionTag} .choiceValue=${10} checked>Item 1</${optionTag}>
-          <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-        </${tag}>
+        <${tags.host} name="foo">
+          <${tags.option} .choiceValue=${10} checked>Item 1</${tags.option}>
+          <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+        </${tags.host}>
       `);
         const invalidChild = await fixture(
-          html` <${optionTag} .modelValue=${'Lara'}></${optionTag}> `,
+          html` <${tags.option} .modelValue=${'Lara'}></${tags.option}> `,
         );
 
         expect(() => {
           el.addFormElement(invalidChild);
         }).to.throw(
-          `The ${cfg.tagString} name="foo" does not allow to register lion-option with .modelValue="Lara" - The modelValue should represent an Object { value: "foo", checked: false }`,
+          `The ${hostTagString} name="foo" does not allow to register ${optionTagString} with .modelValue="Lara" - The modelValue should represent an Object { value: "foo", checked: false }`,
         );
       });
 
       it('can set initial modelValue on creation', async () => {
         const el = await fixture(html`
-        <${tag} name="gender" .modelValue=${'other'}>
-          <${optionTag} .choiceValue=${'male'}></${optionTag}>
-          <${optionTag} .choiceValue=${'female'}></${optionTag}>
-          <${optionTag} .choiceValue=${'other'}></${optionTag}>
-        </${tag}>
+        <${tags.host} name="gender" .modelValue=${'other'}>
+          <${tags.option} .choiceValue=${'male'}></${tags.option}>
+          <${tags.option} .choiceValue=${'female'}></${tags.option}>
+          <${tags.option} .choiceValue=${'other'}></${tags.option}>
+        </${tags.host}>
       `);
 
         expect(el.modelValue).to.equal('other');
@@ -166,11 +201,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('requests update for modelValue when checkedIndex changes', async () => {
         const el = /** @type {LionListbox} */ await fixture(html`
-          <${tag} name="gender" .modelValue=${'other'}>
-            <${optionTag} .choiceValue=${'male'}></${optionTag}>
-            <${optionTag} .choiceValue=${'female'}></${optionTag}>
-            <${optionTag} .choiceValue=${'other'}></${optionTag}>
-          </${tag}>
+          <${tags.host} name="gender" .modelValue=${'other'}>
+            <${tags.option} .choiceValue=${'male'}></${tags.option}>
+            <${tags.option} .choiceValue=${'female'}></${tags.option}>
+            <${tags.option} .choiceValue=${'other'}></${tags.option}>
+          </${tags.host}>
         `);
         expect(el.checkedIndex).to.equal(2);
         const requestSpy = sinon.spy(el, 'requestUpdate');
@@ -185,11 +220,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('requests update for modelValue after click', async () => {
         const el = await fixture(html`
-          <${tag} name="gender" .modelValue=${'other'}>
-            <${optionTag} .choiceValue=${'male'}></${optionTag}>
-            <${optionTag} .choiceValue=${'female'}></${optionTag}>
-            <${optionTag} .choiceValue=${'other'}></${optionTag}>
-          </${tag}>
+          <${tags.host} name="gender" .modelValue=${'other'}>
+            <${tags.option} .choiceValue=${'male'}></${tags.option}>
+            <${tags.option} .choiceValue=${'female'}></${tags.option}>
+            <${tags.option} .choiceValue=${'other'}></${tags.option}>
+          </${tags.host}>
         `);
         expect(el.checkedIndex).to.equal(2);
         const requestSpy = sinon.spy(el, 'requestUpdate');
@@ -204,11 +239,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('requests update for modelValue when checkedIndex changes for multiple choice', async () => {
         const el = await fixture(html`
-          <${tag} name="gender" multiple-choice .modelValue=${['other']}>
-            <${optionTag} .choiceValue=${'male'}></${optionTag}>
-            <${optionTag} .choiceValue=${'female'}></${optionTag}>
-            <${optionTag} .choiceValue=${'other'}></${optionTag}>
-          </${tag}>
+          <${tags.host} name="gender" multiple-choice .modelValue=${['other']}>
+            <${tags.option} .choiceValue=${'male'}></${tags.option}>
+            <${tags.option} .choiceValue=${'female'}></${tags.option}>
+            <${tags.option} .choiceValue=${'other'}></${tags.option}>
+          </${tags.host}>
         `);
         expect(el.checkedIndex).to.eql([2]);
         const requestSpy = sinon.spy(el, 'requestUpdate');
@@ -226,11 +261,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('requests update for modelValue after click for multiple choice', async () => {
         const el = await fixture(html`
-          <${tag} name="gender" multiple-choice .modelValue=${['other']}>
-            <${optionTag} .choiceValue=${'male'}></${optionTag}>
-            <${optionTag} .choiceValue=${'female'}></${optionTag}>
-            <${optionTag} .choiceValue=${'other'}></${optionTag}>
-          </${tag}>
+          <${tags.host} name="gender" multiple-choice .modelValue=${['other']}>
+            <${tags.option} .choiceValue=${'male'}></${tags.option}>
+            <${tags.option} .choiceValue=${'female'}></${tags.option}>
+            <${tags.option} .choiceValue=${'other'}></${tags.option}>
+          </${tags.host}>
         `);
         expect(el.checkedIndex).to.eql([2]);
         const requestSpy = sinon.spy(el, 'requestUpdate');
@@ -248,15 +283,15 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it(`has a fieldName based on the label`, async () => {
         const el1 = await fixture(html`
-        <${tag} label="foo"></${tag}>
+        <${tags.host} label="foo"></${tags.host}>
       `);
         const { _labelNode: _labelNode1 } = getListboxMembers(el1);
         expect(el1.fieldName).to.equal(_labelNode1.textContent);
 
         const el2 = await fixture(html`
-        <${tag}>
+        <${tags.host}>
           <label slot="label">bar</label>
-        </${tag}>
+        </${tags.host}>
       `);
         const { _labelNode: _labelNode2 } = getListboxMembers(el2);
         expect(el2.fieldName).to.equal(_labelNode2.textContent);
@@ -264,14 +299,14 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it(`has a fieldName based on the name if no label exists`, async () => {
         const el = await fixture(html`
-        <${tag} name="foo"></${tag}>
+        <${tags.host} name="foo"></${tags.host}>
       `);
         expect(el.fieldName).to.equal(el.name);
       });
 
       it(`can override fieldName`, async () => {
         const el = await fixture(html`
-        <${tag} label="foo" .fieldName="${'bar'}"></${tag}>
+        <${tags.host} label="foo" .fieldName="${'bar'}"></${tags.host}>
       `);
         // @ts-ignore [allow-protected] in test
         expect(el.__fieldName).to.equal(el.fieldName);
@@ -279,17 +314,17 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('supports validation', async () => {
         const el = await fixture(html`
-        <${tag}
+        <${tags.host}
           id="color"
           name="color"
           label="Favorite color"
           .validators="${[new Required()]}"
         >
-          <${optionTag} .choiceValue=${null}>select a color</${optionTag}>
-          <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-          <${optionTag} .choiceValue=${'hotpink'} disabled>Hotpink</${optionTag}>
-          <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-        </${tag}>
+          <${tags.option} .choiceValue=${null}>select a color</${tags.option}>
+          <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+          <${tags.option} .choiceValue=${'hotpink'} disabled>Hotpink</${tags.option}>
+          <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+        </${tags.host}>
       `);
 
         expect(el.hasFeedbackFor.includes('error')).to.be.true;
@@ -315,11 +350,11 @@ export function runListboxMixinSuite(customConfig = {}) {
     describe('Selection', () => {
       it('supports changing the selection through serializedValue setter', async () => {
         const el = await fixture(html`
-        <${tag} id="color" name="color" label="Favorite color" has-no-default-selected>
-          <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-          <${optionTag} .choiceValue=${'hotpink'}>Hotpink</${optionTag}>
-          <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-        </${tag}>
+        <${tags.host} id="color" name="color" label="Favorite color" has-no-default-selected>
+          <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+          <${tags.option} .choiceValue=${'hotpink'}>Hotpink</${tags.option}>
+          <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+        </${tags.host}>
       `);
 
         expect(el.checkedIndex).to.equal(-1);
@@ -337,18 +372,18 @@ export function runListboxMixinSuite(customConfig = {}) {
             <div style="position: sticky; top: 0px; width: 100%; height: 100px; background-color: purple; z-index: 1;">Header 1</div>
             <div style="position: relative">
               <div style="position: sticky; top: 100px; width: 100%; height: 50px; background-color: beige; z-index: 1;">Header 2</div>
-              <${tag} id="color" name="color" has-no-default-selected>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'red'}>Red</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'hotpink'}>Hotpink</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'teal'}>Teal</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'1'}>1</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'2'}>2</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'3'}>3</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'4'}>4</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'5'}>5</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'5'}>6</${optionTag}>
-                <${optionTag} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'6'}>7</${optionTag}>
-              </${tag}>
+              <${tags.host} id="color" name="color" has-no-default-selected>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'red'}>Red</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'hotpink'}>Hotpink</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'teal'}>Teal</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'1'}>1</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'2'}>2</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'3'}>3</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'4'}>4</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'5'}>5</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'5'}>6</${tags.option}>
+                <${tags.option} style="height: 50px; scroll-margin-top: 150px;" .choiceValue=${'6'}>7</${tags.option}>
+              </${tags.host}>
             </div>
           </div>
         `);
@@ -389,10 +424,10 @@ export function runListboxMixinSuite(customConfig = {}) {
     describe('Accessibility', () => {
       it('[axe]: is accessible when opened', async () => {
         const el = await fixture(html`
-          <${tag} label="age" opened>
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} label="age" opened>
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         await el.updateComplete;
         await el.updateComplete; // need 2 awaits as overlay.show is an async function
@@ -403,39 +438,39 @@ export function runListboxMixinSuite(customConfig = {}) {
       // NB: regular listbox is always 'opened', but needed for combobox and select-rich
       it('[axe]: is accessible when closed', async () => {
         const el = await fixture(html`
-          <${tag} label="age">
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} label="age">
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         // for more info about why we need the ignoreRules, see: https://lion.js.org/fundamentals/systems/overlays/rationale/#considerations
         await expect(el).to.be.accessible({ ignoredRules: ['aria-allowed-role'] });
       });
 
       it('does not have a tabindex', async () => {
-        const el = await fixture(html`<${tag}></${tag}>`);
+        const el = await fixture(html`<${tags.host}></${tags.host}>`);
         expect(el.hasAttribute('tabindex')).to.be.false;
       });
 
       it('creates unique ids for all children', async () => {
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20} selected>Item 2</${optionTag}>
-            <${optionTag} .choiceValue=${30} id="predefined">Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20} selected>Item 2</${tags.option}>
+            <${tags.option} .choiceValue=${30} id="predefined">Item 3</${tags.option}>
+          </${tags.host}>
         `);
-        expect(el.querySelectorAll(cfg.optionTagString)[0].id).to.exist;
-        expect(el.querySelectorAll(cfg.optionTagString)[1].id).to.exist;
-        expect(el.querySelectorAll(cfg.optionTagString)[2].id).to.equal('predefined');
+        expect(el.querySelectorAll(optionTagString)[0].id).to.exist;
+        expect(el.querySelectorAll(optionTagString)[1].id).to.exist;
+        expect(el.querySelectorAll(optionTagString)[2].id).to.equal('predefined');
       });
 
       it('has a reference to the active option', async () => {
         const el = await fixture(html`
-          <${tag} opened has-no-default-selected autocomplete="none" show-all-on-empty>
-            <${optionTag} .choiceValue=${'10'} id="first">Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'} id="second">Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} opened has-no-default-selected autocomplete="none" show-all-on-empty>
+            <${tags.option} .choiceValue=${'10'} id="first">Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'} id="second">Item 2</${tags.option}>
+          </${tags.host}>
         `);
         const { _activeDescendantOwnerNode } = getListboxMembers(el);
 
@@ -454,11 +489,11 @@ export function runListboxMixinSuite(customConfig = {}) {
       it('puts "aria-setsize" on all options to indicate the total amount of options', async () => {
         const el = /** @type {LionListbox} */ (
           await fixture(html`
-          <${tag} autocomplete="none" show-all-on-empty>
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            <${optionTag} .choiceValue=${30}>Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host} autocomplete="none" show-all-on-empty>
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            <${tags.option} .choiceValue=${30}>Item 3</${tags.option}>
+          </${tags.host}>
         `)
         );
         el.formElements.forEach(optionEl => {
@@ -468,11 +503,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('puts "aria-posinset" on all options to indicate their position in the listbox', async () => {
         const el = await fixture(html`
-          <${tag} autocomplete="none" show-all-on-empty>
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            <${optionTag} .choiceValue=${30}>Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host} autocomplete="none" show-all-on-empty>
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            <${tags.option} .choiceValue=${30}>Item 3</${tags.option}>
+          </${tags.host}>
         `);
         el.formElements.forEach((oEl, i) => {
           expect(oEl.getAttribute('aria-posinset')).to.equal(`${i + 1}`);
@@ -484,24 +519,24 @@ export function runListboxMixinSuite(customConfig = {}) {
       // TODO: ChoiceGroup suite?
       it('registers options', async () => {
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         expect(el.formElements.length).to.equal(2);
         expect(el.formElements).to.eql([
-          el.querySelectorAll('lion-option')[0],
-          el.querySelectorAll('lion-option')[1],
+          el.querySelectorAll(optionTagString)[0],
+          el.querySelectorAll(optionTagString)[1],
         ]);
       });
 
       it('allows null choiceValue', async () => {
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag} checked .choiceValue=${null}>Please select value</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option} checked .choiceValue=${null}>Please select value</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
 
         // @ts-ignore feature detect LionCombobox
@@ -516,10 +551,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('should reset selected value to initial value', async () => {
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'} checked>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'} checked>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         expect(el.modelValue).to.equal('20');
         el.setCheckedIndex(0);
@@ -530,10 +565,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('should reset selected value to "Please select account" with has-no-default-selected attribute', async () => {
         const el = await fixture(html`
-          <${tag} has-no-default-selected>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} has-no-default-selected>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         el.setCheckedIndex(1);
         expect(el.modelValue).to.equal('20');
@@ -543,11 +578,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('should reset selected value to initial values when multiple-choice', async () => {
         const el = await fixture(html`
-          <${tag} multiple-choice has-no-default-selected>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'} checked>Item 2</${optionTag}>
-            <${optionTag} .choiceValue=${'30'} checked>Item 3</${optionTag}>
-          </${tag}>
+          <${tags.host} multiple-choice has-no-default-selected>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'} checked>Item 2</${tags.option}>
+            <${tags.option} .choiceValue=${'30'} checked>Item 3</${tags.option}>
+          </${tags.host}>
         `);
         el.setCheckedIndex(0);
         expect(el.modelValue).to.deep.equal(['10', '20', '30']);
@@ -557,10 +592,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('has an activeIndex', async () => {
         const el = await fixture(html`
-          <${tag} has-no-default-selected autocomplete="list">
-            <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} has-no-default-selected autocomplete="list">
+            <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         const options = el.formElements;
 
@@ -572,10 +607,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('should reset activeIndex value', async () => {
         const el = await fixture(html`
-          <${tag} has-no-default-selected>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} has-no-default-selected>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         const options = el.formElements;
 
@@ -588,10 +623,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('clears modelValue on clear()', async () => {
         const el = await fixture(html`
-          <${tag} has-no-default-selected>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} has-no-default-selected>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
 
         el.setCheckedIndex(0);
@@ -605,10 +640,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('clears modelValue on clear() when multiple-choice', async () => {
         const el = await fixture(html`
-          <${tag} has-no-default-selected multiple-choice>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} has-no-default-selected multiple-choice>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         el.setCheckedIndex(0);
         await el.updateComplete;
@@ -620,10 +655,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('keeps interaction states on clear()', async () => {
         const el = await fixture(html`
-          <${tag} has-no-default-selected>
-            <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} has-no-default-selected>
+            <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
 
         el.setCheckedIndex(0);
@@ -642,11 +677,11 @@ export function runListboxMixinSuite(customConfig = {}) {
           it('stops navigation by default at end of option list', async () => {
             const el = /** @type {LionListbox} */ (
               await fixture(html`
-                <${tag} opened name="foo" .rotateKeyboardNavigation="${false}">
-                  <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                  <${optionTag} .choiceValue="${'Bla'}">Bla</${optionTag}>
-                  <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-                </${tag}>
+                <${tags.host} opened name="foo" .rotateKeyboardNavigation="${false}">
+                  <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                  <${tags.option} .choiceValue="${'Bla'}">Bla</${tags.option}>
+                  <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+                </${tags.host}>
               `)
             );
             const { _listboxNode } = getListboxMembers(el);
@@ -671,11 +706,11 @@ export function runListboxMixinSuite(customConfig = {}) {
           it('when "rotate-navigation" provided, selects first option after navigated to next from last and vice versa', async () => {
             const el = /** @type {LionListbox} */ (
               await fixture(html`
-                <${tag} opened name="foo" rotate-keyboard-navigation autocomplete="inline">
-                  <${optionTag} checked .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                  <${optionTag} .choiceValue="${'Bla'}">Bla</${optionTag}>
-                  <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-                </${tag}>
+                <${tags.host} opened name="foo" rotate-keyboard-navigation autocomplete="inline">
+                  <${tags.option} checked .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                  <${tags.option} .choiceValue="${'Bla'}">Bla</${tags.option}>
+                  <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+                </${tags.host}>
               `)
             );
             const { _inputNode } = getListboxMembers(el);
@@ -708,11 +743,11 @@ export function runListboxMixinSuite(customConfig = {}) {
           it('[Enter] selects active option', async () => {
             const el = /** @type {LionListbox} */ (
               await fixture(html`
-              <${tag} opened name="foo" autocomplete="none" show-all-on-empty>
-                <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                <${optionTag} .choiceValue="${'Bla'}">Bla</${optionTag}>
-                <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-              </${tag}>
+              <${tags.host} opened name="foo" autocomplete="none" show-all-on-empty>
+                <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                <${tags.option} .choiceValue="${'Bla'}">Bla</${tags.option}>
+                <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              </${tags.host}>
             `)
             );
             const { _listboxNode } = getListboxMembers(el);
@@ -731,11 +766,11 @@ export function runListboxMixinSuite(customConfig = {}) {
             const el = /** @type {HTMLFormElement}  */ (
               await _fixture(html`
               <form @submit=${submitSpy}>
-                <${tag} name="foo">
-                  <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                  <${optionTag} .choiceValue="${'Bla'}">Bla</${optionTag}>
-                  <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-                </${tag}>
+                <${tags.host} name="foo">
+                  <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                  <${tags.option} .choiceValue="${'Bla'}">Bla</${tags.option}>
+                  <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+                </${tags.host}>
                 <button type="submit">submit</button>
               </form>
             `)
@@ -762,11 +797,11 @@ export function runListboxMixinSuite(customConfig = {}) {
             // to enter a space in the focusable element (textbox)
             const el = /** @type {LionListbox} */ (
               await fixture(html`
-                <${tag} opened name="foo" ._listboxReceivesNoFocus="${false}" autocomplete="none" show-all-on-empty>
-                  <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                  <${optionTag} .choiceValue="${'Bla'}">Bla</${optionTag}>
-                  <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-                </${tag}>
+                <${tags.host} opened name="foo" ._listboxReceivesNoFocus="${false}" autocomplete="none" show-all-on-empty>
+                  <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                  <${tags.option} .choiceValue="${'Bla'}">Bla</${tags.option}>
+                  <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+                </${tags.host}>
               `)
             );
             const { _listboxNode } = getListboxMembers(el);
@@ -793,11 +828,11 @@ export function runListboxMixinSuite(customConfig = {}) {
         describe('Typeahead', () => {
           it('activates a value with single [character] key', async () => {
             const el = await fixture(html`
-            <${tag} opened id="color" name="color" label="Favorite color">
-              <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-              <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-              <${optionTag} .choiceValue=${'turquoise'}>Turquoise</${optionTag}>
-            </${tag}>
+            <${tags.host} opened id="color" name="color" label="Favorite color">
+              <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+              <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+              <${tags.option} .choiceValue=${'turquoise'}>Turquoise</${tags.option}>
+            </${tags.host}>
           `);
             // @ts-expect-error [allow-protected-in-tests]
             if (el._noTypeAhead) {
@@ -816,11 +851,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
           it('activates a value with multiple [character] keys', async () => {
             const el = await fixture(html`
-            <${tag} opened id="color" name="color" label="Favorite color">
-              <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-              <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-              <${optionTag} .choiceValue=${'turquoise'}>Turquoise</${optionTag}>
-            </${tag}>
+            <${tags.host} opened id="color" name="color" label="Favorite color">
+              <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+              <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+              <${tags.option} .choiceValue=${'turquoise'}>Turquoise</${tags.option}>
+            </${tags.host}>
           `);
             // @ts-expect-error [allow-protected-in-tests]
             if (el._noTypeAhead) {
@@ -841,11 +876,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
           it('selects a value with [character] keys and selectionFollowsFocus', async () => {
             const el = await fixture(html`
-            <${tag} opened id="color" name="color" label="Favorite color" selection-follows-focus>
-              <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-              <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-              <${optionTag} .choiceValue=${'turquoise'}>Turquoise</${optionTag}>
-            </${tag}>
+            <${tags.host} opened id="color" name="color" label="Favorite color" selection-follows-focus>
+              <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+              <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+              <${tags.option} .choiceValue=${'turquoise'}>Turquoise</${tags.option}>
+            </${tags.host}>
           `);
             // @ts-expect-error [allow-protected-in-tests]
             if (el._noTypeAhead) {
@@ -866,11 +901,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
           it('clears typedChars after _typeAheadTimeout', async () => {
             const el = await fixture(html`
-            <${tag} opened id="color" name="color" label="Favorite color">
-              <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-              <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-              <${optionTag} .choiceValue=${'turquoise'}>turquoise</${optionTag}>
-            </${tag}>
+            <${tags.host} opened id="color" name="color" label="Favorite color">
+              <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+              <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+              <${tags.option} .choiceValue=${'turquoise'}>turquoise</${tags.option}>
+            </${tags.host}>
           `);
             // @ts-expect-error [allow-protected-in-tests]
             if (el._noTypeAhead) {
@@ -897,11 +932,11 @@ export function runListboxMixinSuite(customConfig = {}) {
 
           it('clears scheduled timeouts', async () => {
             const el = await fixture(html`
-            <${tag} opened id="color" name="color" label="Favorite color">
-              <${optionTag} .choiceValue=${'red'}>Red</${optionTag}>
-              <${optionTag} .choiceValue=${'teal'}>Teal</${optionTag}>
-              <${optionTag} .choiceValue=${'turquoise'}>Turquoise</${optionTag}>
-            </${tag}>
+            <${tags.host} opened id="color" name="color" label="Favorite color">
+              <${tags.option} .choiceValue=${'red'}>Red</${tags.option}>
+              <${tags.option} .choiceValue=${'teal'}>Teal</${tags.option}>
+              <${tags.option} .choiceValue=${'turquoise'}>Turquoise</${tags.option}>
+            </${tags.host}>
           `);
             // @ts-expect-error [allow-protected-in-tests]
             if (el._noTypeAhead) {
@@ -923,12 +958,12 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('navigates to first and last option with [Home] and [End] keys', async () => {
           const el = await fixture(html`
-              <${tag} opened>
-                <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-                <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-                <${optionTag} .choiceValue=${'30'} checked>Item 3</${optionTag}>
-                <${optionTag} .choiceValue=${'40'}>Item 4</${optionTag}>
-              </${tag}>
+              <${tags.host} opened>
+                <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+                <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+                <${tags.option} .choiceValue=${'30'} checked>Item 3</${tags.option}>
+                <${tags.option} .choiceValue=${'40'}>Item 4</${tags.option}>
+              </${tags.host}>
             `);
           const { _listboxNode } = getListboxMembers(el);
 
@@ -947,11 +982,11 @@ export function runListboxMixinSuite(customConfig = {}) {
         it('navigates through open lists with [ArrowDown] [ArrowUp] keys activates the option', async () => {
           const el = /** @type {LionListbox} */ (
             await fixture(html`
-              <${tag} opened has-no-default-selected autocomplete="none" show-all-on-empty>
-                <${optionTag} .choiceValue=${'Item 1'}>Item 1</${optionTag}>
-                <${optionTag} .choiceValue=${'Item 2'}>Item 2</${optionTag}>
-                <${optionTag} .choiceValue=${'Item 3'}>Item 3</${optionTag}>
-              </${tag}>
+              <${tags.host} opened has-no-default-selected autocomplete="none" show-all-on-empty>
+                <${tags.option} .choiceValue=${'Item 1'}>Item 1</${tags.option}>
+                <${tags.option} .choiceValue=${'Item 2'}>Item 2</${tags.option}>
+                <${tags.option} .choiceValue=${'Item 3'}>Item 3</${tags.option}>
+              </${tags.host}>
             `)
           );
           const { _listboxNode } = getListboxMembers(el);
@@ -977,10 +1012,10 @@ export function runListboxMixinSuite(customConfig = {}) {
         it('has a default value of "vertical"', async () => {
           const el = /** @type {LionListbox} */ (
             await fixture(html`
-            <${tag} opened name="foo" autocomplete="none" show-all-on-empty>
-              <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-              <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-            </${tag}>
+            <${tags.host} opened name="foo" autocomplete="none" show-all-on-empty>
+              <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+              <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+            </${tags.host}>
           `)
           );
           const { _listboxNode } = getListboxMembers(el);
@@ -1019,10 +1054,10 @@ export function runListboxMixinSuite(customConfig = {}) {
         it('uses [ArrowLeft] and [ArrowRight] keys when "horizontal"', async () => {
           const el = /** @type {LionListbox} */ (
             await fixture(html`
-            <${tag} ._listboxReceivesNoFocus="${false}" opened name="foo" orientation="horizontal" autocomplete="none" show-all-on-empty>
-              <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-              <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-            </${tag}>
+            <${tags.host} ._listboxReceivesNoFocus="${false}" opened name="foo" orientation="horizontal" autocomplete="none" show-all-on-empty>
+              <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+              <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+            </${tags.host}>
           `)
           );
           const { _listboxNode } = getListboxMembers(el);
@@ -1059,10 +1094,10 @@ export function runListboxMixinSuite(customConfig = {}) {
         describe('Accessibility', () => {
           it('adds aria-orientation attribute to listbox node', async () => {
             const el = await fixture(html`
-              <${tag} name="foo" orientation="horizontal">
-                <${optionTag} checked .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-              </${tag}>
+              <${tags.host} name="foo" orientation="horizontal">
+                <${tags.option} checked .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              </${tags.host}>
             `);
             const { _listboxNode } = getListboxMembers(el);
             expect(_listboxNode.getAttribute('aria-orientation')).to.equal('horizontal');
@@ -1073,12 +1108,12 @@ export function runListboxMixinSuite(customConfig = {}) {
       describe('Multiple Choice', () => {
         it('does not uncheck siblings', async () => {
           const el = await fixture(html`
-            <${tag} name="foo" multiple-choice>
-              <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-              <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-              <${optionTag} .choiceValue="${'Chicory'}">Chicory</${optionTag}>
-              <${optionTag} .choiceValue="${'Victoria Plum'}">Victoria Plum</${optionTag}>
-            </${tag}>
+            <${tags.host} name="foo" multiple-choice>
+              <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+              <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              <${tags.option} .choiceValue="${'Chicory'}">Chicory</${tags.option}>
+              <${tags.option} .choiceValue="${'Victoria Plum'}">Victoria Plum</${tags.option}>
+            </${tags.host}>
           `);
           const options = el.formElements;
           options[0].checked = true;
@@ -1089,12 +1124,12 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('works via different interaction mechanisms (click, enter, spaces)', async () => {
           const el = await fixture(html`
-            <${tag} name="foo" multiple-choice>
-              <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-              <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-              <${optionTag} .choiceValue="${'Chicory'}">Chicory</${optionTag}>
-              <${optionTag} .choiceValue="${'Victoria Plum'}">Victoria Plum</${optionTag}>
-            </${tag}>
+            <${tags.host} name="foo" multiple-choice>
+              <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+              <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              <${tags.option} .choiceValue="${'Chicory'}">Chicory</${tags.option}>
+              <${tags.option} .choiceValue="${'Victoria Plum'}">Victoria Plum</${tags.option}>
+            </${tags.host}>
           `);
           const { _listboxNode } = getListboxMembers(el);
           const options = el.formElements;
@@ -1160,10 +1195,10 @@ export function runListboxMixinSuite(customConfig = {}) {
         describe('Accessibility', () => {
           it('adds aria-multiselectable="true" to listbox node', async () => {
             const el = await fixture(html`
-              <${tag} name="foo" multiple-choice>
-                <${optionTag} .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-              </${tag}>
+              <${tags.host} name="foo" multiple-choice>
+                <${tags.option} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              </${tags.host}>
             `);
             const { _listboxNode } = getListboxMembers(el);
             expect(_listboxNode.getAttribute('aria-multiselectable')).to.equal('true');
@@ -1171,10 +1206,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
           it('does not allow "selectionFollowsFocus"', async () => {
             const el = await fixture(html`
-              <${tag} name="foo" multiple-choice>
-                <${optionTag} checked .choiceValue="${'Artichoke'}">Artichoke</${optionTag}>
-                <${optionTag} .choiceValue="${'Chard'}">Chard</${optionTag}>
-              </${tag}>
+              <${tags.host} name="foo" multiple-choice>
+                <${tags.option} checked .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                <${tags.option} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              </${tags.host}>
             `);
             const { _listboxNode, _inputNode } = getListboxMembers(el);
 
@@ -1202,11 +1237,11 @@ export function runListboxMixinSuite(customConfig = {}) {
           }
           const el = /** @type {LionListbox} */ (
             await fixture(html`
-              <${tag} opened selection-follows-focus autocomplete="none" show-all-on-empty>
-                  <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-                  <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-                  <${optionTag} .choiceValue=${30}>Item 3</${optionTag}>
-              </${tag}>
+              <${tags.host} opened selection-follows-focus autocomplete="none" show-all-on-empty>
+                  <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+                  <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+                  <${tags.option} .choiceValue=${30}>Item 3</${tags.option}>
+              </${tags.host}>
             `)
           );
 
@@ -1245,11 +1280,11 @@ export function runListboxMixinSuite(customConfig = {}) {
           }
           const el = /** @type {LionListbox} */ (
             await fixture(html`
-              <${tag} ._listboxReceivesNoFocus="${false}" opened selection-follows-focus orientation="horizontal" autocomplete="none" show-all-on-empty>
-                  <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-                  <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-                  <${optionTag} .choiceValue=${30}>Item 3</${optionTag}>
-              </${tag}>
+              <${tags.host} ._listboxReceivesNoFocus="${false}" opened selection-follows-focus orientation="horizontal" autocomplete="none" show-all-on-empty>
+                  <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+                  <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+                  <${tags.option} .choiceValue=${30}>Item 3</${tags.option}>
+              </${tags.host}>
             `)
           );
 
@@ -1274,12 +1309,12 @@ export function runListboxMixinSuite(customConfig = {}) {
         });
         it('checks first and last option with [Home] and [End] keys', async () => {
           const el = await fixture(html`
-              <${tag} opened selection-follows-focus>
-                <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-                <${optionTag} .choiceValue=${'20'}>Item 2</${optionTag}>
-                <${optionTag} .choiceValue=${'30'} checked>Item 3</${optionTag}>
-                <${optionTag} .choiceValue=${'40'}>Item 4</${optionTag}>
-              </${tag}>
+              <${tags.host} opened selection-follows-focus>
+                <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+                <${tags.option} .choiceValue=${'20'}>Item 2</${tags.option}>
+                <${tags.option} .choiceValue=${'30'} checked>Item 3</${tags.option}>
+                <${tags.option} .choiceValue=${'40'}>Item 4</${tags.option}>
+              </${tags.host}>
             `);
           const { _listboxNode } = getListboxMembers(el);
 
@@ -1299,10 +1334,10 @@ export function runListboxMixinSuite(customConfig = {}) {
       describe('Disabled Host', () => {
         it('cannot be navigated with keyboard if disabled', async () => {
           const el = await fixture(html`
-            <${tag} disabled>
-              <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-              <${optionTag} checked .choiceValue=${'20'}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host} disabled>
+              <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+              <${tags.option} checked .choiceValue=${'20'}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const { _listboxNode } = getListboxMembers(el);
 
@@ -1314,10 +1349,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('sync its disabled state to all options', async () => {
           const el = await fixture(html`
-            <${tag} opened>
-              <${optionTag} .choiceValue=${10} disabled>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host} opened>
+              <${tags.option} .choiceValue=${10} disabled>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const options = el.formElements;
           el.disabled = true;
@@ -1333,10 +1368,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('can be enabled (incl. its options) even if it starts as disabled', async () => {
           const el = await fixture(html`
-            <${tag} disabled>
-              <${optionTag} .choiceValue=${10} disabled>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host} disabled>
+              <${tags.option} .choiceValue=${10} disabled>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const options = el.formElements;
           expect(options[0].disabled).to.be.true;
@@ -1352,11 +1387,11 @@ export function runListboxMixinSuite(customConfig = {}) {
       describe('Disabled Options', () => {
         it('does not skip disabled options but prevents checking them', async () => {
           const el = await fixture(html`
-            <${tag} opened autocomplete="inline" .selectionFollowsFocus="${false}">
-              <${optionTag} .choiceValue=${'Item 1'} checked>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${'Item 2'} disabled>Item 2</${optionTag}>
-              <${optionTag} .choiceValue=${'Item 3'}>Item 3</${optionTag}>
-            </${tag}>
+            <${tags.host} opened autocomplete="inline" .selectionFollowsFocus="${false}">
+              <${tags.option} .choiceValue=${'Item 1'} checked>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${'Item 2'} disabled>Item 2</${tags.option}>
+              <${tags.option} .choiceValue=${'Item 3'}>Item 3</${tags.option}>
+            </${tags.host}>
           `);
 
           const { _listboxNode } = getListboxMembers(el);
@@ -1374,11 +1409,11 @@ export function runListboxMixinSuite(customConfig = {}) {
         });
         it('does not check disabled options when selection-follow-focus is enabled', async () => {
           const el = await fixture(html`
-            <${tag} opened autocomplete="inline" .selectionFollowsFocus="${true}">
-              <${optionTag} .choiceValue=${'Item 1'} checked>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${'Item 2'} disabled>Item 2</${optionTag}>
-              <${optionTag} .choiceValue=${'Item 3'}>Item 3</${optionTag}>
-            </${tag}>
+            <${tags.host} opened autocomplete="inline" .selectionFollowsFocus="${true}">
+              <${tags.option} .choiceValue=${'Item 1'} checked>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${'Item 2'} disabled>Item 2</${tags.option}>
+              <${tags.option} .choiceValue=${'Item 3'}>Item 3</${tags.option}>
+            </${tags.host}>
           `);
 
           const { _listboxNode } = getListboxMembers(el);
@@ -1399,10 +1434,10 @@ export function runListboxMixinSuite(customConfig = {}) {
       describe('Programmatic interaction', () => {
         it('can set active state', async () => {
           const el = await fixture(html`
-            <${tag}>
-              <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20} id="myId">Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20} id="myId">Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const { _activeDescendantOwnerNode } = getListboxMembers(el);
 
@@ -1413,10 +1448,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('can set checked state', async () => {
           const el = await fixture(html`
-            <${tag}>
-              <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const option = el.formElements[1];
           option.checked = true;
@@ -1425,9 +1460,9 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('does not allow to set checkedIndex or activeIndex to be out of bound', async () => {
           const el = await fixture(html`
-            <${tag} has-no-default-selected autocomplete="list">
-              <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-            </${tag}>
+            <${tags.host} has-no-default-selected autocomplete="list">
+              <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+            </${tags.host}>
           `);
           expect(() => {
             el.activeIndex = -1;
@@ -1441,10 +1476,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('unsets checked on other options when option becomes checked', async () => {
           const el = await fixture(html`
-            <${tag}>
-              <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const options = el.formElements;
           options[0].checked = true;
@@ -1457,10 +1492,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('unsets active on other options when option becomes active', async () => {
           const el = await fixture(html`
-            <${tag}>
-              <${optionTag} active .choiceValue=${10}>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} active .choiceValue=${10}>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
           const options = el.formElements;
           expect(options[0].active).to.be.true;
@@ -1473,10 +1508,10 @@ export function runListboxMixinSuite(customConfig = {}) {
       describe('Interaction states', () => {
         it('becomes dirty if value changed once', async () => {
           const el = await fixture(html`
-            <${tag}>
-              <${optionTag} .choiceValue=${10}>Item 1</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} .choiceValue=${10}>Item 1</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
 
           expect(el.dirty).to.be.false;
@@ -1486,17 +1521,17 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         it('is prefilled if there is a value on init', async () => {
           const el = await fixture(html`
-            <${tag}>
-              <${optionTag} checked .choiceValue=${'10'}>Item 1</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} checked .choiceValue=${'10'}>Item 1</${tags.option}>
+            </${tags.host}>
           `);
           expect(el.prefilled).to.be.true;
 
           const elEmpty = await fixture(html`
-            <${tag}>
-              <${optionTag} .choiceValue=${null}>Please select a value</${optionTag}>
-              <${optionTag} .choiceValue=${'10'}>Item 1</${optionTag}>
-            </${tag}>
+            <${tags.host}>
+              <${tags.option} .choiceValue=${null}>Please select a value</${tags.option}>
+              <${tags.option} .choiceValue=${'10'}>Item 1</${tags.option}>
+            </${tags.host}>
           `);
           expect(elEmpty.prefilled).to.be.false;
         });
@@ -1506,10 +1541,10 @@ export function runListboxMixinSuite(customConfig = {}) {
       describe('Validation', () => {
         it('can be required', async () => {
           const el = await fixture(html`
-            <${tag} .validators=${[new Required()]}>
-              <${optionTag} .choiceValue=${null}>Please select a value</${optionTag}>
-              <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-            </${tag}>
+            <${tags.host} .validators=${[new Required()]}>
+              <${tags.option} .choiceValue=${null}>Please select a value</${tags.option}>
+              <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+            </${tags.host}>
           `);
 
           expect(el.hasFeedbackFor).to.include('error');
@@ -1531,15 +1566,15 @@ export function runListboxMixinSuite(customConfig = {}) {
           { type: 'visacard', label: 'Visa Card', amount: 0, active: false },
         ];
         const el = await fixture(html`
-          <${tag} label="Favorite color" name="color">
+          <${tags.host} label="Favorite color" name="color">
             ${objs.map(
               obj => html`
-                <${optionTag} .modelValue=${{ value: obj, checked: false }}
-                  >${obj.label}</${optionTag}
+                <${tags.option} .modelValue=${{ value: obj, checked: false }}
+                  >${obj.label}</${tags.option}
                 >
               `,
             )}
-          </${tag}>
+          </${tags.host}>
         `);
         el.setCheckedIndex(0);
         expect(el.modelValue).to.deep.equal({
@@ -1564,10 +1599,10 @@ export function runListboxMixinSuite(customConfig = {}) {
         let properlyInstantiated = false;
 
         try {
-          const el = document.createElement(cfg.tagString);
-          const optionsEl = document.createElement('lion-options');
+          const el = document.createElement(hostTagString);
+          const optionsEl = document.createElement(optionsTagString);
           optionsEl.slot = 'input';
-          const optionEl = document.createElement(cfg.optionTagString);
+          const optionEl = document.createElement(optionTagString);
           optionsEl.appendChild(optionEl);
           el.appendChild(optionsEl);
           properlyInstantiated = true;
@@ -1580,10 +1615,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('can be instantiated without options', async () => {
         const el = await fixture(html`
-          <${tag} name="foo">
-            <${optionTag} .choiceValue=${10} checked>Item 1</${optionTag}>
-            <${optionTag} .choiceValue=${20}>Item 2</${optionTag}>
-          </${tag}>
+          <${tags.host} name="foo">
+            <${tags.option} .choiceValue=${10} checked>Item 1</${tags.option}>
+            <${tags.option} .choiceValue=${20}>Item 2</${tags.option}>
+          </${tags.host}>
         `);
         const { _listboxNode } = getListboxMembers(el);
 
@@ -1597,17 +1632,17 @@ export function runListboxMixinSuite(customConfig = {}) {
           child => child.nodeName !== 'STYLE',
         );
         expect(childrenOtherThanStyle.length).to.equal(2);
-        expect(childrenOtherThanStyle[0].tagName).to.equal(cfg.optionTagString.toUpperCase());
+        expect(childrenOtherThanStyle[0].tagName).to.equal(optionTagString.toUpperCase());
       });
     });
 
     describe('Href Options', () => {
       it('allows anchors to be clicked when a [href] attribute is present', async () => {
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag}>Google</${optionTag}>
-            <${optionTag} .href=${'https://duckduckgo.com'}>DuckDuck Go</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option}>Google</${tags.option}>
+            <${tags.option} .href=${'https://duckduckgo.com'}>DuckDuck Go</${tags.option}>
+          </${tags.host}>
         `);
 
         const { _listboxNode } = getListboxMembers(el);
@@ -1624,10 +1659,10 @@ export function runListboxMixinSuite(customConfig = {}) {
 
       it('does not allow anchors to be clicked when a [href] attribute is not present', async () => {
         const el = await fixture(html`
-          <${tag}>
-            <${optionTag}>Google</${optionTag}>
-            <${optionTag} .href=${'https://duckduckgo.com'}>DuckDuck Go</${optionTag}>
-          </${tag}>
+          <${tags.host}>
+            <${tags.option}>Google</${tags.option}>
+            <${tags.option} .href=${'https://duckduckgo.com'}>DuckDuck Go</${tags.option}>
+          </${tags.host}>
         `);
 
         const { _listboxNode } = getListboxMembers(el);
@@ -1679,20 +1714,21 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         render() {
           return html`
-            <${tag} id="withMap">
+            <${tags.host} id="withMap">
               ${this.options.map(
-                option => html` <lion-option .choiceValue="${option}">${option}</lion-option> `,
+                option =>
+                  html` <${tags.option} .choiceValue="${option}">${option}</${tags.option}> `,
               )}
-            </${tag}>
-            <${tag} id="withRepeat">
+            </${tags.host}>
+            <${tags.host} id="withRepeat">
               ${repeat(
                 this.options,
                 (/** @type {string} */ option) => option,
                 (/** @type {string} */ option) => html`
-                  <lion-option .choiceValue="${option}">${option}</lion-option>
+                  <${tags.option} .choiceValue="${option}">${option}</${tags.option}>
                 `,
               )}
-            </${tag}>
+            </${tags.host}>
           `;
         }
       }
@@ -1761,11 +1797,12 @@ export function runListboxMixinSuite(customConfig = {}) {
 
         render() {
           return html`
-            <${tag} id="listbox">
+            <${tags.host} id="listbox">
               ${this.options.map(
-                option => html` <lion-option .choiceValue="${option}">${option}</lion-option> `,
+                option =>
+                  html` <${tags.option} .choiceValue="${option}">${option}</${tags.option}> `,
               )}
-            </${tag}>
+            </${tags.host}>
           `;
         }
       }

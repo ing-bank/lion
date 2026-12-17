@@ -4,6 +4,7 @@ import { expect, fixture, html, unsafeStatic } from '@open-wc/testing';
 
 import { getFormControlMembers } from '@lion/ui/form-core-test-helpers.js';
 import sinon from 'sinon';
+import { resolveSuiteTag } from '../../../core/test-helpers/resolveSuiteTag.js';
 
 class ChoiceInput extends ChoiceInputMixin(LionInput) {
   constructor() {
@@ -11,18 +12,25 @@ class ChoiceInput extends ChoiceInputMixin(LionInput) {
     this.type = 'checkbox';
   }
 }
-customElements.define('choice-group-input', ChoiceInput);
 
 /**
- * @param {{ tagString?:string, tagType?: string}} config
+ * @param {EventTarget | null} actualTarget
+ * @param {EventTarget} expectedTarget
+ * @param {string} description
+ */
+function expectEventTarget(actualTarget, expectedTarget, description) {
+  expect(actualTarget === expectedTarget, description).to.be.true;
+}
+
+/**
+ * `tagString`, `klass` and the older role tag keys are deprecated: pass `classes` instead (Lion
+ * itself uses `classes` everywhere).
+ * @param {{ classes?: Record<string, CustomElementConstructor>, tagString?:string, tagType?: string}} config
  * @deprecated
  */
-export function runChoiceInputMixinSuite({ tagString } = {}) {
-  const cfg = {
-    tagString: tagString || 'choice-group-input',
-  };
-
-  const tag = unsafeStatic(cfg.tagString);
+export function runChoiceInputMixinSuite({ classes = {}, tagString: legacyTagString } = {}) {
+  const tagString = resolveSuiteTag(classes?.host, legacyTagString, ChoiceInput);
+  const tag = unsafeStatic(tagString);
   describe(`ChoiceInputMixin: ${tagString}`, () => {
     it('is hidden when attribute hidden is true', async () => {
       const el = /** @type {ChoiceInput} */ (await fixture(html`<${tag} hidden></${tag}>`));
@@ -117,13 +125,13 @@ export function runChoiceInputMixinSuite({ tagString } = {}) {
       const { _inputNode, _labelNode } = getFormControlMembers(el);
 
       el.click();
-      expect(spy.args[0][0].target).to.equal(el);
+      expectEventTarget(spy.args[0][0].target, el, 'host click event target');
       expect(spy.callCount).to.equal(1);
       _labelNode.click();
-      expect(spy.args[1][0].target).to.equal(_labelNode);
+      expectEventTarget(spy.args[1][0].target, _labelNode, 'label click event target');
       expect(spy.callCount).to.equal(2);
       _inputNode.click();
-      expect(spy.args[2][0].target).to.equal(_inputNode);
+      expectEventTarget(spy.args[2][0].target, _inputNode, 'input click event target');
       expect(spy.callCount).to.equal(3);
     });
 

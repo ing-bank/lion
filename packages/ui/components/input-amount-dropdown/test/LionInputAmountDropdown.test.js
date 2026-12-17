@@ -1,5 +1,5 @@
 import { mimicUserChangingDropdown } from '@lion/ui/input-amount-dropdown-test-helpers.js';
-import { runInputAmountDropdownSuite } from '@lion/ui/input-amount-dropdown-test-suites.js';
+import { runInputAmountDropdownSuite } from '@lion/ui/test-suites/input-amount-dropdown.js';
 import { LionInputAmountDropdown } from '@lion/ui/input-amount-dropdown.js';
 import { Required } from '@lion/ui/form-core.js';
 import { aTimeout, expect, fixture } from '@open-wc/testing';
@@ -64,9 +64,10 @@ class WithFormControlInputAmountDropdown extends ScopedElementsMixin(LionInputAm
 runInputAmountDropdownSuite();
 
 describe('WithFormControlInputAmountDropdown', () => {
-  // @ts-expect-error
   // Runs it for LionSelectRich, which uses .modelValue/@model-value-changed instead of .value/@change
-  runInputAmountDropdownSuite({ klass: WithFormControlInputAmountDropdown });
+  runInputAmountDropdownSuite({
+    classes: { host: WithFormControlInputAmountDropdown },
+  });
 
   it('focuses the textbox right after selection if selected via opened dropdown if interaction-mode is mac', async () => {
     class InputAmountDropdownMac extends LionInputAmountDropdown {

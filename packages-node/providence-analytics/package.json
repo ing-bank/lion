@@ -1,6 +1,6 @@
 {
   "name": "providence-analytics",
-  "version": "0.19.4",
+  "version": "0.23.0",
   "description": "Providence is the 'All Seeing Eye' that measures effectivity and popularity of software. Release management will become highly efficient due to an accurate impact analysis of (breaking) changes",
   "license": "MIT",
   "author": "ing-bank",
@@ -12,10 +12,25 @@
   },
   "type": "module",
   "exports": {
-    ".": "./src/index.js",
-    "./cli.js": "./src/cli/index.js",
-    "./utils.js": "./src/program/utils/index.js",
-    "./analyzers.js": "./src/program/analyzers/index.js",
+    ".": {
+      "types": "./dist-types/src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./types.js": {
+      "types": "./dist-types/types/index.d.ts"
+    },
+    "./cli.js": {
+      "types": "./dist-types/src/cli/index.d.ts",
+      "default": "./src/cli/index.js"
+    },
+    "./utils.js": {
+      "types": "./dist-types/src/program/utils/index.d.ts",
+      "default": "./src/program/utils/index.js"
+    },
+    "./analyzers.js": {
+      "types": "./dist-types/src/program/analyzers/index.d.ts",
+      "default": "./src/program/analyzers/index.js"
+    },
     "./docs/*": "./docs/*"
   },
   "main": "./src/index.js",
@@ -23,6 +38,7 @@
     "providence": "./src/cli/index.js"
   },
   "files": [
+    "dist-types",
     "src",
     "types"
   ],
@@ -34,30 +50,22 @@
     "publish-docs": "node ../../packages-node/publish-docs/src/cli.js --github-url https://github.com/ing-bank/lion/ --git-root-dir ../../",
     "test:node": "npm run test:node:unit && npm run test:node:e2e",
     "test:node:e2e": "mocha './test-node/**/*.e2e.js' --timeout 60000",
-    "test:node:unit": "mocha './{test-node,src}/**/*.test.js'"
+    "test:node:unit": "mocha './{test-node,src}/**/*.test.js'",
+    "types": "wireit"
   },
   "dependencies": {
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "commander": "^2.20.3",
-    "globby": "^16.1.0",
     "oxc-parser": "0.137.0",
+    "oxc-resolver": "^1.12.0",
     "parse5": "^8.0.0",
     "semver": "^7.7.3"
   },
   "optionalDependencies": {
-    "@babel/parser": "^7.29.0",
-    "@babel/plugin-syntax-import-assertions": "^7.28.6",
-    "@swc/core": "~1.10.12"
+    "@babel/parser": "^7.29.0"
   },
   "devDependencies": {
-    "@babel/parser": "^7.29.0",
-    "@babel/plugin-syntax-import-assertions": "^7.28.6",
     "@babel/traverse": "^7.29.0",
-    "@swc/core": "~1.10.12",
-    "@types/inquirer": "^9.0.9",
+    "@rollup/plugin-node-resolve": "^16.0.3",
     "@types/mocha": "^10.0.10",
-    "@web/dev-server": "^0.4.6",
-    "@web/dev-server-core": "^0.7.5",
     "lit-element": "^4.1.1",
     "mock-fs": "^5.5.0"
   },
@@ -73,17 +81,46 @@
     "software"
   ],
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   },
   "publishConfig": {
     "access": "public"
   },
   "comments": {
     "dependencies": {
-      "@rollup/plugin-node-resolve": "Move to devDep (for mocking require.resolve) later and use require.resolve for prod later",
-      "commander": "Can't be easily moved to latest. Move to parseArgs from node:util later",
+      "@babel/parser": "Lazily imported by AstService (the `--fallback-to-babel` parser) and referenced from the emitted declarations, so optional",
+      "@rollup/plugin-node-resolve": "Dev-only: the suites mock the file system with mock-fs, which a native resolver cannot see, so test-helpers swaps it in through importResolver.setResolver",
       "oxc-parser": "Pin it as long as the api is unstable, to prevent unpredictable behavior",
+      "oxc-resolver": "Resolves import specifiers from a directory (exporter.sync(dir, specifier)) with the ESM conditions and `module` field, at ~0.008ms/call versus ~1.7ms/call for a fresh @rollup/plugin-node-resolve instance; miniDevServer (src/program/utils/mini-dev-server.js) reuses it to resolve bare specifiers for the browser",
       "semver": "Only needed for one check. Create internal util later"
+    },
+    "devDependencies": {
+      "lit-element": "Only the optional dashboard (providence dashboard) needs it in the browser; the dashboard is served by our own dev server (src/dashboard/server.js + miniDevServer) since we dropped @web/dev-server"
+    }
+  },
+  "imports": {
+    "#analyzers/*": "./src/program/analyzers/*",
+    "#cli/*": "./src/cli/*",
+    "#core/*": "./src/program/core/*",
+    "#dashboard/*": "./src/dashboard/*",
+    "#program/*": "./src/program/*",
+    "#test-helpers/*": "./test-helpers/*",
+    "#types/*": "./types/*",
+    "#utils/*": "./src/program/utils/*"
+  },
+  "wireit": {
+    "types": {
+      "command": "tsc --build --pretty",
+      "files": [
+        "src",
+        "types",
+        "test-node",
+        "test-helpers",
+        "tsconfig.json"
+      ],
+      "output": [
+        "dist-types/**"
+      ]
     }
   }
 }

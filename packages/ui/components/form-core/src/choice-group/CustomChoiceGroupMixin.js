@@ -22,8 +22,10 @@ function ensureArray(value) {
  */
 // prettier-ignore
 const CustomChoiceGroupMixinImplementation = /** @type {CustomChoiceGroupMixin} */ (superclass =>
-  // @ts-ignore https://github.com/microsoft/TypeScript/issues/36821#issuecomment-588375051
   class CustomChoiceGroupMixin extends ChoiceGroupMixin(superclass) {
+    /**
+     * @type {any}
+     */
     static get properties() {
       return {
         allowCustomChoice: {

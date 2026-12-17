@@ -53,7 +53,7 @@ export class DatepickerInputObject {
 
   get overlayEl() {
     // @ts-expect-error not supposed to call _overlayCtrl publicly here on this.el
-    return /** @type {LitElement} */ (this.el._overlayCtrl.contentNode);
+    return /** @type {import('lit').LitElement} */ (this.el._overlayCtrl.contentNode);
   }
 
   get overlayHeadingEl() {
@@ -69,8 +69,10 @@ export class DatepickerInputObject {
   }
 
   get calendarEl() {
-    // @ts-ignore [allow-protected] in test
-    return /** @type {import('@lion/calendar').LionCalendar} */ (this.el && this.el._calendarNode);
+    return /** @type {import('../../calendar/src/LionCalendar.js').LionCalendar} */ (
+      // @ts-ignore [allow-protected] in test
+      this.el && this.el._calendarNode
+    );
   }
 
   /**
@@ -78,6 +80,29 @@ export class DatepickerInputObject {
    */
   get calendarObj() {
     return this.calendarEl && new CalendarObject(this.calendarEl);
+  }
+
+  /**
+   * The overlay's own markup. These getters are the seam an extension layer overrides when it
+   * renders its own overlay frame instead of Lion's `.calendar-overlay`; the suites assert only
+   * through this object, never by querying that markup themselves.
+   */
+  get overlayRootEl() {
+    return /** @type {HTMLElement|null} */ (
+      this.el?.shadowRoot?.querySelector('.calendar-overlay') ?? null
+    );
+  }
+
+  get overlayHeaderEl() {
+    return /** @type {HTMLElement|null} */ (
+      this.el?.shadowRoot?.querySelector('.calendar-overlay__header') ?? null
+    );
+  }
+
+  get overlayCloseButtonContainerEl() {
+    return /** @type {HTMLElement|null} */ (
+      this.el?.shadowRoot?.querySelector('.calendar-overlay__close-button') ?? null
+    );
   }
 
   /**

@@ -1,5 +1,230 @@
 # @lion/ui
 
+## 0.27.0
+
+### Minor Changes
+
+- 6859179: [browser support] drop support for browsers without `<dialog>.showModal()`.
+
+  A modal overlay is opened as a native modal dialog: the browser then keeps the keyboard focus inside it and
+  makes the rest of the page unreachable, which is also why a screen reader does not read that other content.
+  The library never had a fallback for browsers that cannot do this - the platform capability _is_ the
+  mechanism - so the support policy now states what the implementation requires instead of leaving it
+  implicit. Safari 16 is the oldest supported browser; Chrome, Edge and Firefox are supported for their last
+  four versions. This is recorded in `.browserslistrc`.
+
+### Patch Changes
+
+- 90eeca3: [button] a keyboard click needs its keydown on the button too. A keyup on its own, for example after a closing dialog moves the focus back to its lion-button invoker, no longer clicks it (#2555).
+- 65b8580: Make the combobox and steps suites work with renamed children, and let pagination suites query custom navigation elements and await deferred click handlers.
+
+  Allow combobox suites to configure label-property options before their values are formatted, including dynamically rendered options.
+
+  Make collapsible suite height fixtures independent of text wrapping and await switch host updates before asserting inner button events.
+
+  Configure pagination, calendar and datepicker suite page objects consistently through `pageObjects: { host: MyPageObject }`.
+
+  Build shared-suite fixtures from constructors without importing definition entry points or registering fixed global custom-element names.
+
+  Restore inherited SelectRich option-position accessibility updates when options are added, removed or reordered.
+
+- 1a35b59: [form-core] Keep registered fields in DOM order when groups are moved, fixing keyboard navigation and option positions in grouped country dropdowns.
+
+  Registration and removal remain synchronous. DOM ordering and listbox option positions are reconciled once per microtask batch, before the next browser paint.
+
+- aeb07b9: Fix the issue regarding async suggestion in combobox
+
+## 0.26.0
+
+### Minor Changes
+
+- 8b1e534: [test-suites] make every component's tests reusable: 35 public `*-test-suites.js` entry points and a `classes` map per runner (`host` for the element under test plus a key per role a composite renders), so a subclasser or extension layer hands the suite its own classes and runs Lion's guarantees against them; injectable page objects and a documented contract included. `klass`, `tagString` and the older role tag keys keep working as deprecated fallbacks
+- bcc572f: Keep provided amount dropdown preferred currency order
+
+### Patch Changes
+
+- 961193a: Use the current Providence analytics workspace version so import/export map helpers and build scripts
+  resolve its utilities and type declarations consistently.
+
+- df9d634: [input-amount] fix rounding of big numbers (20+ digits) resulting in `NaN`
+- 1f9f7f9: [core] make the ScopedElementsMixin typings independent of how npm hoists lit-element
+- f3b059c: [textarea] use the slotted textarea as `_inputNode` when another element (for example from a browser extension) is also slotted as input
+
+## 0.25.0
+
+### Minor Changes
+
+- 5b7a9bd: `restorePhoneUtilManager()` now restores the real `PhoneUtilManager.isLoaded` getter and original `loadComplete` promise. Its public name and
+  zero-argument signature are unchanged. Previously it restored a boolean captured at module import,
+  often `false`, accidentally leaving real parsing and formatting disabled after mock cleanup.
+
+  Tests using the real parser should await the real `PhoneUtilManager.loadComplete` before mocking
+  or after restoration and assert the actual normalized model/display values. For example, the
+  loaded parser normalizes `+32 6 12345678` to `+32612345678`, displayed as `(+32)612345678` with
+  parentheses formatting. Tests intentionally exercising the unloaded/no-parsing state should keep
+  an explicit `mockPhoneUtilManager()` scoped to those assertions and restore it afterward.
+
+  This helper correction does not change production parsing or formatting code and does not affect
+  production users who do not use these test helpers. The awesome-phonenumber/libphonenumber metadata
+  updates introduced in the 0.23.x line are separate: real-loaded comparisons for the fixtures above
+  produced identical results before and after the upgrade. Their changed test expectations are
+  exposed by fixing mock restoration, not evidence that all telephone outputs are identical across
+  metadata versions.
+
+### Patch Changes
+
+- b60e2fd: Restore public listbox focus-node access and legacy TypeScript slot-accessor overrides.
+  The select-rich focus-node override is also public to match its restored public base member.
+  Keep custom overlay invokers clickable when no focusable light-DOM descendant exists,
+  and allow removing overlay content after teardown without retaining detached wrappers.
+  Keep declaration postprocessing in a single build-only script, excluded from the npm package.
+
+## 0.24.0
+
+### Minor Changes
+
+- 1c0f886: Update lit to 3.3.3, with one copy of it for the astro side.
+
+  `lit` moves from `^3.1.2` to `^3.3.3`, and the portal's line is pinned to a single copy in the root
+  `overrides` (`lit` 3.3.3 with `lit-element` 4.2.2, `lit-html` 3.3.3, `@lit/reactive-element` 2.1.2).
+  Before this the install carried several lit lines at once - the root 3.x next to 2.8.0 copies inside
+  `@lion/*` and `@rocket/*` - and which one an Astro island's module graph resolved varied per page
+  load, while `@lit-labs/ssr-client`'s hydration support patches exactly one `LitElement`. When it had
+  patched a copy that the element did not extend, the island rendered a second copy of its template
+  beside the server-rendered shadow root instead of hydrating it: a duplicated table of contents on the
+  docs pages, on 3 out of 6 page loads. One copy for the portal means the support reaches its islands,
+  and server-rendered pages hydrate their markup the way they are meant to.
+
+  The lit 2 era packages keep the line they were built against. This repo still runs on rocket next to
+  astro, so `@lion/*` (except `@lion/ui`) and `@rocket/*` are scoped in the same `overrides` to `lit`
+  2.8.0 with `lit-html` 2.8.0, `lit-element` 3.3.3 and `@lit/reactive-element` 1.6.3 - upgrading those
+  to lit 3 is a migration of its own, not a side effect of this one. The resolution was checked for the
+  combination that would break them: 0 of the 8 lit copies in the tree pair a `lit` 2.8.0 with a
+  `lit-html` 3.x.
+
+## 0.23.1
+
+### Patch Changes
+
+- 45117d6: Fix generic validation mixin composition through SlotMixin while preserving deduped
+  subclass accessors, constructor arguments and static members. Allow LionOption
+  subclasses to return nested Lit style arrays without changing runtime behavior.
+- 6bcedef: Preserve the superclass type when reapplying `SlotMixin` to an already slotted component.
+  This prevents TypeScript 4.7 from treating `slots` as a property instead of an accessor when
+  subclassing, for example, `SlotMixin(LionSelectRich)`. Runtime behavior is unchanged.
+- 534c957: Fix npm installation failures by rebuilding the temporary phone-number fork from
+  pinned sources and shipping the generated library inside Lion, without a phone
+  runtime or bundled dependency. Preserve libphonenumber v9.0.41 metadata, including
+  French Guiana premium-rate numbers. Internal imports need no consumer configuration.
+- 462d544: Fix the issue that showing overlay scrolls the page to the top on Safari
+
+## 0.23.0
+
+### Minor Changes
+
+- 392201c: Add the menu system to `@lion/ui`: `<lion-menu>`, `<lion-item>` and `<lion-menuitem>`, built on the
+  shared `InteractiveListMixin`, plus the `MultiLevelListMixin` and `MoreButtonMenuMixin` building
+  blocks. Menus, listboxes, toolbars and trees now share one keyboard-navigable interactive-list
+  implementation (roving tabindex, activedescendant, type-ahead, wrap-around, multi-level lists and
+  the "more" button pattern).
+
+  Consumers get `LionMenu`, `LionItem` and `LionMenuitem` from `@lion/ui/exports/menu.js`, the
+  `lion-menu`/`lion-item`/`lion-menuitem` element definitions, and `runInteractiveListMixinSuite`,
+  `runMultiLevelListMixinSuite` and `runLionMenuInteractionsSuite` for their own test suites.
+
+  Overlays gained the pieces the menu builds on:
+  - `OverlayConfig` accepts `placementMode: 'custom'`, `syncChildrenCloseState`,
+    `elementToFocusOnShow`, `isActivated` and `requireConnectedNodes`; the unused internal
+    `_noDialogEl` flag is gone.
+  - `withClickInteraction` and `withHoverInteraction` are exported from
+    `@lion/ui/exports/overlays.js` (they were internal visibility-trigger partials).
+
+  The interactive-list api speaks the [focusgroup](https://open-ui.org/components/focusgroup.explainer/)
+  vocabulary, so implementations that follow the platform proposal recognise the names: `axis`
+  (`'block'` default / `'inline'`) replaces `orientation` (`vertical`/`horizontal`),
+  `wrap` replaces `rotateKeyboardNavigation` and `multiple` replaces `multipleChoice`.
+  `hasNoDefaultSelected` (the initial selectedness the platform calls "default selected", and the same
+  property `ListboxMixin` exposes) replaces `noPreselect`; `selectionFollowsFocus` stays, it is the
+  ARIA APG term for exactly that behaviour.
+
+### Patch Changes
+
+- fb55824: [input-amount] add option to set currencyLabel as a symbol
+- 23610da: OverlayController: fix `TypeError` (`appendChild` argument is not a Node) when a `contentWrapperNode` that is not connected yet (e.g. in a host that is not attached to the document) wraps a projected slot and the controller is re-initialized via `updateConfig`. The relocated slot is now captured before the DOM is mutated and restored at its original position on cleanup.
+- 163e149: Update phone-number validation metadata to libphonenumber v9.0.41, including French Guiana premium-rate numbers, using a temporary bundled awesome-phonenumber build until an upstream release includes the metadata.
+- 0996264: [combobox] sync the checked option label to the textbox on overlay close while the input is focused (autocomplete list/none)
+- 6611298: Prevent closed select-rich options from scrolling the page during element upgrade or type-ahead selection.
+
+## 0.22.0
+
+### Minor Changes
+
+- b20f8f7: Combobox will correctly fire model-value-changed when text box value is leading
+- 11097cc: Fix: Initial model value takes initialModelValue.amount when available
+- c2612e3: Restore the visibility of private and protected members in the published declarations.
+
+  TypeScript 7 no longer emits the JSDoc `@private`/`@protected` modifier for a member that is declared
+  only by an assignment inside the constructor. Where TS 4.9.5 emitted `private __data;`, TS 7 emitted
+  `__data;` - so private members became public and untyped ones, and any consumer that does not set
+  `skipLibCheck` reported `TS7008: Member '...' implicitly has an 'any' type` (42 such errors in a
+  representative consumer, 0 before).
+
+  The affected members are restored by `scripts/postprocess-declarations.js`, which is wired into
+  `wireit.types` right after `tsc` and re-attaches the modifier from the emitted JSDoc: the six Lit reactive properties, which cannot take a field
+  without shadowing the accessor Lit installs (everything else is declared in the sources now), byte-for-byte the
+  TS 4.9.5 output (`private x;`, `protected y: T;`). It touches no source and
+  therefore has no runtime impact - which is what makes it the only route for the members that are Lit
+  reactive properties, where a class-body field would shadow the accessor Lit installs on the prototype.
+  The script is a temporary workaround for the TS 7 declaration emit (upstream issue linked in its
+  header) and can be deleted once that is fixed.
+
+  Consumers that type-check the published declarations with `skipLibCheck: false`:
+  **15 errors** with the TS 4.9.5 emit -> **49** with the TS 7 emit before these fixes -> **0** now
+  (0 x TS7008 in the last two, 42 x before), measured on TS 7 and on TS 4.7.4. Neither a consumer nor
+  Lion's own build needs the flag any more: it is removed from the root tsconfig, and the one third-party
+  declaration that required it (`@open-wc/semantic-dom-diff`, pinned to 0.21.0 through an override, which
+  replaces the patch its 0.20.1 needed) no longer does. The rest of the work was in the declarations: four
+  member kinds that disagreed across the hand-written Hosts, and a protected member named in a validator
+  declaration's signature. With that, the hand-written Hosts publish exactly the visibility they did under
+  TS 4.9.5 - all 21 emitted `types/*.d.ts` files match the 4.9.5 emit member for member.
+
+  Also: the `*-translations/*` export subpaths now expose `types`, so consumers no longer get TS7016 for
+  `@lion/ui/<component>-translations/<locale>.js`.
+
+- 986da77: Migrate the type build to TypeScript 7.
+
+  Emitted declarations are now produced by TS 7 and no longer need the post-build correction
+  script, which has been removed - the script file, its npm script, the `wireit.types` chain
+  and the rationale docs. TS 7 emits portable specifiers itself (`lit`,
+  `@open-wc/scoped-elements/lit-element.js`), and type-checks this package about 6x faster
+  (measured cold `tsc --build --force` of singleton-manager + ui: 4.9.5 29.1s/30.2s vs
+  7.0.2 4.8s/4.2s; both emitting 972 declarations).
+
+  Also fixed: declarations that were invalid under TS 7 while valid under 4.9.5
+  (`export { undefined as X }` from post-class statics, now hoisted into the class bodies);
+  the un-done TS 4.9 -> 5.x migration (`super.<field>` access, mixin signatures, and
+  `suppressImplicitAnyIndexErrors` which TS 5.5 removed); and JSDoc/JS constructs TS 7 parses
+  differently (bare `?` type arguments, values used as types, `@readonly` on getters).
+
+  The published entry points are unaffected: across all 67 `dist-types/exports/` barrels the
+  exported names and re-export targets are identical (0 differences). 66 of them differ
+  textually only in the quote style of their re-export specifiers (`"..."` under 4.9.5,
+  `'...'` under TS 7). Declaration _forms_ can differ too - TS 7 writes
+  `export declare const f: (..) => T` where 4.9.5 wrote `export function f(..): T`, with the same
+  name and signature - which is not observable to consumers.
+
+### Patch Changes
+
+- 61b5adb: [form-core] gate FormGroup feedback visibility on interaction state
+
+  `FormGroupMixin` (lion-form, lion-fieldset) no longer sets `aria-invalid="true"` / `shows-feedback-for="error"` before user interaction when the group merely contains invalid children (e.g. a pristine `Required` field). The group now applies the same feedback-visibility rule as fields and choice groups (`(touched && dirty) || prefilled || submitted`) via a `_showFeedbackConditionFor` override, so `aria-invalid` aligns with actually visible errors again. `hasFeedbackFor` and `validationStates` keep reflecting the group's (in)validity.
+
+- 2697313: Prevent select-rich teardown from failing before its overlay controller is initialized.
+- c908251: Add JetBrains web-types generation and metadata to package.json
+- 20a718a: [validate] guard ValidateMixin's `showsFeedbackFor` custom converters
+
+  Fixes a crash (`Uncaught TypeError: can't access property "split", value is null`) in `ValidateMixin` when the reflected `shows-feedback-for` attribute is removed from the host element by external code (e.g. Storybook), instead of being set to the empty string. The `fromAttribute` custom converter now falls back to `[]`.
+
 ## 0.21.1
 
 ### Patch Changes

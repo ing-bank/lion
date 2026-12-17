@@ -1,6 +1,6 @@
 import fs from 'fs';
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { globby } from 'globby';
+import { fsGlob } from 'providence-analytics/utils.js';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { createModuleGraph } from '@thepassle/module-graph';
 // eslint-disable-next-line import/no-extraneous-dependencies
@@ -9,11 +9,13 @@ import { create, ts } from '@custom-elements-manifest/analyzer';
 import { litPlugin } from '@custom-elements-manifest/analyzer/src/features/framework-plugins/lit/lit.js';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { generateCustomData } from 'cem-plugin-vs-code-custom-data-generator';
+// eslint-disable-next-line import/no-extraneous-dependencies
+import { customElementJetBrainsPlugin } from 'custom-element-jet-brains-integration';
 
 /**
  * Find all entrypoints for lion to create the CEM from
  */
-const globs = await globby('./exports/**/*.js');
+const globs = await fsGlob('exports/**/*.js');
 
 /**
  * Based on the entrypoints, create a module graph including @lion/ui dependency
@@ -68,7 +70,6 @@ const cem = create({
   modules,
   plugins: [
     ...litPlugin(),
-    generateCustomData(),
     {
       packageLinkPhase({ customElementsManifest }) {
         for (const definition of customElementsManifest.modules) {
@@ -100,6 +101,8 @@ const cem = create({
         }
       },
     },
+    generateCustomData(),
+    customElementJetBrainsPlugin(),
   ],
 });
 

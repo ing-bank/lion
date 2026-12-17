@@ -2,7 +2,7 @@ import { mimicUserChangingDropdown } from '@lion/ui/input-tel-dropdown-test-help
 import {
   runInputTelDropdownSuite,
   runInputTelDropdownParenthesesSuite,
-} from '@lion/ui/input-tel-dropdown-test-suites.js';
+} from '@lion/ui/test-suites/input-tel-dropdown.js';
 import { LionInputTelDropdown } from '@lion/ui/input-tel-dropdown.js';
 import { aTimeout, expect, fixture } from '@open-wc/testing';
 import { LionSelectRich } from '@lion/ui/select-rich.js';
@@ -64,14 +64,17 @@ class WithFormControlInputTelDropdown extends ScopedElementsMixin(LionInputTelDr
 }
 
 runInputTelDropdownSuite();
-// @ts-ignore
-runInputTelDropdownSuite({ klass: LionInputTelDropdown, hasParentheses: true });
+runInputTelDropdownSuite({
+  classes: { host: LionInputTelDropdown },
+  hasParentheses: true,
+});
 runInputTelDropdownParenthesesSuite();
 
 describe('WithFormControlInputTelDropdown', () => {
-  // @ts-expect-error
   // Runs it for LionSelectRich, which uses .modelValue/@model-value-changed instead of .value/@change
-  runInputTelDropdownSuite({ klass: WithFormControlInputTelDropdown });
+  runInputTelDropdownSuite({
+    classes: { host: WithFormControlInputTelDropdown },
+  });
 
   it("it doesn't set the country as modelValue, only as viewValue", async () => {
     const el = /** @type {LionInputTelDropdown} */ (

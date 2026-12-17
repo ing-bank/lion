@@ -13,6 +13,10 @@ const matchA11ySpanReverseFns = new WeakMap();
 // TODO: make ListboxOverlayMixin that is shared between SelectRich and Combobox
 // TODO: extract option matching based on 'typed character cache' and share that logic
 // on Listbox or ListNavigationWithActiveDescendantMixin
+// TODO: this component inherits `multipleChoice` (ChoiceGroupMixin) and `rotateKeyboardNavigation`
+// (ListboxMixin) and reads both in many places. When those are renamed to `multiple` and `wrap`, move
+// these usages to the new names in the same release; the deprecated aliases only exist for consumers.
+// See the TODO at the top of ../../listbox/src/ListboxMixin.js.
 
 /**
  * @typedef {import('@lion/ui/listbox.js').LionOption} LionOption
@@ -413,6 +417,42 @@ export class LionCombobox extends LocalizeMixin(OverlayMixin(CustomChoiceGroupMi
     this.allowCustomChoice = !value;
   }
 
+  /**
+   * For optimal support, we allow aria v1.1 on newer browsers
+   * @type {'1.1'|'1.0'}
+   * @protected
+   */
+  _ariaVersion;
+
+  /**
+   * @private
+   */
+  __prevCboxValueNonSelected;
+
+  /**
+   * @private
+   */
+  __prevCboxValue;
+
+  /**
+   * Tracks modelValue across autocompletion cycles so a manual model-value-changed event can be
+   * dispatched for custom (unmatched) values, independent of autocomplete mode.
+   * @private
+   */
+  __prevModelValueForCustomEvent;
+
+  /**
+   * @type {boolean}
+   * @private
+   */
+  __hadUserIntendsInlineAutoFill;
+
+  /**
+   * @type {boolean}
+   * @private
+   */
+  __listboxContentChanged;
+
   constructor() {
     super();
     /**
@@ -449,11 +489,6 @@ export class LionCombobox extends LocalizeMixin(OverlayMixin(CustomChoiceGroupMi
      */
     this.selectionFollowsFocus = true;
     this.defaultValidators.push(new MatchesOption());
-    /**
-     * For optimal support, we allow aria v1.1 on newer browsers
-     * @type {'1.1'|'1.0'}
-     * @protected
-     */
     this._ariaVersion = browserDetection.isChromium ? '1.1' : '1.0';
     /**
      * @configure ListboxMixin
@@ -465,29 +500,10 @@ export class LionCombobox extends LocalizeMixin(OverlayMixin(CustomChoiceGroupMi
      * @protected
      */
     this._noTypeAhead = true;
-    /**
-     * @private
-     */
     this.__prevCboxValueNonSelected = '';
-    /**
-     * @private
-     */
     this.__prevCboxValue = '';
-    /**
-     * Tracks modelValue across autocompletion cycles so a manual model-value-changed event can be
-     * dispatched for custom (unmatched) values, independent of autocomplete mode.
-     * @private
-     */
     this.__prevModelValueForCustomEvent = '';
-    /**
-     * @type {boolean}
-     * @private
-     */
     this.__hadUserIntendsInlineAutoFill = false;
-    /**
-     * @type {boolean}
-     * @private
-     */
     this.__listboxContentChanged = false;
 
     /** @type {EventListener}
@@ -1031,7 +1047,7 @@ export class LionCombobox extends LocalizeMixin(OverlayMixin(CustomChoiceGroupMi
       if (prevValue !== curValue) {
         this.activeIndex = -1;
       }
-      this.modelValue = this.parser(inputValue);
+      this.modelValue = this.parser(curValue);
     }
 
     // [7b]. Fire model-value-changed for custom (unmatched) values, regardless of autocomplete mode.
@@ -1076,9 +1092,12 @@ export class LionCombobox extends LocalizeMixin(OverlayMixin(CustomChoiceGroupMi
     // Make sure that we don't lose inputNode.selectionStart and inputNode.selectionEnd
     if (this._inputNode.value !== newValue) {
       const prevLen = this._inputNode.value.length;
+      const prevSelectionStart = this._inputNode.selectionStart;
+      const prevSelectionEnd = this._inputNode.selectionEnd;
       this._inputNode.value = newValue;
-      this._inputNode.selectionStart = prevLen;
-      this._inputNode.selectionEnd = this._inputNode.value.length;
+      this._inputNode.selectionStart =
+        prevSelectionStart === prevSelectionEnd ? prevLen : prevSelectionStart;
+      this._inputNode.selectionEnd = newValue.length;
     }
   }
 
@@ -1216,9 +1235,13 @@ export class LionCombobox extends LocalizeMixin(OverlayMixin(CustomChoiceGroupMi
    * @param {{phase?:string}} config
    * @protected
    */
-  // eslint-disable-next-line no-unused-vars
   _syncToTextboxCondition(modelValue, oldModelValue, { phase } = {}) {
-    return this.autocomplete === 'both' || this.autocomplete === 'inline' || !this.focused;
+    return (
+      phase === 'overlay-close' ||
+      this.autocomplete === 'both' ||
+      this.autocomplete === 'inline' ||
+      !this.focused
+    );
   }
 
   /**

@@ -3,7 +3,7 @@ parts:
   - Overview
   - Providence Analytics
   - Node Tools
-title: 'Providence Analytics: Overview'
+title: 'Overview'
 eleventyNavigation:
   key: Node Tools >> Providence Analytics >> Overview
   title: Overview
@@ -11,7 +11,7 @@ eleventyNavigation:
   parent: Node Tools >> Providence Analytics
 ---
 
-# Providence Analytics: Overview
+# Overview
 
 ```js script
 import { html } from '@mdjs/mdjs-preview';
@@ -94,7 +94,7 @@ npx providence-analytics analyze match-imports -t /importing/project -r /exporti
 ## Utils
 
 Providence comes with many tools for deep traversal of identifiers,
-the (babel like) traversal of ast trees in oxc and swc and more.
+the (babel like) traversal of ast trees in oxc and more.
 Also more generic utils for caching and performant globbing come delivered with Providence.
 
 For a better understanding, check out the utils folders (tests and code).

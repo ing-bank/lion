@@ -75,6 +75,15 @@ export class LionInputStepper extends LocalizeMixin(LionInput) {
     return /** @type {HTMLInputElement} */ (super._inputNode);
   }
 
+  /**
+   * Id of the timeout that clears the visually hidden value text again.
+   * Declared as `ReturnType<typeof setTimeout>` rather than left to inference: with `@types/node` in
+   * the type build, inference puts `NodeJS.Timeout` in the declarations, which consumers that do not
+   * load node types cannot resolve.
+   * @type {ReturnType<typeof setTimeout> | undefined}
+   */
+  timer = undefined;
+
   constructor() {
     super();
     /** @param {string} modelValue */
@@ -136,6 +145,8 @@ export class LionInputStepper extends LocalizeMixin(LionInput) {
       } else {
         this._inputNode.removeAttribute('aria-valuemin');
       }
+      this.__setDefaultValidators();
+      this.validate();
       this.__toggleSpinnerButtonsState();
     }
 
@@ -147,6 +158,8 @@ export class LionInputStepper extends LocalizeMixin(LionInput) {
       } else {
         this._inputNode.removeAttribute('aria-valuemax');
       }
+      this.__setDefaultValidators();
+      this.validate();
       this.__toggleSpinnerButtonsState();
     }
 
@@ -173,6 +186,7 @@ export class LionInputStepper extends LocalizeMixin(LionInput) {
    * @private
    */
   __setDefaultValidators() {
+    this.defaultValidators = [];
     const validators = /** @type {(IsNumber| MaxNumber | MinNumber)[]} */ (
       [
         new IsNumber(),

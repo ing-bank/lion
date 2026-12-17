@@ -10,10 +10,10 @@ import { localizeNamespaceLoader } from './localizeNamespaceLoader.js';
 
 /**
  * @typedef {import('../types/index.js').RegionCode} RegionCode
- * @typedef {import('awesome-phonenumber').PhoneNumberFormat} PhoneNumberFormat
- * @typedef {import('awesome-phonenumber').PhoneNumberTypes} PhoneNumberTypes
+ * @typedef {import('#awesome-phonenumber').PhoneNumberFormat} PhoneNumberFormat
+ * @typedef {import('#awesome-phonenumber').PhoneNumberTypes} PhoneNumberTypes
  * @typedef {import('../../form-core/types/FormatMixinTypes.js').FormatOptions} FormatOptions
- * @typedef {* & typeof import('awesome-phonenumber')} AwesomePhoneNumber
+ * @typedef {* & typeof import('#awesome-phonenumber')} AwesomePhoneNumber
  * @typedef {FormatOptions & {regionCode: RegionCode; formatStrategy: PhoneNumberFormat; formatCountryCodeStyle: string;}} FormatOptionsTel
  */
 
@@ -123,11 +123,19 @@ export class LionInputTel extends LocalizeMixin(LionInput) {
    * accessible and linguistically correct
    * @configure FormControlMixin
    */
-  // @ts-expect-error
   // eslint-disable-next-line class-methods-use-this
   get fieldName() {
     return this._localizeManager.msg('lion-input-tel:phoneNumber');
   }
+
+  /** @private */
+  __isPhoneNumberValidatorInstance;
+
+  /**
+   * @protected
+   * @type {RegionCode | undefined}
+   */
+  _langIso = undefined;
 
   /**
    * @lifecycle platform
@@ -164,7 +172,6 @@ export class LionInputTel extends LocalizeMixin(LionInput) {
      */
     this.preferredRegions = [];
 
-    /** @private */
     this.__isPhoneNumberValidatorInstance = new PhoneNumber();
     /**  @configures ValidateMixin */
     this.defaultValidators.push(this.__isPhoneNumberValidatorInstance);

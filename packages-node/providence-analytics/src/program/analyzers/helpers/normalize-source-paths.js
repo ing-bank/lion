@@ -1,14 +1,14 @@
 /* eslint-disable no-param-reassign */
 import path from 'path';
 
-import { isRelativeSourcePath } from '../../utils/relative-source-path.js';
-import { resolveImportPath } from '../../utils/resolve-import-path.js';
-import { toPosixPath } from '../../utils/to-posix-path.js';
+import { isRelativeSourcePath } from '#utils/relative-source-path.js';
+import { resolveImportPath } from '#utils/resolve-import-path.js';
+import { toPosixPath } from '#utils/to-posix-path.js';
 
 /**
- * @typedef {import('../../../../types/index.js').PathRelative} PathRelative
- * @typedef {import('../../../../types/index.js').PathFromSystemRoot} PathFromSystemRoot
- * @typedef {import('../../../../types/index.js').FindImportsAnalyzerEntry} FindImportsAnalyzerEntry
+ * @typedef {import('#types/index.js').PathRelative} PathRelative
+ * @typedef {import('#types/index.js').PathFromSystemRoot} PathFromSystemRoot
+ * @typedef {import('#types/index.js').FindImportsAnalyzerEntry} FindImportsAnalyzerEntry
  */
 
 /**
@@ -51,11 +51,14 @@ export async function normalizeSourcePath(oldSource, relativePath, rootPath = pr
 }
 
 /**
- * @param {Partial<FindImportsAnalyzerEntry>[]} queryOutput
+ * @template {{source?: string; normalizedSource?: string}} T
+ * @param {T[]} queryOutput
  * @param {string} relativePath
- * @param {string} rootPath
+ * @param {string} [rootPath]
+ * @returns {Promise<T[]>}
  */
 export async function normalizeSourcePaths(queryOutput, relativePath, rootPath = process.cwd()) {
+  /** @type {T[]} */
   const normalizedQueryOutput = [];
   for (const specifierResObj of queryOutput) {
     if (specifierResObj.source) {

@@ -10,6 +10,7 @@ import {
 } from '@open-wc/testing';
 import sinon from 'sinon';
 
+import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
 import { mimicUserChangingDropdown } from '../test-helpers/mimicUserChangingDropdown.js';
 
@@ -38,12 +39,15 @@ function getDropdownValue(dropdownEl) {
 }
 
 /**
- * @param {{ klass:LionInputAmountDropdown }} config
+ * `tagString`, `klass` and the older role tag keys are deprecated: pass `classes` instead (Lion
+ * itself uses `classes` everywhere).
+ * @param {{ classes?: Record<string, CustomElementConstructor>, klass?: typeof LionInputAmountDropdown, tagString?: string }} config
  */
-// @ts-expect-error
-export function runInputAmountDropdownSuite({ klass } = { klass: LionInputAmountDropdown }) {
+export function runInputAmountDropdownSuite(
+  { classes = {}, klass, tagString } = { klass: LionInputAmountDropdown },
+) {
   // @ts-ignore
-  const tagName = defineCE(/** @type {* & HTMLElement} */ (class extends klass {}));
+  const tagName = resolveSuiteTag(classes.host, tagString, klass);
   const tag = unsafeStatic(tagName);
 
   describe('LionInputAmountDropdown', () => {
@@ -53,7 +57,7 @@ export function runInputAmountDropdownSuite({ klass } = { klass: LionInputAmount
       expect(getDropdownValue(/** @type {DropdownElement} */ (el.refs.dropdown.value))).to.equal(
         'GBP',
       );
-      expect(el.modelValue).to.eql({ currency: 'GBP' });
+      expect(el.modelValue).to.eql({ currency: 'GBP', amount: '' });
     });
 
     it('syncs value of dropdown on reset if input has no value', async () => {
@@ -62,7 +66,7 @@ export function runInputAmountDropdownSuite({ klass } = { klass: LionInputAmount
       await el.updateComplete;
       el.reset();
       await el.updateComplete;
-      expect(el.modelValue).to.eql({ currency: 'GBP' });
+      expect(el.modelValue).to.eql({ currency: 'GBP', amount: '' });
       expect(el.value).to.equal('');
     });
 
@@ -89,7 +93,13 @@ export function runInputAmountDropdownSuite({ klass } = { klass: LionInputAmount
       const el = await fixture(html` <${tag}
           .preferredCurrencies="${['JPY', 'EUR']}"
           ></${tag}> `);
-      expect(el.modelValue).to.eql({ currency: 'JPY' });
+      expect(el.modelValue).to.eql({ currency: 'JPY', amount: '' });
+    });
+
+    it('derives currency when modelValue only has an amount', async () => {
+      const el = await fixture(html` <${tag} .modelValue="${{ amount: 123 }}" ></${tag}> `);
+      expect(el.currency).to.equal('GBP');
+      expect(el.modelValue).to.eql({ currency: 'GBP', amount: 123 });
     });
 
     it('sets correct interaction states on init if input has a value', async () => {
@@ -262,6 +272,7 @@ export function runInputAmountDropdownSuite({ klass } = { klass: LionInputAmount
         );
         expect(el.modelValue).to.eql({
           currency: 'GBP',
+          amount: '',
         });
       });
 

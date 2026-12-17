@@ -1,17 +1,14 @@
 import { expect } from 'chai';
 import { it } from 'mocha';
 
-import { setupAnalyzerTest } from '../../../test-helpers/setup-analyzer-test.js';
-import { mockProject } from '../../../test-helpers/mock-project-helpers.js';
-import { oxcTraverse } from '../../../src/program/utils/oxc-traverse.js';
-import { AstService } from '../../../src/program/core/AstService.js';
-import {
-  trackDownIdentifier,
-  trackDownIdentifierFromScope,
-} from '../../../src/program/utils/track-down-identifier.js';
+import { setupAnalyzerTest } from '#test-helpers/setup-analyzer-test.js';
+import { mockProject } from '#test-helpers/mock-project-helpers.js';
+import { oxcTraverse } from '#utils/oxc-traverse.js';
+import { AstService } from '#core/AstService.js';
+import { trackDownIdentifier, trackDownIdentifierFromScope } from '#utils/track-down-identifier.js';
 
 /**
- * @typedef {import('@babel/traverse').NodePath} NodePath
+ * @typedef {import('../../../types/index.js').SwcPath} NodePath
  */
 
 setupAnalyzerTest();
@@ -450,7 +447,10 @@ describe('trackDownIdentifierFromScope', () => {
       ],
     };
 
-    mockProject(targetProject, { projectName, projectPath });
+    mockProject(/** @type {Record<string, string>} */ (/** @type {unknown} */ (targetProject)), {
+      projectName,
+      projectPath,
+    });
     const ast = await AstService._getOxcAst(targetProject.files[0].code);
 
     // Let's say we want to track down 'LionComp' in the code above
