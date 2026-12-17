@@ -78,11 +78,19 @@ export async function measureFcpForcedLayout(setup, options = {}) {
   if (!start?.supported) {
     return { supported: false, forcedLayoutCount: 0, events: [] };
   }
-  await setup();
-  await new Promise(resolve => {
-    setTimeout(resolve, options.settleMs ?? 150);
-  });
-  const stop = await executeServerCommand('forced-layout-trace:stop');
+  /** @type {{ events?: { name: string, duration: number }[] } | undefined} */
+  let stop;
+  try {
+    await setup();
+    await new Promise(resolve => {
+      setTimeout(resolve, options.settleMs ?? 150);
+    });
+  } finally {
+    // Always stop the trace, even if setup() throws - an unstopped trace leaks the CDP session
+    // (@see advancedPerfPlugin's traces map) and leaves the browser-global trace locked for every
+    // later test, which snowballs into unrelated "Target crashed" failures.
+    stop = await executeServerCommand('forced-layout-trace:stop');
+  }
   /** @type {{ name: string, duration: number }[]} */
   const events = stop?.events ?? [];
   return { supported: true, forcedLayoutCount: events.length, events };

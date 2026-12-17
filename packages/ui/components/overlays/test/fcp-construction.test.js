@@ -25,11 +25,19 @@ async function measureConstruction(setup) {
   if (!start?.supported) {
     return { supported: false, count: 0 };
   }
-  await setup();
-  await new Promise(resolve => {
-    setTimeout(resolve, 150);
-  });
-  const stop = await executeServerCommand('forced-layout-trace:stop');
+  /** @type {{ events?: { name: string }[] } | undefined} */
+  let stop;
+  try {
+    await setup();
+    await new Promise(resolve => {
+      setTimeout(resolve, 150);
+    });
+  } finally {
+    // Always stop the trace, even if setup() throws - an unstopped trace leaks the CDP session
+    // and locks the browser-global trace for every later test (cascades into unrelated
+    // "Target crashed" failures elsewhere in the run).
+    stop = await executeServerCommand('forced-layout-trace:stop');
+  }
   /** @type {{ name: string }[]} */
   const events = stop?.events ?? [];
   return { supported: true, count: events.length };
