@@ -513,7 +513,11 @@ describe('Local Positioning', () => {
       expect(ctrl.__referenceWidthResizeObserver).to.be.undefined;
     });
 
-    it('does not force layout when aligning reference width in OverlayController', async () => {
+    it('does not force layout when aligning reference width in OverlayController', async function test() {
+      // Chromium tracing is browser-global and serialized through the plugin's recovery race
+      // (3s) when a previous session's trace leaked (e.g. a crashed, unrelated session) - give
+      // this test enough headroom to clear that recovery window before Mocha's own timeout.
+      this.timeout(15000);
       const invokerNode = /** @type {HTMLElement} */ (
         await fixture(html` <div role="button" style="width: 60px;">invoker</div> `)
       );

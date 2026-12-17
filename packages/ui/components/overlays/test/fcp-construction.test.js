@@ -44,7 +44,10 @@ async function measureConstruction(setup) {
 }
 
 describe('overlay construction forces no layout (FCP guard)', () => {
-  it('a plain overlay forces no layout during construction (FCP)', async () => {
+  it('a plain overlay forces no layout during construction (FCP)', async function test() {
+    // See local-positioning.test.js: the browser-global trace lock has a 3s recovery race when a
+    // previous (possibly unrelated, crashed) session leaked it - give this headroom to clear it.
+    this.timeout(15000);
     const { supported, count } = await measureConstruction(() => {
       const invoker = document.createElement('div');
       invoker.style.width = '60px';
@@ -70,7 +73,8 @@ describe('overlay construction forces no layout (FCP guard)', () => {
     ).to.equal(0);
   });
 
-  it('select-rich construction stays far below the pre-fix forced-layout count', async () => {
+  it('select-rich construction stays far below the pre-fix forced-layout count', async function test() {
+    this.timeout(15000);
     const { supported, count } = await measureConstruction(async () => {
       const el = /** @type {any} */ (
         await fixture(html`
