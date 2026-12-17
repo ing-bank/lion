@@ -362,6 +362,15 @@ export function advancedPerfPlugin(pluginOptions = {}) {
    * @type {Promise<void>}
    */
   let traceCompletion = Promise.resolve();
+  /**
+   * CDP Tracing is browser-global, not page-scoped (@see traceCompletion above) - sending it
+   * through a page-attached session, on the exact same target web-test-runner-playwright's own
+   * `--coverage` collector is attached to, has been observed to crash the renderer
+   * ("coverage.stopJSCoverage: Target crashed"). A true browser-level CDP session for Tracing
+   * only, created once and reused for the life of the run, avoids sharing a target with coverage.
+   * @type {import('playwright').CDPSession | undefined}
+   */
+  let browserTracingClient;
   /** @type {Record<string, ReturnType<typeof summaryStats>>} */
   const reportedBenchmarks = {};
 
@@ -380,6 +389,12 @@ export function advancedPerfPlugin(pluginOptions = {}) {
         });
       }
       sessionClients.clear();
+      if (browserTracingClient) {
+        browserTracingClient.detach().catch(() => {
+          /* browser may already be closed */
+        });
+        browserTracingClient = undefined;
+      }
     },
 
     /** @param {import('@web/test-runner-core').ExecuteCommandArgs} args */
@@ -543,11 +558,19 @@ export function advancedPerfPlugin(pluginOptions = {}) {
 
         const client = sessionClients.get(session.id) ?? (await page.context().newCDPSession(page));
         sessionClients.set(session.id, client);
-        client.removeAllListeners('Tracing.dataCollected');
         const { frameTree } = await client.send('Page.getFrameTree');
         const frameId = frameTree.frame.id;
+
+        /** @type {import('playwright').Browser | undefined} */
+        const { browser } = session.browser;
+        // eslint-disable-next-line no-nested-ternary
+        const tracingClient = browser
+          ? (browserTracingClient ??= await browser.newBrowserCDPSession())
+          : client; // fall back to the page session if the launcher doesn't expose a raw browser
+
+        tracingClient.removeAllListeners('Tracing.dataCollected');
         const events = [];
-        client.on('Tracing.dataCollected', ({ value }) => events.push(...value));
+        tracingClient.on('Tracing.dataCollected', ({ value }) => events.push(...value));
 
         /** End any leftover browser-global trace (from a crashed session) so Tracing.start can run. */
         const endLeftoverTrace = async () => {
@@ -555,9 +578,9 @@ export function advancedPerfPlugin(pluginOptions = {}) {
           const complete = new Promise(resolve => {
             resolveComplete = resolve;
           });
-          client.once('Tracing.tracingComplete', resolveComplete);
+          tracingClient.once('Tracing.tracingComplete', resolveComplete);
           try {
-            await client.send('Tracing.end');
+            await tracingClient.send('Tracing.end');
           } catch {
             /* no trace was active */
           }
@@ -572,13 +595,13 @@ export function advancedPerfPlugin(pluginOptions = {}) {
         const categories =
           'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.stack';
         try {
-          await client.send('Tracing.start', {
+          await tracingClient.send('Tracing.start', {
             categories,
             transferMode: 'ReportEvents',
           });
         } catch {
           await endLeftoverTrace();
-          await client.send('Tracing.start', {
+          await tracingClient.send('Tracing.start', {
             categories,
             transferMode: 'ReportEvents',
           });
@@ -589,7 +612,7 @@ export function advancedPerfPlugin(pluginOptions = {}) {
           resolveDone = resolve;
         });
         traceCompletion = done; // this session now holds the browser-global trace
-        traces.set(session.id, { client, events, frameId, done: resolveDone });
+        traces.set(session.id, { client: tracingClient, events, frameId, done: resolveDone });
         return { supported: true };
       }
 
