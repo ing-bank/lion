@@ -37,6 +37,17 @@ describe('parseAmount()', async () => {
     ).to.equal(100.124);
   });
 
+  it('rounds halves away from zero for negative amounts, like for positive amounts', async () => {
+    expect(parseAmount('1.005', { currency: 'EUR' })).to.equal(1.01);
+    expect(parseAmount('-1.005', { currency: 'EUR' })).to.equal(-1.01);
+    expect(parseAmount('-5.555', { currency: 'EUR' })).to.equal(-5.56);
+    expect(parseAmount('-100.5', { currency: 'JPY' })).to.equal(-101);
+  });
+
+  it('does not return negative zero when a small negative amount rounds to zero', async () => {
+    expect(Object.is(parseAmount('-0.001', { currency: 'EUR' }), 0)).to.equal(true);
+  });
+
   it('with no currency keeps all decimals', async () => {
     expect(parseAmount('1.015')).to.equal(1.015);
   });
