@@ -62,8 +62,11 @@ jobs:
         # exit code just stays 1 whenever a mid-run crash happened, even after full recovery.
         # Trust each browser's own reported tally over that exit code instead of retrying.
         run: |
-          npm run test:browser > test-browser.log 2>&1
-          code=$?
+          if npm run test:browser > test-browser.log 2>&1; then
+            code=0
+          else
+            code=1
+          fi
           cat test-browser.log
           if [ "$code" -eq 0 ]; then exit 0; fi
           if grep -qE '[0-9]+/[0-9]+ test files \| [0-9]+ passed, [1-9][0-9]* failed' test-browser.log; then
