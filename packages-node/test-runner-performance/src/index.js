@@ -569,8 +569,7 @@ export function advancedPerfPlugin(pluginOptions = {}) {
           ]);
         };
 
-        const categories =
-          'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.stack';
+        const categories = 'devtools.timeline,disabled-by-default-devtools.timeline';
         try {
           await client.send('Tracing.start', {
             categories,
