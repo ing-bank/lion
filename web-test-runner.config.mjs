@@ -77,7 +77,12 @@ export default {
   testRunnerHtml: config.shouldLoadPolyfill ? testRunnerHtmlWithPolyfill : undefined,
   browsers: [
     playwrightLauncher({ product: 'firefox', concurrency: 1 }),
-    playwrightLauncher({ product: 'chromium' }),
+    // Chromium tracing (CDP Tracing.start/end) is browser-global, not per-page (see
+    // advancedPerfPlugin's traceCompletion lock) - concurrent Chromium sessions racing that one
+    // exclusive resource under load has been observed to crash the renderer
+    // ("coverage.stopJSCoverage: Target crashed"). Serialize Chromium the same way Firefox already
+    // is; the tracing plugin only runs on Chromium so this is the one launcher that needs it.
+    playwrightLauncher({ product: 'chromium', concurrency: 1 }),
     playwrightLauncher({ product: 'webkit' }),
   ],
   groups: config.files ? undefined : groups,
