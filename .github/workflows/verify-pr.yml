@@ -103,9 +103,13 @@ jobs:
         # The install silently leaves webkit unable to launch on some runs (pw_run.sh present on
         # disk, no download error, but browserType.launch still fails later with "Executable
         # doesn't exist"). A file-existence check isn't enough to catch that, so verify with an
-        # actual headless launch and retry the install if it fails.
+        # actual headless launch and retry the install if it fails. Also wipe any existing
+        # ms-playwright cache first - a stale/partial registry marker left by playwright's own
+        # (allowScripts-blocked) postinstall script can make a later install skip the real
+        # download because it believes the browser is already present.
         run: |
           for attempt in 1 2; do
+            rm -rf ~/.cache/ms-playwright
             node node_modules/playwright/cli.js install --with-deps webkit
             if node -e "require('playwright').webkit.launch().then(b => b.close()).then(() => process.exit(0)).catch(() => process.exit(1))"; then
               exit 0
@@ -116,9 +120,11 @@ jobs:
 
       - name: Test (WebKit only)
         run: |
-          for attempt in 1 2; do
+          for attempt in 1 2 3; do
             npx web-test-runner --config web-test-runner-webkit.config.mjs && exit 0
             echo "::warning::WebKit attempt ${attempt} failed, retrying..."
+            rm -rf ~/.cache/ms-playwright
+            node node_modules/playwright/cli.js install --with-deps webkit
           done
           exit 1
 
