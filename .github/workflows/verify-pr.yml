@@ -100,16 +100,17 @@ jobs:
           node node_modules/playwright/cli.js --version
 
       - name: Playwright (webkit 16.4)
-        # The install silently leaves the browser binary missing on some runs (no download
-        # progress shown, no error either). Verify the actual binary exists afterward and retry
-        # the install if not, since a missing binary - not a flaky test - is what fails later.
+        # The install silently leaves webkit unable to launch on some runs (pw_run.sh present on
+        # disk, no download error, but browserType.launch still fails later with "Executable
+        # doesn't exist"). A file-existence check isn't enough to catch that, so verify with an
+        # actual headless launch and retry the install if it fails.
         run: |
           for attempt in 1 2; do
             node node_modules/playwright/cli.js install --with-deps webkit
-            if find ~/.cache/ms-playwright -name 'pw_run.sh' -path '*webkit*' | grep -q .; then
+            if node -e "require('playwright').webkit.launch().then(b => b.close()).then(() => process.exit(0)).catch(() => process.exit(1))"; then
               exit 0
             fi
-            echo "::warning::webkit install attempt ${attempt} did not produce a usable binary, retrying..."
+            echo "::warning::webkit install attempt ${attempt} did not produce a launchable binary, retrying..."
           done
           exit 1
 
