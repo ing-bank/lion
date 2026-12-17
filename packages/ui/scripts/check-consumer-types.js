@@ -66,6 +66,140 @@ if (!wildcard || !/^\.\/dist-types\/exports\/\*$/.test(wildcard.types || '')) {
   process.exit(1);
 }
 
+/**
+ * Verify per-entrypoint `HTMLElementTagNameMap` reachability in isolated TypeScript Programs
+ * (sharing one Program merges `declare global` across files and masks gaps).
+ * @param {{ fixture: string, tsc: string }} opts
+ */
+async function checkIsolatedTagMaps({ fixture, tsc }) {
+  const defineDir = path.join(exportsDir, 'define');
+  /** @type {Map<string, Array<{ tag: string, className: string }>>} */
+  const componentTags = new Map();
+  /** @type {Array<{ id: string, code: string }>} */
+  const isolatedChecks = [];
+
+  const typeHelpers = [
+    'type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;',
+    'type Assert<T extends true> = T;',
+  ].join('\n');
+
+  for (const file of fs
+    .readdirSync(defineDir)
+    .filter(f => f.endsWith('.js'))
+    .sort()) {
+    const source = fs.readFileSync(path.join(defineDir, file), 'utf8');
+    const match = source.match(
+      /import\s+\{\s*(\w+)\s*\}\s+from\s+'\.\.\/([^']+)';\s+customElements\.define\('([^']+)',\s*(\w+)\)/,
+    );
+    if (!match || match[1] !== match[4]) {
+      throw new Error(`[consumer-types] unexpected define entrypoint shape: define/${file}`);
+    }
+    const [, className, pkgRelPath, tag] = match;
+    const pkgSpec = `@lion/ui/${pkgRelPath}`;
+    if (!componentTags.has(pkgSpec)) componentTags.set(pkgSpec, []);
+    componentTags.get(pkgSpec).push({ tag, className });
+
+    isolatedChecks.push({
+      id: `define/${file}`,
+      code: [
+        `import '@lion/ui/define/${file}';`,
+        typeHelpers,
+        `type HasTag = Assert<'${tag}' extends keyof HTMLElementTagNameMap ? true : false>;`,
+        `const queried = document.querySelector('${tag}');`,
+        `const created = document.createElement('${tag}');`,
+        `type QueriedIsSubclass = Assert<null extends typeof queried ? NonNullable<typeof queried> extends HTMLElement ? (HTMLElement extends NonNullable<typeof queried> ? false : true) : false : false>;`,
+        `type CreatedIsSubclass = Assert<typeof created extends HTMLElement ? (HTMLElement extends typeof created ? false : true) : false>;`,
+        `void queried; void created;`,
+      ].join('\n'),
+    });
+  }
+
+  for (const [pkgSpec, entries] of [...componentTags.entries()].sort((a, b) =>
+    a[0].localeCompare(b[0]),
+  )) {
+    const imports = entries.map(e => e.className).join(', ');
+    const assertions = entries.flatMap(({ tag, className }, index) => [
+      `const q${index} = document.querySelector('${tag}');`,
+      `const c${index} = document.createElement('${tag}');`,
+      `type CheckQ${index} = Assert<Equal<typeof q${index}, ${className} | null>>;`,
+      `type CheckC${index} = Assert<Equal<typeof c${index}, ${className}>>;`,
+      `void q${index}; void c${index};`,
+    ]);
+    isolatedChecks.push({
+      id: pkgSpec,
+      code: [`import { ${imports} } from '${pkgSpec}';`, typeHelpers, ...assertions].join('\n'),
+    });
+  }
+
+  const typeExportImports = fs
+    .readdirSync(path.join(exportsDir, 'types'))
+    .filter(f => f.endsWith('.ts') && f !== 'custom-elements.ts')
+    .sort()
+    .map(
+      (f, idx) =>
+        `import type * as T${idx} from '@lion/ui/types/${f.replace(/\.ts$/, '.js')}';\ntype _CheckT${idx} = keyof typeof T${idx};`,
+    );
+  isolatedChecks.push({
+    id: '@lion/ui/types/*',
+    code: [
+      `import type * as CustomElements from '@lion/ui/types/custom-elements.js';`,
+      `type _CheckCustomElements = keyof typeof CustomElements;`,
+      ...typeExportImports,
+      typeHelpers,
+      `type HasMenu = Assert<'lion-menu' extends keyof HTMLElementTagNameMap ? true : false>;`,
+      `type HasRadio = Assert<'lion-radio' extends keyof HTMLElementTagNameMap ? true : false>;`,
+      `type HasIcon = Assert<'lion-icon' extends keyof HTMLElementTagNameMap ? true : false>;`,
+    ].join('\n'),
+  });
+
+  const isolatedDir = path.join(fixture, 'isolated');
+  fs.mkdirSync(isolatedDir, { recursive: true });
+  const runIsolated = async (check, compilerBin) => {
+    const safeName = check.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const entryFile = path.join(isolatedDir, `${safeName}.ts`);
+    const tsconfigFile = path.join(isolatedDir, `tsconfig.${safeName}.json`);
+    fs.writeFileSync(entryFile, `${check.code}\n`);
+    fs.writeFileSync(
+      tsconfigFile,
+      `${JSON.stringify({
+        extends: '../tsconfig.json',
+        include: [`${safeName}.ts`],
+      })}\n`,
+    );
+    try {
+      await execFile(process.execPath, [compilerBin, '-p', tsconfigFile]);
+    } catch (err) {
+      throw Object.assign(
+        new Error(
+          `[consumer-types] isolated tag-map check failed for ${check.id}:\n${err.stdout || err.stderr || err.message}`,
+        ),
+        { code: err.code },
+      );
+    }
+  };
+
+  console.log(
+    `[consumer-types] checking ${isolatedChecks.length} isolated entry points for HTMLElementTagNameMap propagation`,
+  );
+  const concurrency = 8;
+  for (let i = 0; i < isolatedChecks.length; i += concurrency) {
+    // eslint-disable-next-line no-await-in-loop
+    await Promise.all(isolatedChecks.slice(i, i + concurrency).map(c => runIsolated(c, tsc)));
+  }
+
+  // Also verify representative define/ and component entry points under TypeScript 4.7.4
+  const legacySampleIds = new Set([
+    'define/lion-radio.js',
+    '@lion/ui/radio-group.js',
+    '@lion/ui/menu.js',
+  ]);
+  await Promise.all(
+    isolatedChecks
+      .filter(c => legacySampleIds.has(c.id))
+      .map(c => runIsolated({ ...c, id: `${c.id}-ts4` }, legacyTsc)),
+  );
+}
+
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'lion-consumer-types-'));
 try {
   const fixtureModules = path.join(fixture, 'node_modules');
@@ -156,12 +290,16 @@ try {
     path.join(fixture, 'tsconfig-extensions.json'),
   ]);
   if (legacy.stdout) process.stdout.write(legacy.stdout);
+
+  await checkIsolatedTagMaps({ fixture, tsc });
+
   console.log(
-    '[consumer-types] 0 errors - entry points and subclass extensions are consumer-clean',
+    '[consumer-types] 0 errors - entry points, subclass extensions, and tag maps are consumer-clean',
   );
 } catch (error) {
   if (error.stdout) process.stderr.write(error.stdout);
   if (error.stderr) process.stderr.write(error.stderr);
+  if (!error.stdout && !error.stderr && error.message) process.stderr.write(`${error.message}\n`);
   console.error(
     `[consumer-types] a consumer with \`skipLibCheck: false\` cannot compile these declarations (${error.code ?? 1})`,
   );

@@ -12,6 +12,9 @@
   },
   "type": "module",
   "exports": {
+    "./types/*": {
+      "types": "./dist-types/exports/types/*"
+    },
     "./*": {
       "types": "./dist-types/exports/*",
       "default": "./exports/*"
@@ -113,6 +116,7 @@
     "exports/localize.js",
     "exports/overlays.js"
   ],
+  "types": "./dist-types/exports/types/custom-elements.d.ts",
   "dependencies": {
     "@bundled-es-modules/message-format": "^6.2.4",
     "@open-wc/dedupe-mixin": "^2.0.1",
@@ -164,7 +168,7 @@
         "build:phone"
       ],
       "files": [
-        "exports/**/*.js",
+        "exports/**/*",
         "components/**/*",
         "tsconfig.json",
         "package.json",
