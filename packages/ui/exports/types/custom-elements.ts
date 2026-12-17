@@ -23,6 +23,7 @@ import '../../components/input-tel-dropdown/types/index.js';
 import '../../components/input-tel/types/index.js';
 import '../../components/input/types/index.js';
 import '../../components/listbox/types/index.js';
+import '../../components/menu/types/index.js';
 import '../../components/pagination/types/index.js';
 import '../../components/progress-indicator/types/index.js';
 import '../../components/radio-group/types/index.js';

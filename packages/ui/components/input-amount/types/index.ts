@@ -8,5 +8,5 @@ declare global {
 
 export { LionInputAmount };
 export * from '../src/formatters.js';
-export * from '../src/parsers.js';
+export { parseAmount } from '../src/parsers.js';
 export * from '../src/preprocessors.js';

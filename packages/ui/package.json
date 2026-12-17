@@ -12,6 +12,9 @@
   },
   "type": "module",
   "exports": {
+    "./types/*": {
+      "types": "./dist-types/exports/types/*"
+    },
     "./*": {
       "types": "./dist-types/exports/*",
       "default": "./exports/*"
