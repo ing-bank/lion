@@ -97,6 +97,11 @@ Providence comes with many tools for deep traversal of identifiers,
 the (babel like) traversal of ast trees in oxc and more.
 Also more generic utils for caching and performant globbing come delivered with Providence.
 
+`fsGlob` from `providence-analytics/utils.js` does not follow symlinked directories when
+expanding `**` by default. Pass `{ followSymlinks: true }` to opt in on Node.js 24.16+
+(24.x) or 26.1 and later. On other Node.js versions the opt-in throws an error rather
+than silently ignoring the option. Literal paths are resolved as before.
+
 For a better understanding, check out the utils folders (tests and code).
 
 ## More
