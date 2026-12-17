@@ -346,6 +346,14 @@ export function advancedPerfPlugin(pluginOptions = {}) {
   /** @type {Map<string, {client: import('playwright').CDPSession, events: Record<string, unknown>[], frameId: string, done: () => void}>} */
   const traces = new Map();
   /**
+   * CDP sessions are expensive to churn: one per `forced-layout-trace:start`/`stop` cycle adds up
+   * fast across a 171-file suite and has been observed to destabilize the renderer under
+   * `--coverage` (repeated "Target crashed" mid-run). Reuse one CDP session per test session
+   * across every trace cycle instead of creating/detaching a fresh one each time.
+   * @type {Map<string, import('playwright').CDPSession>}
+   */
+  const sessionClients = new Map();
+  /**
    * Chromium tracing (Tracing.start) is browser-global, not per-page: two test sessions running a
    * trace in parallel collide with "Tracing has already been started (possibly in another tab)".
    * Serialize all traces through this promise chain — a session's start waits for the previous
@@ -366,6 +374,12 @@ export function advancedPerfPlugin(pluginOptions = {}) {
           `${renderBenchmarkReport(formatBenchmarkReport(reportedBenchmarks))}\n`,
         );
       }
+      for (const client of sessionClients.values()) {
+        client.detach().catch(() => {
+          /* session's page may already be gone */
+        });
+      }
+      sessionClients.clear();
     },
 
     /** @param {import('@web/test-runner-core').ExecuteCommandArgs} args */
@@ -527,7 +541,9 @@ export function advancedPerfPlugin(pluginOptions = {}) {
           }),
         ]);
 
-        const client = await page.context().newCDPSession(page);
+        const client = sessionClients.get(session.id) ?? (await page.context().newCDPSession(page));
+        sessionClients.set(session.id, client);
+        client.removeAllListeners('Tracing.dataCollected');
         const { frameTree } = await client.send('Page.getFrameTree');
         const frameId = frameTree.frame.id;
         const events = [];
@@ -588,7 +604,6 @@ export function advancedPerfPlugin(pluginOptions = {}) {
         });
         await trace.client.send('Tracing.end');
         await tracingComplete;
-        await trace.client.detach();
         traces.delete(session.id);
         trace.done(); // release the next session waiting on the browser-global trace
 

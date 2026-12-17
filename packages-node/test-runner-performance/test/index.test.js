@@ -349,6 +349,7 @@ describe('test-runner-performance', () => {
             tracingHandler = handler;
           }
         },
+        removeAllListeners: () => {},
         send: async method => {
           if (method === 'Page.getFrameTree') {
             return { frameTree: { frame: { id: 'frame-test' } } };
