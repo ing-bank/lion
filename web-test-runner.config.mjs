@@ -91,9 +91,10 @@ export default {
   },
   plugins: [
     litSsrPlugin(),
-    advancedPerfPlugin({
-      report: config.shouldReportStatisticalBench,
-      statisticalBench: config.shouldRunStatisticalBench,
-    }),
+    // DIAGNOSTIC: temporarily disabled to isolate the recurring "Target crashed" CI flake.
+    // advancedPerfPlugin({
+    //   report: config.shouldReportStatisticalBench,
+    //   statisticalBench: config.shouldRunStatisticalBench,
+    // }),
   ],
 };
