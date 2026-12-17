@@ -531,11 +531,16 @@ describe('Local Positioning', () => {
         return;
       }
 
-      /** @type {any} */ (ctrl)._handleInheritsReferenceWidth();
-
-      /** @type {{ events: Array<{ name: string, duration: number }> }} */
-      const traceResult = await executeServerCommand('forced-layout-trace:stop');
-      expect(traceResult.events).to.deep.equal([]);
+      /** @type {{ events: Array<{ name: string, duration: number }> } | undefined} */
+      let traceResult;
+      try {
+        /** @type {any} */ (ctrl)._handleInheritsReferenceWidth();
+      } finally {
+        // Always stop the trace, even if the call above throws - an unstopped trace leaks the
+        // CDP session and locks the browser-global trace for every later test.
+        traceResult = await executeServerCommand('forced-layout-trace:stop');
+      }
+      expect(traceResult?.events).to.deep.equal([]);
       expect(ctrl.contentWrapperNode.style.minWidth).to.equal('60px');
     });
   });
