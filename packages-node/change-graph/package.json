@@ -1,6 +1,6 @@
 {
   "name": "change-graph",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generic change-impact engine: import graph, reference (token) tree, content hashing and verification state. Configure it per codebase.",
   "license": "MIT",
   "author": "ing-bank",

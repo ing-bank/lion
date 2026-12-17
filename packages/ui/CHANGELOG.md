@@ -1,5 +1,16 @@
 # @lion/ui
 
+## 0.29.0
+
+### Minor Changes
+
+- 4f168f9: Allow input-file subclasses to skip download URL creation for selected files via a protected hook, while preserving the default browser file behavior.
+
+### Patch Changes
+
+- a271336: [input-range] add Drag & Drop message for single file
+- a6717b6: [localize] formatNumber: detect group and decimal separators from the number Intl displays, so values rounded or scaled to 1000 or more (e.g. `999.6` with `maximumFractionDigits: 0`, or percentages) keep their group separator
+
 ## 0.28.2
 
 ### Patch Changes
