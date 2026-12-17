@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Nahrajte súbor {allowedType} s maximálnou veľkosťou {maxSize}.',
   allowedFileValidatorComplex:
     'Nahrajte súbor {allowedTypesArray} alebo {allowedTypesLastItem} s maximálnou veľkosťou {maxSize}.',
-  dragAndDropText: 'Súbory presuňte sem alebo',
+  dragAndDropText: 'Povlecite in spustite datoteko sem ali',
+  dragAndDropTextMultiple: 'Povlecite in spustite datoteke sem ali',
   fileNameDescriptionLabel: 'Názov súboru: ',
   generalValidatorMessage: '"{validatorMessage}", pre {listOfErroneousFiles}.',
   noFilesSelected: 'Neboli vybrané žiadne súbory.',

@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: '请上传最大 {maxSize} 的 {allowedType} 文件。',
   allowedFileValidatorComplex:
     '请上传最大 {maxSize} 的 {allowedTypesArray} 或 {allowedTypesLastItem} 文件。',
-  dragAndDropText: '将您的文件拖放到此处，或',
+  dragAndDropText: '将文件拖放到此处，或',
+  dragAndDropTextMultiple: '将您的文件拖放到此处，或',
   fileNameDescriptionLabel: '文件名: ',
   generalValidatorMessage: '"{validatorMessage}", 例如 {listOfErroneousFiles}。',
   noFilesSelected: '未选择任何文件。',

@@ -4,7 +4,8 @@ export default {
     'Veuillez télécharger un fichier {allowedType} avec une taille maximale de {maxSize}.',
   allowedFileValidatorComplex:
     'Veuillez télécharger un fichier {allowedTypesArray} ou {allowedTypesLastItem} avec une taille maximale de {maxSize}.',
-  dragAndDropText: 'Glissez et déposez vos fichiers ici ou',
+  dragAndDropText: 'Glissez et déposez votre fichier ici ou',
+  dragAndDropTextMultiple: 'Glissez et déposez vos fichiers ici ou',
   fileNameDescriptionLabel: 'Nom de fichier: ',
   generalValidatorMessage: '"{validatorMessage}", pour {listOfErroneousFiles}.',
   noFilesSelected: 'Aucun fichier sélectionné.',

@@ -3,7 +3,8 @@ export default {
   allowedFileValidatorSimple: 'Caricare un file {allowedType} di {maxSize} max.',
   allowedFileValidatorComplex:
     'Caricare un file {allowedTypesArray} o {allowedTypesLastItem} di {maxSize} max.',
-  dragAndDropText: 'Trascinare i file qui o',
+  dragAndDropText: 'Trascinare qui il file o',
+  dragAndDropTextMultiple: 'Trascinare i file qui o',
   fileNameDescriptionLabel: 'Nome file: ',
   generalValidatorMessage: '"{validatorMessage}", per {listOfErroneousFiles}.',
   noFilesSelected: 'Nessun file selezionato.',
