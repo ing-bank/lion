@@ -258,6 +258,9 @@ export function runFormatMixinSuite({
   }
 
   describe('FormatMixin', async () => {
+    afterEach(() => {
+      sinon.restore();
+    });
     /** @type {{_$litStatic$: any}} */
     let tag;
     /** @type {FormatClass} */
@@ -820,6 +823,27 @@ export function runFormatMixinSuite({
           expect(parserSpy.callCount).to.equal(initialParserCallCount);
           // This could happen when the user erases the input value
           mimicUserInput(el, '');
+          expect(parserSpy.callCount).to.equal(initialParserCallCount);
+        });
+
+        it('produces undefined without throwing when non-string values enter view parsing', async () => {
+          if (modelValueType === Object) return;
+
+          const parserSpy = sinon.spy(v => v);
+          const el = /** @type {FormatClass} */ (
+            await fixture(html`
+          <${tag} .parser="${parserSpy}">
+            <input slot="input">
+          </${tag}>
+        `)
+          );
+
+          const initialParserCallCount = parserSpy.callCount;
+          for (const nonString of [123, null, { raw: 'x' }, undefined]) {
+            el.modelValue = generateValueBasedOnType();
+            el.formattedValue = /** @type {any} */ (nonString);
+            expect(el.modelValue).to.be.undefined;
+          }
           expect(parserSpy.callCount).to.equal(initialParserCallCount);
         });
       });

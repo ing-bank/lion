@@ -1,4 +1,12 @@
-import { aTimeout, expect, fixture, html, unsafeStatic } from '@open-wc/testing';
+import {
+  aTimeout,
+  defineCE,
+  expect,
+  fixture,
+  html,
+  unsafeStatic,
+  waitUntil,
+} from '@open-wc/testing';
 import { getFormControlMembers } from '@lion/ui/form-core-test-helpers.js';
 import {
   LionCheckbox,
@@ -993,6 +1001,120 @@ export function runCheckboxIndeterminateSuite({
             ?.getAttribute('role'),
         ).to.equal('list');
         expect(elIndeterminate.children[0].getAttribute('role')).to.equal('listitem');
+      });
+    });
+
+    describe('edge states', () => {
+      it('handles updating own checked state when there are no child checkboxes', async () => {
+        const el = /** @type {LionCheckboxGroup} */ (
+          await fixture(html`
+            <${tags['checkbox-group']} name="scientists[]">
+              <${tags.host} label="Favorite scientists">
+                <${tags.checkbox} label="Archimedes" checked></${tags.checkbox}>
+              </${tags.host}>
+            </${tags['checkbox-group']}>
+          `)
+        );
+        const elIndeterminate = /** @type {LionCheckboxIndeterminate} */ (
+          el.querySelector(`${tagString}`)
+        );
+        const soleChild = /** @type {LionCheckbox} */ (
+          elIndeterminate.querySelector(`${childTagString}`)
+        );
+        expect(elIndeterminate.checked).to.be.true;
+        expect(elIndeterminate.indeterminate).to.be.false;
+        expect(soleChild.getAttribute('role')).to.equal('listitem');
+
+        // Removing the sole child leaves 0 sub-checkboxes when _setOwnCheckedState() runs
+        soleChild.remove();
+        await waitUntil(() => !soleChild.hasAttribute('role'));
+        await elIndeterminate.updateComplete;
+
+        expect(el.formElements).to.not.include(soleChild);
+        expect(elIndeterminate.checked).to.be.true;
+        expect(elIndeterminate.indeterminate).to.be.false;
+
+        // Toggling standalone indeterminate checkbox with no children works cleanly
+        const nativeInput = /** @type {HTMLInputElement} */ (
+          elIndeterminate.querySelector('input[slot="input"]')
+        );
+        nativeInput.click();
+        await elIndeterminate.updateComplete;
+        expect(elIndeterminate.checked).to.be.false;
+        expect(elIndeterminate.indeterminate).to.be.false;
+
+        nativeInput.click();
+        await elIndeterminate.updateComplete;
+        expect(elIndeterminate.checked).to.be.true;
+        expect(elIndeterminate.indeterminate).to.be.false;
+      });
+
+      it('ignores model-value updates when disabled', async () => {
+        const el = /** @type {LionCheckboxGroup} */ (
+          await fixture(html`
+            <${tags['checkbox-group']} name="scientists[]">
+              <${tags.host} label="Favorite scientists" disabled>
+                <${tags.checkbox} label="Archimedes"></${tags.checkbox}>
+                <${tags.checkbox} label="Marie Curie"></${tags.checkbox}>
+              </${tags.host}>
+            </${tags['checkbox-group']}>
+          `)
+        );
+        const elIndeterminate = /** @type {LionCheckboxIndeterminate} */ (
+          el.querySelector(`${tagString}`)
+        );
+        const children = /** @type {LionCheckbox[]} */ (
+          Array.from(elIndeterminate.querySelectorAll(`${childTagString}`))
+        );
+
+        // Changing parent modelValue while disabled does not propagate to children
+        elIndeterminate.checked = true;
+        await elIndeterminate.updateComplete;
+        expect(children[0].checked).to.be.false;
+        expect(children[1].checked).to.be.false;
+
+        // Changing child modelValue while parent is disabled does not update parent indeterminate/checked
+        elIndeterminate.checked = false;
+        await elIndeterminate.updateComplete;
+        children[0].checked = true;
+        await elIndeterminate.updateComplete;
+        expect(elIndeterminate.indeterminate).to.be.false;
+        expect(elIndeterminate.checked).to.be.false;
+      });
+
+      it('associates with its enclosing checkbox-group node', async () => {
+        class SubCheckboxIndeterminate
+          extends /** @type {typeof LionCheckboxIndeterminate} */ (hostEl)
+        {
+          get associatedCheckboxGroup() {
+            return this._checkboxGroupNode;
+          }
+        }
+        const subTagString = defineCE(SubCheckboxIndeterminate);
+        const subTag = unsafeStatic(subTagString);
+
+        const group = /** @type {LionCheckboxGroup} */ (
+          await fixture(html`
+            <${tags['checkbox-group']} name="scientists[]">
+              <${subTag} label="Favorite scientists" .choiceValue=${'all'}>
+                <${tags.checkbox} label="Archimedes" .choiceValue=${'Archimedes'}></${tags.checkbox}>
+              </${subTag}>
+            </${tags['checkbox-group']}>
+          `)
+        );
+        const elIndeterminate = /** @type {SubCheckboxIndeterminate} */ (
+          group.querySelector(`${subTagString}`)
+        );
+
+        expect(elIndeterminate.associatedCheckboxGroup).to.equal(group);
+        expect(group.formElements).to.include(elIndeterminate);
+
+        const child = /** @type {LionCheckbox} */ (
+          elIndeterminate.querySelector(`${childTagString}`)
+        );
+        child.checked = true;
+        await group.updateComplete;
+        expect(group.modelValue).to.deep.equal(['all', 'Archimedes']);
       });
     });
   });

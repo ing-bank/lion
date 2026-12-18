@@ -3,7 +3,7 @@ import {
   FormRegistrarMixin,
   FormRegistrarPortalMixin,
 } from '@lion/ui/form-core.js';
-import { defineCE, expect, fixture, html, unsafeStatic } from '@open-wc/testing';
+import { defineCE, expect, fixture, html, unsafeStatic, waitUntil } from '@open-wc/testing';
 import { LitElement } from 'lit';
 import sinon from 'sinon';
 import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
@@ -260,6 +260,52 @@ export const runRegistrationSuite = ({
 
       el.removeChild(newField);
       expect(el.formElements.length).to.equal(1);
+    });
+
+    it('rejects registrationComplete and initComplete cleanly when disconnected before registration settles', async () => {
+      /** @type {() => void} */
+      let resolveDelayed = () => {};
+      const delayed = new Promise(resolve => {
+        resolveDelayed = /** @type {() => void} */ (resolve);
+      });
+      const delayedTagString = defineCE(
+        class extends FormRegistrarMixin(baseElement) {
+          _completeRegistration() {
+            delayed.then(() => super._completeRegistration());
+          }
+        },
+      );
+
+      const wrapper = await fixture(html`<div></div>`);
+      const el = /** @type {RegistrarClass} */ (document.createElement(delayedTagString));
+      const child = document.createElement(childTagString);
+      el.appendChild(child);
+
+      let registrationRejected = false;
+      let initRejected = false;
+      el.registrationComplete.catch(() => {
+        registrationRejected = true;
+      });
+      el.initComplete.catch(() => {
+        initRejected = true;
+      });
+
+      wrapper.appendChild(el);
+      expect(el.formElements.length).to.equal(1);
+
+      // Disconnect immediately before delayed _completeRegistration settles
+      el.remove();
+
+      await waitUntil(() => registrationRejected && initRejected);
+      expect(registrationRejected).to.be.true;
+      expect(initRejected).to.be.true;
+      expect(/** @type {{ done?: boolean }} */ (el.registrationComplete).done).to.be.true;
+      expect(el.formElements.length).to.equal(0);
+
+      // Settling the delayed promise later must not leak or throw
+      resolveDelayed();
+      await Promise.resolve();
+      expect(el.formElements.length).to.equal(0);
     });
 
     it('does not register an already registered element twice', async () => {
@@ -525,6 +571,32 @@ export const runRegistrationSuite = ({
         `);
 
         expect(el.formElements.length).to.equal(1);
+      });
+
+      it('throws when registering through a portal without a configured registrationTarget', async () => {
+        const portal = /** @type {PortalClass} */ (
+          await fixture(html`<${portalTag}></${portalTag}>`)
+        );
+        const child = document.createElement(childTagString);
+
+        /** @type {Error | undefined} */
+        let caughtError;
+        const origOnError = window.onerror;
+        /** @param {string | Event} _msg @param {string} [_src] @param {number} [_line] @param {number} [_col] @param {Error} [err] */
+        window.onerror = (_msg, _src, _line, _col, err) => {
+          caughtError = err;
+          return true;
+        };
+        try {
+          portal.appendChild(child);
+        } finally {
+          window.onerror = origOnError;
+        }
+
+        expect(caughtError).to.be.instanceOf(Error);
+        expect(caughtError?.message).to.equal(
+          'A FormRegistrarPortal element requires a .registrationTarget',
+        );
       });
     });
   });

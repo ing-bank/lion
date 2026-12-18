@@ -47,6 +47,9 @@ export function runValidateMixinSuite({
   const fieldTag = unsafeStatic(resolveSuiteTag(LionField));
 
   describe('ValidateMixin', () => {
+    afterEach(() => {
+      sinon.restore();
+    });
     /**
      *   Terminology
      *
@@ -807,13 +810,19 @@ export function runValidateMixinSuite({
 
       describe('Overlapping async validation runs', () => {
         /**
-         * Resolves the pending `execute` call for a given modelValue
+         * Resolves or rejects the pending `execute` call for a given modelValue
          * @type {Map<string, function>}
          */
         let resolveExecutionFor;
+        /** @type {Map<string, function>} */
+        let rejectExecutionFor;
+        /** @type {Map<string, Promise<boolean>>} */
+        let executionPromiseFor;
 
         beforeEach(() => {
           resolveExecutionFor = new Map();
+          rejectExecutionFor = new Map();
+          executionPromiseFor = new Map();
         });
 
         class IsSlowCat extends Validator {
@@ -826,13 +835,16 @@ export function runValidateMixinSuite({
           }
 
           /**
-           * Resolves only when the test resolves the execution for this modelValue
+           * Resolves or rejects only when the test settles the execution for this modelValue
            * @param {string} modelValue
            */
           execute(modelValue) {
-            return new Promise(resolve => {
+            const promise = new Promise((resolve, reject) => {
               resolveExecutionFor.set(modelValue, () => resolve(modelValue !== 'cat'));
+              rejectExecutionFor.set(modelValue, (/** @type {Error} */ err) => reject(err));
             });
+            executionPromiseFor.set(modelValue, promise);
+            return promise;
           }
         }
 
@@ -894,6 +906,48 @@ export function runValidateMixinSuite({
           // nothing is pending anymore, so nothing to abort
           el.modelValue = 'dog';
           expect(abortSpy.callCount).to.equal(1);
+        });
+
+        it('ignores a rejected promise from a superseded async run when a newer pass is active or finished', async () => {
+          const el = /** @type {ValidateElement} */ (
+            await fixture(html`
+            <${tag} .validators=${[new IsSlowCat()]} .modelValue=${'dog'}>${lightDom}</${tag}>
+          `)
+          );
+          const dogPromise = /** @type {Promise<boolean>} */ (executionPromiseFor.get('dog'));
+
+          // Supersede 'dog' with 'cat'
+          el.modelValue = 'cat';
+          expect(el.isPending).to.be.true;
+
+          // Rejecting the superseded 'dog' run while 'cat' is pending must not clear pending or throw
+          /** @type {function} */ (rejectExecutionFor.get('dog'))(new Error('superseded'));
+          await dogPromise.catch(() => {});
+          await Promise.resolve();
+          await Promise.resolve();
+          expect(el.isPending).to.be.true;
+          expect(el.validationStates.error['slow-cat']).to.be.undefined;
+
+          // Newer pass finishes cleanly
+          /** @type {function} */ (resolveExecutionFor.get('cat'))();
+          await el.validateComplete;
+          expect(el.isPending).to.be.false;
+          expect(el.validationStates.error['slow-cat']).to.be.undefined;
+
+          // Also verify rejecting a superseded run AFTER a newer pass already finished
+          el.modelValue = 'bird';
+          const birdPromise = /** @type {Promise<boolean>} */ (executionPromiseFor.get('bird'));
+          el.modelValue = 'fish';
+          /** @type {function} */ (resolveExecutionFor.get('fish'))();
+          await el.validateComplete;
+          expect(el.validationStates.error['slow-cat']).to.be.true;
+
+          /** @type {function} */ (rejectExecutionFor.get('bird'))(new Error('superseded-late'));
+          await birdPromise.catch(() => {});
+          await Promise.resolve();
+          await Promise.resolve();
+          expect(el.validationStates.error['slow-cat']).to.be.true;
+          expect(el.isPending).to.be.false;
         });
 
         it.skip('developer can configure condition for asynchronous validation', async () => {
@@ -1105,6 +1159,63 @@ export function runValidateMixinSuite({
           { validator: resultV, outcome: true },
           { validator, outcome: true },
         ]);
+      });
+
+      it('clears previously shown MetaValidator state when modelValue becomes empty', async () => {
+        class IsFooInvalid extends Validator {
+          static get validatorName() {
+            return 'IsFooInvalid';
+          }
+
+          // eslint-disable-next-line class-methods-use-this
+          execute(/** @type {string} */ value) {
+            return value === 'foo';
+          }
+        }
+        const groupSuccessTagString = defineCE(
+          class extends ValidateMixin(LitElement) {
+            static validationTypes = ['error', 'success'];
+
+            constructor() {
+              super();
+              this._isFormOrFieldset = true;
+            }
+          },
+        );
+        const groupSuccessTag = unsafeStatic(groupSuccessTagString);
+        const resultValidator = new MySuccessResultValidator();
+        const executeOnResultsSpy = sinon.spy(resultValidator, 'executeOnResults');
+
+        const el = /** @type {ValidateElement} */ (
+          await fixture(html`
+          <${groupSuccessTag}
+            .submitted=${true}
+            .validators=${[new IsFooInvalid(), resultValidator]}
+            .modelValue=${'foo'}
+          >${lightDom}</${groupSuccessTag}>
+        `)
+        );
+        await el.validateComplete;
+        await el.feedbackComplete;
+        expect(el.showsFeedbackFor).to.deep.equal(['error']);
+
+        // Becoming empty clears previously shown validation state and shows no MetaValidator feedback
+        el.modelValue = '';
+        await el.validateComplete;
+        await el.feedbackComplete;
+        expect(el.validationStates.success).to.eql({});
+        expect(el.hasFeedbackFor).to.deep.equal([]);
+        expect(el.showsFeedbackFor).to.deep.equal([]);
+
+        // Becoming valid afterwards must not show success from the pre-empty error
+        executeOnResultsSpy.resetHistory();
+        el.modelValue = 'valid';
+        await el.validateComplete;
+        await el.feedbackComplete;
+        expect(executeOnResultsSpy.calledOnce).to.be.true;
+        expect(executeOnResultsSpy.firstCall.args[0].prevShownValidationResult).to.deep.equal([]);
+        expect(el.validationStates.success).to.eql({});
+        expect(el.hasFeedbackFor).to.deep.equal([]);
       });
     });
 
@@ -1613,6 +1724,27 @@ export function runValidateMixinSuite({
         await el.feedbackComplete;
         const resultOrder2 = feedbackNode.feedbackData?.map(v => v.type);
         expect(resultOrder2).to.deep.equal(['error', 'y']);
+      });
+
+      it('tracks custom validator.type keys dynamically in .validationStates', async () => {
+        const validator = new AlwaysInvalid();
+        const el = /** @type {ValidateElement} */ (
+          await fixture(html`
+          <${tag} .validators=${[validator]} .modelValue=${'abc'}>${lightDom}</${tag}>
+        `)
+        );
+        await el.validateComplete;
+        expect(el.validationStates).to.eql({ error: { AlwaysInvalid: true } });
+
+        validator.type = 'customDynamic';
+        el.modelValue = 'abcd';
+        await el.validateComplete;
+
+        expect(el.validationStates).to.eql({
+          error: {},
+          customDynamic: { AlwaysInvalid: true },
+        });
+        expect(el.hasFeedbackFor).to.deep.equal(['customDynamic']);
       });
 
       /**
