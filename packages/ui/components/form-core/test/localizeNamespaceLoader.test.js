@@ -1,0 +1,67 @@
+import { expect } from '@open-wc/testing';
+import { localizeNamespaceLoader } from '../src/localizeNamespaceLoader.js';
+
+describe('lion-form-core localizeNamespaceLoader', () => {
+  const supportedLocales = [
+    'bg-BG',
+    'bg',
+    'cs-CZ',
+    'cs',
+    'de-DE',
+    'de',
+    'en-AU',
+    'en-GB',
+    'en-US',
+    'en-PH',
+    'en',
+    'es-ES',
+    'es',
+    'fr-FR',
+    'fr-BE',
+    'fr',
+    'hu-HU',
+    'hu',
+    'it-IT',
+    'it',
+    'nl-BE',
+    'nl-NL',
+    'nl',
+    'pl-PL',
+    'pl',
+    'ro-RO',
+    'ro',
+    'ru-RU',
+    'ru',
+    'sk-SK',
+    'sk',
+    'tr-TR',
+    'tr',
+    'uk-UA',
+    'uk',
+    'zh-CN',
+    'zh',
+    'xx-XX', // falls back to English
+  ];
+
+  const expectedKeys = /** @type {const} */ ([
+    'validationError',
+    'validationWarning',
+    'validationSuccess',
+    'validationInfo',
+  ]);
+
+  for (const locale of supportedLocales) {
+    it(`provides the validation feedback labels for "${locale}"`, async () => {
+      const { default: namespace } = await localizeNamespaceLoader(locale);
+      for (const key of expectedKeys) {
+        expect(namespace[key], key).to.be.a('string').that.is.not.empty;
+      }
+    });
+  }
+
+  it('falls back to English for an unknown locale', async () => {
+    const { default: fallback } = await localizeNamespaceLoader('xx-XX');
+    const { default: english } = await localizeNamespaceLoader('en');
+    expect(fallback).to.deep.equal(english);
+  });
+});

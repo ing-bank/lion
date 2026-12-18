@@ -15,6 +15,7 @@ import '@lion/ui/define/lion-input-amount-dropdown.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { ScopedElementsMixin } from '../../core/src/ScopedElementsMixin.js';
 import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
+import { localizeNamespaceLoader } from '../src/localizeNamespaceLoader.js';
 
 /**
  * @typedef {import('../types/index.js').TemplateDataForDropdownInputAmount} TemplateDataForDropdownInputAmount
@@ -287,5 +288,69 @@ describe('locale support', () => {
       expect(el.currency).to.equal(currency);
       expect(euroOption?.getAttribute('aria-label')).to.equal(`${expectedName}, ${expectedSymbol}`);
     });
+  });
+});
+
+describe('lion-input-amount-dropdown localizeNamespaceLoader', () => {
+  const supportedLocales = [
+    'bg-BG',
+    'bg',
+    'cs-CZ',
+    'cs',
+    'de-DE',
+    'de',
+    'en-AU',
+    'en-GB',
+    'en-US',
+    'en-PH',
+    'en',
+    'es-ES',
+    'es',
+    'fr-FR',
+    'fr-BE',
+    'fr',
+    'hu-HU',
+    'hu',
+    'id-ID',
+    'id',
+    'it-IT',
+    'it',
+    'nl-BE',
+    'nl-NL',
+    'nl',
+    'pl-PL',
+    'pl',
+    'ro-RO',
+    'ro',
+    'ru-RU',
+    'ru',
+    'sk-SK',
+    'sk',
+    'uk-UA',
+    'uk',
+    'zh-CN',
+    'zh',
+    'xx-XX', // falls back to English
+  ];
+
+  const expectedKeys = /** @type {const} */ ([
+    'allCurrencies',
+    'selectCurrency',
+    'suggestedCurrencies',
+  ]);
+
+  for (const locale of supportedLocales) {
+    it(`provides the currency dropdown labels for "${locale}"`, async () => {
+      const { default: namespace } = await localizeNamespaceLoader(locale);
+      for (const key of expectedKeys) {
+        expect(namespace[key], key).to.be.a('string').that.is.not.empty;
+      }
+    });
+  }
+
+  it('falls back to English for an unknown locale', async () => {
+    const { default: fallback } = await localizeNamespaceLoader('xx-XX');
+    const { default: english } = await localizeNamespaceLoader('en');
+    expect(fallback).to.deep.equal(english);
   });
 });
