@@ -7,6 +7,7 @@ import {
   mimicUserTypingAdvanced,
 } from '@lion/ui/combobox-test-helpers.js';
 import { LionCombobox } from '@lion/ui/combobox.js';
+import { getLocalizeManager } from '@lion/ui/localize-no-side-effects.js';
 import { LionOption } from '@lion/ui/listbox.js';
 import { browserDetection, SlotMixin } from '@lion/ui/core.js';
 import { Required, Unparseable } from '@lion/ui/form-core.js';
@@ -4160,6 +4161,73 @@ export function runComboboxSuite({
         await mimicUserTyping(el, '.{txt|md}');
         await el.updateComplete;
         expect(getFilteredOptionValues(el)).to.eql(['file.{txt|md}\\n']);
+      });
+    });
+
+    describe('Locale switching', () => {
+      const localizeManager = getLocalizeManager();
+      let originalLocale = 'en-GB';
+
+      beforeEach(() => {
+        originalLocale = localizeManager.locale;
+      });
+
+      afterEach(async () => {
+        localizeManager.locale = originalLocale;
+        await localizeManager.loadingComplete;
+      });
+
+      it('loads localized listbox labels for all supported locales and falls back to English', async () => {
+        const supportedLocales = [
+          'bg-BG',
+          'cs-CZ',
+          'de-AT',
+          'de-DE',
+          'en-AU',
+          'en-GB',
+          'en-PH',
+          'en-US',
+          'es-ES',
+          'fr-FR',
+          'fr-BE',
+          'hu-HU',
+          'it-IT',
+          'nl-BE',
+          'nl-NL',
+          'pl-PL',
+          'ro-RO',
+          'ru-RU',
+          'sk-SK',
+          'uk-UA',
+          'zh-CN',
+        ];
+        const el = await fixture(html`
+          <${tags.host} name="foo">
+            <${tags.option} .choiceValue=${'Artichoke'}>Artichoke</${tags.option}>
+          </${tags.host}>
+        `);
+        const listboxLabel = () =>
+          el.shadowRoot?.querySelector('[role="dialog"]')?.getAttribute('aria-label') ?? '';
+
+        localizeManager.locale = 'en-GB';
+        await localizeManager.loadingComplete;
+        await updatesSettled(el);
+        const englishLabel = listboxLabel();
+        expect(englishLabel).to.be.a('string').that.is.not.empty;
+
+        for (const locale of supportedLocales) {
+          localizeManager.locale = locale;
+          // eslint-disable-next-line no-await-in-loop
+          await localizeManager.loadingComplete;
+          // eslint-disable-next-line no-await-in-loop
+          await updatesSettled(el);
+          expect(listboxLabel(), locale).to.be.a('string').that.is.not.empty;
+        }
+
+        localizeManager.locale = 'xx-XX';
+        await localizeManager.loadingComplete;
+        await updatesSettled(el);
+        expect(listboxLabel()).to.equal(englishLabel);
       });
     });
   });

@@ -3,6 +3,7 @@ import { html } from 'lit/static-html.js';
 import sinon from 'sinon';
 
 import { LionPagination } from '@lion/ui/pagination.js';
+import { getLocalizeManager } from '@lion/ui/localize-no-side-effects.js';
 import { PaginationObject as DefaultPaginationObject } from '@lion/ui/pagination-test-helpers.js';
 import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
@@ -228,6 +229,70 @@ export function runPaginationSuite({
       it('shows the last pages after one ellipsis near the end', async () => {
         const el = await fixture(html` <${tag} count="20" current="18"></${tag}> `);
         expect(navItemTexts(el)).to.deep.equal(['1', '...', '16', '17', '18', '19', '20']);
+      });
+    });
+
+    describe('Locale switching', () => {
+      const localizeManager = getLocalizeManager();
+      let originalLocale = 'en-GB';
+
+      beforeEach(() => {
+        originalLocale = localizeManager.locale;
+      });
+
+      afterEach(async () => {
+        localizeManager.locale = originalLocale;
+        await localizeManager.loadingComplete;
+      });
+
+      it('loads localized navigation labels for all supported locales and falls back to English', async () => {
+        const supportedLocales = [
+          'bg-BG',
+          'cs-CZ',
+          'de-AT',
+          'de-DE',
+          'en-AU',
+          'en-GB',
+          'en-PH',
+          'en-US',
+          'es-ES',
+          'fr-FR',
+          'fr-BE',
+          'hu-HU',
+          'it-IT',
+          'nl-BE',
+          'nl-NL',
+          'pl-PL',
+          'ro-RO',
+          'ru-RU',
+          'sk-SK',
+          'tr-TR',
+          'uk-UA',
+          'zh-CN',
+        ];
+        const el = await fixture(html`<${tag} count="5" current="2"></${tag}>`);
+        const navLabel = () =>
+          el.shadowRoot?.querySelector('nav[role="navigation"]')?.getAttribute('aria-label') ?? '';
+
+        localizeManager.locale = 'en-GB';
+        await localizeManager.loadingComplete;
+        await el.updateComplete;
+        const englishLabel = navLabel();
+        expect(englishLabel).to.be.a('string').that.is.not.empty;
+
+        for (const locale of supportedLocales) {
+          localizeManager.locale = locale;
+          // eslint-disable-next-line no-await-in-loop
+          await localizeManager.loadingComplete;
+          // eslint-disable-next-line no-await-in-loop
+          await el.updateComplete;
+          expect(navLabel(), locale).to.be.a('string').that.is.not.empty;
+        }
+
+        localizeManager.locale = 'xx-XX';
+        await localizeManager.loadingComplete;
+        await el.updateComplete;
+        expect(navLabel()).to.equal(englishLabel);
       });
     });
   });

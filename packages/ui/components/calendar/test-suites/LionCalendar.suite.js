@@ -1880,5 +1880,68 @@ export function runCalendarSuite({
         expect(el).not.to.be.displayed;
       });
     });
+
+    describe('Locale switching', () => {
+      let originalLocale = 'en-GB';
+
+      beforeEach(() => {
+        originalLocale = localizeManager.locale;
+      });
+
+      afterEach(async () => {
+        localizeManager.locale = originalLocale;
+        await localizeManager.loadingComplete;
+      });
+
+      it('loads localized navigation labels for all supported locales and falls back to English', async () => {
+        const supportedLocales = [
+          'bg-BG',
+          'cs-CZ',
+          'de-AT',
+          'de-DE',
+          'en-AU',
+          'en-GB',
+          'en-PH',
+          'en-US',
+          'es-ES',
+          'fr-FR',
+          'fr-BE',
+          'hu-HU',
+          'it-IT',
+          'nl-BE',
+          'nl-NL',
+          'pl-PL',
+          'ro-RO',
+          'ru-RU',
+          'sk-SK',
+          'tr-TR',
+          'uk-UA',
+          'zh-CN',
+        ];
+        const el = await fixtureForSuite(html`<${tagCalendar}></${tagCalendar}>`);
+        const elObj = new CalendarObject(el);
+
+        localizeManager.locale = 'en-GB';
+        await localizeManager.loadingComplete;
+        await el.updateComplete;
+        const englishLabel = accessibleName(elObj.previousMonthButtonEl);
+        expect(englishLabel).to.be.a('string').that.is.not.empty;
+
+        for (const locale of supportedLocales) {
+          localizeManager.locale = locale;
+          // eslint-disable-next-line no-await-in-loop
+          await localizeManager.loadingComplete;
+          // eslint-disable-next-line no-await-in-loop
+          await el.updateComplete;
+          expect(accessibleName(elObj.previousMonthButtonEl), locale).to.be.a('string').that.is.not
+            .empty;
+        }
+
+        localizeManager.locale = 'xx-XX';
+        await localizeManager.loadingComplete;
+        await el.updateComplete;
+        expect(accessibleName(elObj.previousMonthButtonEl)).to.equal(englishLabel);
+      });
+    });
   });
 }

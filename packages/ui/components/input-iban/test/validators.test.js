@@ -146,5 +146,54 @@ describe('IBAN validation', () => {
         }),
       ).to.equal('Please enter a valid IBAN.');
     });
+
+    it('loads localized IBAN error messages for all supported locales and falls back to English', async () => {
+      const localizeManager = getLocalizeManager();
+      const supportedLocales = [
+        'bg-BG',
+        'cs-CZ',
+        'de-DE',
+        'en-AU',
+        'en-GB',
+        'en-US',
+        'en-PH',
+        'es-ES',
+        'fr-FR',
+        'fr-BE',
+        'hu-HU',
+        'it-IT',
+        'nl-BE',
+        'nl-NL',
+        'pl-PL',
+        'ro-RO',
+        'ru-RU',
+        'sk-SK',
+        'uk-UA',
+        'zh-CN',
+      ];
+      const originalLocale = localizeManager.locale;
+      try {
+        localizeManager.locale = 'en-GB';
+        await localizeManager.loadingComplete;
+        const englishMessage = await IsIBAN.getMessage({ fieldName: 'IBAN' });
+        expect(englishMessage).to.equal('Please enter a valid IBAN.');
+
+        for (const locale of supportedLocales) {
+          localizeManager.locale = locale;
+          // eslint-disable-next-line no-await-in-loop
+          await localizeManager.loadingComplete;
+          // eslint-disable-next-line no-await-in-loop
+          expect(await IsIBAN.getMessage({ fieldName: 'IBAN' }), locale).to.be.a('string').that.is
+            .not.empty;
+        }
+
+        localizeManager.locale = 'xx-XX';
+        await localizeManager.loadingComplete;
+        expect(await IsIBAN.getMessage({ fieldName: 'IBAN' })).to.equal(englishMessage);
+      } finally {
+        localizeManager.locale = originalLocale;
+        await localizeManager.loadingComplete;
+      }
+    });
   });
 });

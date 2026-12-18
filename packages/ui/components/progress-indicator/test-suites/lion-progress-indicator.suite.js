@@ -1,6 +1,7 @@
 import { html } from 'lit/static-html.js';
 import { unsafeStatic, expect, fixture as _fixture } from '@open-wc/testing';
 import { LionProgressIndicator } from '@lion/ui/progress-indicator.js';
+import { getLocalizeManager } from '@lion/ui/localize-no-side-effects.js';
 import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
 /**
@@ -249,6 +250,66 @@ export function runProgressIndicatorSuite({
           `);
           expect(el.getAttribute('aria-valuemin')).to.equal('0');
           expect(el.getAttribute('aria-valuemax')).to.equal('100');
+        });
+      });
+
+      describe('Locale switching', () => {
+        const localizeManager = getLocalizeManager();
+        let originalLocale = 'en-GB';
+
+        beforeEach(() => {
+          originalLocale = localizeManager.locale;
+        });
+
+        afterEach(async () => {
+          localizeManager.locale = originalLocale;
+          await localizeManager.loadingComplete;
+        });
+
+        it('loads localized default aria-label for all supported locales and falls back to English', async () => {
+          const supportedLocales = [
+            'bg-BG',
+            'cs-CZ',
+            'de-DE',
+            'en-AU',
+            'en-GB',
+            'en-US',
+            'en-PH',
+            'es-ES',
+            'fr-BE',
+            'fr-FR',
+            'hu-HU',
+            'it-IT',
+            'nl-BE',
+            'nl-NL',
+            'pl-PL',
+            'ro-RO',
+            'ru-RU',
+            'sk-SK',
+            'uk-UA',
+            'zh-CN',
+          ];
+          const el = await fixture(html`<${tag}></${tag}>`);
+
+          localizeManager.locale = 'en-GB';
+          await localizeManager.loadingComplete;
+          await el.updateComplete;
+          const englishLabel = el.getAttribute('aria-label') ?? '';
+          expect(englishLabel).to.equal('Loading');
+
+          for (const locale of supportedLocales) {
+            localizeManager.locale = locale;
+            // eslint-disable-next-line no-await-in-loop
+            await localizeManager.loadingComplete;
+            // eslint-disable-next-line no-await-in-loop
+            await el.updateComplete;
+            expect(el.getAttribute('aria-label') ?? '', locale).to.be.a('string').that.is.not.empty;
+          }
+
+          localizeManager.locale = 'xx-XX';
+          await localizeManager.loadingComplete;
+          await el.updateComplete;
+          expect(el.getAttribute('aria-label')).to.equal(englishLabel);
         });
       });
     });
