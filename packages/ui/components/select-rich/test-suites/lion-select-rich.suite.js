@@ -279,6 +279,23 @@ export function runSelectRichSuite({
         await el.updateComplete;
         expect(getInvokerWidth()).to.equal(initialInvokerWidth);
       });
+
+      it('skips invoker width alignment when overlay content is unavailable on update', async () => {
+        const el = /** @type {LionSelectRich} */ (document.createElement(hostTagString));
+        const option = /** @type {LionOption} */ (document.createElement(tagNameOption));
+        option.choiceValue = 10;
+        option.textContent = 'Item 1';
+        el.appendChild(option);
+
+        document.body.appendChild(el);
+        el.remove();
+        await el.updateComplete;
+
+        const invokerNode = /** @type {HTMLElement | null} */ (
+          el.querySelector('[slot="invoker"]')
+        );
+        expect(invokerNode?.style.width).to.equal('');
+      });
     });
 
     describe('overlay', () => {

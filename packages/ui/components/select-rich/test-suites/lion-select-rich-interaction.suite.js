@@ -208,6 +208,29 @@ export function runSelectRichInteractionSuite({
         expectOnlyGivenOneOptionToBeChecked(options, 0);
       });
 
+      it('ignores host keyup navigation while already opened', async () => {
+        const el = /** @type {LionSelectRich} */ (
+          await fixture(html`
+            <${tag} interaction-mode="windows/linux">
+              <${tagOptions} slot="input">
+                <${tagOption} .choiceValue=${10}>Item 1</${tagOption}>
+                <${tagOption} .choiceValue=${20}>Item 2</${tagOption}>
+              </${tagOptions}>
+            </${tag}>
+          `)
+        );
+
+        el.opened = true;
+        await el.updateComplete;
+        expect(el.checkedIndex).to.equal(0);
+
+        el.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown' }));
+        await el.updateComplete;
+
+        expect(el.opened).to.be.true;
+        expect(el.checkedIndex).to.equal(0);
+      });
+
       it('does not open dropdown with [ArrowLeft] [ArrowRight] keys or navigates through the listbox options', async () => {
         const el = /** @type {LionSelectRich} */ (
           await fixture(html`

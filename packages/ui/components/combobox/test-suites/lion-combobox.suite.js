@@ -1259,6 +1259,25 @@ export function runComboboxSuite({
         }
       });
 
+      it('stores ".value" assigned prior to DOM connection and reads it back', async () => {
+        const el = /** @type {LionCombobox} */ (document.createElement(tagNameHost));
+        el.value = 'Chard';
+        expect(el.value).to.equal('Chard');
+
+        document.body.appendChild(el);
+        try {
+          await el.updateComplete;
+          expect(el.value).to.equal('Chard');
+
+          el.value = 'Artichoke';
+          expect(el.value).to.equal('Artichoke');
+          const inputEl = /** @type {HTMLInputElement} */ (el.querySelector('input'));
+          expect(inputEl.value).to.equal('Artichoke');
+        } finally {
+          el.remove();
+        }
+      });
+
       it('submits form on [Enter] when listbox is closed', async () => {
         const submitSpy = sinon.spy(e => e.preventDefault());
         const el = /** @type {HTMLFormElement}  */ (
@@ -2700,6 +2719,41 @@ export function runComboboxSuite({
           await el.updateComplete;
           expect(el.checkedIndex).to.equal(3);
         });
+
+        it('autoselects in non-inline autocomplete modes when "_autoSelectCondition" returns true', async () => {
+          class AlwaysAutoSelectCombobox extends LionCombobox {
+            _autoSelectCondition() {
+              return true;
+            }
+          }
+          const tagName = defineCE(AlwaysAutoSelectCombobox);
+          const tag = unsafeStatic(tagName);
+
+          for (const autocompleteMode of ['list', 'none']) {
+            const el = /** @type {LionCombobox} */ (
+              await fixture(html`
+                <${tag} name="foo" autocomplete="${autocompleteMode}" opened>
+                  <${tags.option} ${optionFixture(`Artichoke`)} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                  <${tags.option} ${optionFixture(`Chard`)} .choiceValue="${'Chard'}">Chard</${tags.option}>
+                  <${tags.option} ${optionFixture(`Chicory`)} .choiceValue="${'Chicory'}">Chicory</${tags.option}>
+                  <${tags.option} ${optionFixture(`Victoria Plum`)} .choiceValue="${'Victoria Plum'}">Victoria Plum</${tags.option}>
+                </${tag}>
+              `)
+            );
+            const inputEl = /** @type {HTMLInputElement} */ (el.querySelector('input'));
+
+            await mimicUserTypingAdvanced(el, ['v', 'i']);
+            await el.updateComplete;
+            expect(el.activeIndex).to.equal(3, `autocompleteMode is ${autocompleteMode}`);
+            expect(el.checkedIndex).to.equal(3, `autocompleteMode is ${autocompleteMode}`);
+            expect(el.modelValue).to.equal(
+              'Victoria Plum',
+              `autocompleteMode is ${autocompleteMode}`,
+            );
+            expect(el.value).to.equal('vi', `autocompleteMode is ${autocompleteMode}`);
+            expect(inputEl.value).to.equal('vi', `autocompleteMode is ${autocompleteMode}`);
+          }
+        });
       });
 
       it('highlights first occurrence of matching option', async () => {
@@ -2810,6 +2864,30 @@ export function runComboboxSuite({
         el.reset();
         await el.updateComplete;
         expect(options[0]).lightDom.to.equal(`Artichoke`);
+      });
+
+      it('removes bold highlighting and restores plain text when filter input is cleared', async () => {
+        const el = /** @type {LionCombobox} */ (
+          await fixture(html`
+            <${tags.host} name="foo" autocomplete="list">
+              <${tags.option} ${optionFixture(`Artichoke`)} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+              <${tags.option} ${optionFixture(`Chard`)} .choiceValue="${'Chard'}">Chard</${tags.option}>
+            </${tags.host}>
+          `)
+        );
+        const options = el.formElements;
+
+        await mimicUserTypingAdvanced(el, ['c']);
+        await el.updateComplete;
+        expect(options[0].querySelector('b')?.textContent).to.equal('c');
+        expect(options[1].querySelector('b')?.textContent).to.equal('C');
+
+        await mimicUserTypingAdvanced(el, ['Backspace']);
+        await el.updateComplete;
+        expect(options[0].querySelector('b')).to.be.null;
+        expect(options[1].querySelector('b')).to.be.null;
+        expect(options[0]).lightDom.to.equal('Artichoke');
+        expect(options[1]).lightDom.to.equal('Chard');
       });
 
       it('synchronizes textbox when autocomplete is "inline" or "both"', async () => {
@@ -3246,6 +3324,42 @@ export function runComboboxSuite({
           expect(options[3]).lightDom.to.equal(
             `<div data-key>Victoria Plum</div><small>Prunus domestica</small>`,
           );
+        });
+
+        it('invokes custom "onFilterMatch" and "onFilterUnmatch" callbacks on options', async () => {
+          /** @type {Array<[string]>} */
+          const matchCalls = [];
+          /** @type {Array<[string, string | undefined]>} */
+          const unmatchCalls = [];
+
+          const el = /** @type {LionCombobox} */ (
+            await fixture(html`
+              <${tags.host} name="foo" autocomplete="list">
+                <${tags.option} ${optionFixture('Artichoke')} .choiceValue="${'Artichoke'}">Artichoke</${tags.option}>
+                <${tags.option} ${optionFixture('Chard')} .choiceValue="${'Chard'}">Chard</${tags.option}>
+              </${tags.host}>
+            `)
+          );
+          const chardOption = /** @type {any} */ (el.formElements[1]);
+          chardOption.onFilterMatch = (/** @type {string} */ cur) => {
+            matchCalls.push([cur]);
+          };
+          chardOption.onFilterUnmatch = (/** @type {string} */ cur, /** @type {string} */ prev) => {
+            unmatchCalls.push([cur, prev]);
+          };
+
+          await mimicUserTypingAdvanced(el, ['c']);
+          await el.updateComplete;
+          expect(unmatchCalls).to.deep.equal([['c', '']]);
+          expect(matchCalls).to.deep.equal([['c']]);
+
+          matchCalls.length = 0;
+          unmatchCalls.length = 0;
+
+          await mimicUserTypingAdvanced(el, ['a']);
+          await el.updateComplete;
+          expect(unmatchCalls).to.deep.equal([['ca', 'c']]);
+          expect(matchCalls).to.deep.equal([]);
         });
       });
 

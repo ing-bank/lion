@@ -80,6 +80,22 @@ export function runSelectInvokerSuite({
         .exist;
     });
 
+    it('prevents default scrolling on [ArrowDown] and [ArrowUp] keydown', async () => {
+      const el = /** @type {LionSelectInvoker} */ (await fixture(html`<${tag}></${tag}>`));
+
+      const downEvent = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+      el.dispatchEvent(downEvent);
+      expect(downEvent.defaultPrevented).to.be.true;
+
+      const upEvent = new KeyboardEvent('keydown', { key: 'ArrowUp', cancelable: true });
+      el.dispatchEvent(upEvent);
+      expect(upEvent.defaultPrevented).to.be.true;
+
+      const enterEvent = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+      el.dispatchEvent(enterEvent);
+      expect(enterEvent.defaultPrevented).to.be.false;
+    });
+
     describe('Subclassers', () => {
       it('supports a custom _contentTemplate', async () => {
         const myTag = defineCE(

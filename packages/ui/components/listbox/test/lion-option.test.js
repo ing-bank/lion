@@ -171,6 +171,24 @@ describe('lion-option', () => {
       expect(el.checked).to.be.false;
     });
 
+    it('ignores dispatched click events when disabled', async () => {
+      const changedSpy = sinon.spy();
+      const el = /** @type {LionOption} */ (
+        await fixture(html`
+          <lion-option
+            .choiceValue=${10}
+            disabled
+            @model-value-changed="${/** @type {EventListener} */ (changedSpy)}"
+          ></lion-option>
+        `)
+      );
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      expect(el.checked).to.be.false;
+      expect(el.active).to.be.false;
+      expect(changedSpy).to.not.have.been.called;
+    });
+
     it('does not become un-active on [mouseleave]', async () => {
       const el = /** @type {LionOption} */ (
         await fixture(html` <lion-option .choiceValue=${10} active disabled></lion-option> `)

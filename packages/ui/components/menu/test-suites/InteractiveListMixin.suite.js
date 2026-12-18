@@ -727,6 +727,35 @@ export function runInteractiveListMixinSuite({ classes = {}, tagString: legacyTa
           }
           expect(el.activeIndex).to.equal(1);
         });
+        it('updates checked link items on window "popstate"', async () => {
+          const originalHref = window.location.href;
+          try {
+            const el = await fixture(html`
+              <${tag}>
+                <div role="listitem" id="item-0">
+                  <a href="#page-a">Page A</a>
+                </div>
+                <div role="listitem" id="item-1">
+                  <a href="#page-b">Page B</a>
+                </div>
+              </${tag}>
+            `);
+
+            const linkA = /** @type {HTMLAnchorElement} */ (el.querySelector('a[href="#page-a"]'));
+            const linkB = /** @type {HTMLAnchorElement} */ (el.querySelector('a[href="#page-b"]'));
+            expect(linkB.hasAttribute('checked')).to.be.false;
+
+            window.history.pushState(null, '', '#page-b');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+
+            expect(linkA.hasAttribute('checked')).to.be.false;
+            expect(linkA.getAttribute('aria-current')).to.equal('false');
+            expect(linkB.hasAttribute('checked')).to.be.true;
+            expect(linkB.getAttribute('aria-current')).to.equal('page');
+          } finally {
+            window.history.replaceState(null, '', originalHref);
+          }
+        });
       });
 
       describe('Typeahead', () => {

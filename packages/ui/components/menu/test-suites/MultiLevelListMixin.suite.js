@@ -1,5 +1,5 @@
 import { LitElement } from 'lit';
-import { expect, html, fixture as _fixture, unsafeStatic } from '@open-wc/testing';
+import { expect, html, fixture as _fixture, unsafeStatic, defineCE } from '@open-wc/testing';
 import sinon from 'sinon';
 import { MultiLevelListMixin } from '../src/MultiLevelListMixin.js';
 import { InteractiveListMixin } from '../src/InteractiveListMixin.js';
@@ -90,6 +90,49 @@ export function runMultiLevelListMixinSuite({
         const item0 = el.listItems[0];
         expect(item0.getAttribute('aria-current')).to.equal('true');
       }
+    });
+
+    it('toggles via toggle() unless event target is inside list container', async () => {
+      class OpenableBase extends LitElement {
+        constructor() {
+          super();
+          this.opened = false;
+        }
+
+        toggle() {
+          this.opened = !this.opened;
+        }
+
+        close() {
+          this.opened = false;
+        }
+      }
+      class OpenableMultiLevelList extends MultiLevelListMixin(OpenableBase) {}
+      const openableTag = unsafeStatic(defineCE(OpenableMultiLevelList));
+
+      const el = /** @type {OpenableMultiLevelList} */ (
+        await _fixture(html`
+          <${openableTag}>
+            <button slot="invoker">Menu</button>
+            <div role="menuitem">Item 0</div>
+            <div role="menuitem">Item 1</div>
+          </${openableTag}>
+        `)
+      );
+
+      expect(el.opened).to.be.false;
+      el.toggle();
+      expect(el.opened).to.be.true;
+
+      const innerItem = el.listItems[0];
+      innerItem.addEventListener('inner-toggle', ev => el.toggle(ev));
+      innerItem.dispatchEvent(new CustomEvent('inner-toggle', { bubbles: true }));
+      expect(el.opened).to.be.true;
+
+      const invoker = /** @type {HTMLElement} */ (el.querySelector('[slot="invoker"]'));
+      invoker.addEventListener('invoker-toggle', ev => el.toggle(ev));
+      invoker.dispatchEvent(new CustomEvent('invoker-toggle', { bubbles: true }));
+      expect(el.opened).to.be.false;
     });
 
     describe('Interactions', () => {
