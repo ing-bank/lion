@@ -64,16 +64,16 @@ export class LionDrawer extends LionCollapsible {
   }
 
   __setBoundaries() {
-    const host = this.shadowRoot?.host;
+    const style = getComputedStyle(this);
 
     if (this.position === 'top') {
-      this.minHeight = host ? getComputedStyle(host).getPropertyValue('--min-height') : '0px';
-      this.maxHeight = host ? getComputedStyle(host).getPropertyValue('--max-height') : '0px';
+      this.minHeight = style.getPropertyValue('--min-height');
+      this.maxHeight = style.getPropertyValue('--max-height');
       this.minWidth = '0px';
       this.maxWidth = 'none';
     } else {
-      this.minWidth = host ? getComputedStyle(host).getPropertyValue('--min-width') : '0px';
-      this.maxWidth = host ? getComputedStyle(host).getPropertyValue('--max-width') : '0px';
+      this.minWidth = style.getPropertyValue('--min-width');
+      this.maxWidth = style.getPropertyValue('--max-width');
       this.minHeight = 'auto';
       this.maxHeight = 'fit-content';
     }

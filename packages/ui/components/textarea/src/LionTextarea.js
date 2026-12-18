@@ -171,46 +171,12 @@ export class LionTextarea extends NativeTextFieldMixin(LionFieldWithTextArea) {
     ];
   }
 
-  /**
-   * @returns {Promise<boolean>|Promise<boolean|any>}
-   */
-  get updateComplete() {
-    if (this.__textareaUpdateComplete) {
-      return Promise.all([this.__textareaUpdateComplete, super.updateComplete]);
-    }
-    return super.updateComplete;
-  }
-
   resizeTextarea() {
     autosize.update(this._inputNode);
   }
 
   /** @private */
   __initializeAutoresize() {
-    // @ts-ignore this property is added by webcomponentsjs polyfill for old browsers
-    if (this.__shady_native_contains) {
-      this.__textareaUpdateComplete = this.__waitForTextareaRenderedInRealDOM().then(() => {
-        this.__startAutoresize();
-        this.__textareaUpdateComplete = null;
-      });
-    } else {
-      this.__startAutoresize();
-    }
-  }
-
-  /** @private */
-  async __waitForTextareaRenderedInRealDOM() {
-    let count = 3; // max tasks to wait for
-    // @ts-ignore this property is added by webcomponentsjs polyfill for old browsers
-    while (count !== 0 && !this.__shady_native_contains(this._inputNode)) {
-      // eslint-disable-next-line no-await-in-loop, no-promise-executor-return
-      await new Promise(resolve => setTimeout(resolve));
-      count -= 1;
-    }
-  }
-
-  /** @private */
-  __startAutoresize() {
     autosize(this._inputNode);
     this.setTextareaMaxHeight();
   }

@@ -235,7 +235,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
     }
 
     /**
-     * Place in the template that contains children with ._childrenRoles
+     * Place in the template that contains list item children
      * @type {HTMLSlotElement}
      */
     get _listItemsSlot() {
@@ -253,22 +253,6 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
     get listItems() {
       // @ts-ignore
       return this.__listItems || this.formElements;
-    }
-
-    /**
-     * The roles to look for when children are registered to listItems
-     * @overridable
-     * @type {InteractiveListItemRole[]}
-     */
-    // eslint-disable-next-line class-methods-use-this
-    get _childrenRoles() {
-      // @ts-ignore - string type in array of InteractiveListItemRole
-      return [...this._interactiveChildrenRoles, 'listitem', 'group'];
-    }
-
-    // eslint-disable-next-line class-methods-use-this
-    get _interactiveChildrenRoles() {
-      return ['menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem'];
     }
 
     get activeIndex() {

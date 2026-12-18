@@ -68,8 +68,7 @@ export function formatPhoneNumber(
       case 'significant':
         formattedValue = pn.number.significant; // -> '707123456'
         break;
-      default:
-        break;
+      /* no default */
     }
 
     if (formatCountryCodeStyle !== 'default') {

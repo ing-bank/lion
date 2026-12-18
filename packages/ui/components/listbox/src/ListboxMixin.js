@@ -149,26 +149,6 @@ const ListboxMixinImplementation = /** @type {ListboxMixin} */ (superclass =>
      * @overridable
      * @type {HTMLElement}
      */
-    get _listboxActiveDescendantNode() {
-      return /** @type {HTMLElement} */ (
-        this._listboxNode.querySelector(`#${this._listboxActiveDescendant}`)
-      );
-    }
-
-    /**
-     * @overridable
-     * @type {HTMLElement}
-     */
-    get _listboxSlot() {
-      return /** @type {HTMLElement} */ (
-        /** @type {ShadowRoot} */ (this.shadowRoot).querySelector('slot[name=input]')
-      );
-    }
-
-    /**
-     * @overridable
-     * @type {HTMLElement}
-     */
     get _scrollTargetNode() {
       return this._listboxNode;
     }
@@ -500,16 +480,6 @@ const ListboxMixinImplementation = /** @type {ListboxMixin} */ (superclass =>
     _setupListboxNode() {
       if (this._listboxNode) {
         this.__setupListboxNodeInteractions();
-      } else if (this._listboxSlot) {
-        /**
-         * For ShadyDom the listboxNode is available right from the start so we can add those events
-         * immediately.
-         * For native ShadowDom the select gets rendered before the listboxNode is available so we
-         * will add an event to the slotchange and add the events once available.
-         */
-        this._listboxSlot.addEventListener('slotchange', () => {
-          this.__setupListboxNodeInteractions();
-        });
       }
     }
 
