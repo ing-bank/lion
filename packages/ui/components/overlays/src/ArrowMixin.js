@@ -161,7 +161,7 @@ export const ArrowMixinImplementation = /** @type {ArrowMixin} */ (superclass =>
      * @protected
      */
     _getPopperArrowConfig(popperConfigToExtendFrom) {
-      /** @type {Partial<PopperOptions> & { afterWrite: (arg0: Partial<import('@popperjs/core/lib/popper.js').State>) => void }} */
+      /** @type {Partial<PopperOptions>} */
       const popperCfg = {
         ...(popperConfigToExtendFrom || {}),
         placement: /** @type {Placement} */ ('top'),
@@ -179,15 +179,15 @@ export const ArrowMixinImplementation = /** @type {ArrowMixin} */ (superclass =>
             options: { offset: [0, 8] },
           },
           ...((popperConfigToExtendFrom && popperConfigToExtendFrom.modifiers) || []),
+          {
+            name: 'syncArrowOnAfterWrite',
+            enabled: true,
+            phase: 'afterWrite',
+            fn: ({ state }) => {
+              this.__syncFromPopperState(state);
+            },
+          },
         ],
-        /** @param {Partial<import('@popperjs/core/lib/popper.js').State>} data */
-        onFirstUpdate: data => {
-          this.__syncFromPopperState(data);
-        },
-        /** @param {Partial<import('@popperjs/core/lib/popper.js').State>} data */
-        afterWrite: data => {
-          this.__syncFromPopperState(data);
-        },
       };
 
       return popperCfg;
@@ -209,9 +209,6 @@ export const ArrowMixinImplementation = /** @type {ArrowMixin} */ (superclass =>
      * @private
      */
     __syncFromPopperState(data) {
-      if (!data) {
-        return;
-      }
       if (this._arrowNode && data.placement !== undefined) {
         /** @type {function} */ (this.__repositionCompleteResolver)(data.placement);
         this.__setupRepositionCompletePromise();

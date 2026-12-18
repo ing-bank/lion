@@ -193,5 +193,86 @@ describe('OverlaysManager', () => {
         );
       });
     });
+
+    describe('Body size and style fallbacks with "preventsScroll: true"', () => {
+      /** @type {sinon.SinonStub[]} */
+      let stubs;
+
+      beforeEach(() => {
+        stubs = [];
+      });
+
+      afterEach(() => {
+        stubs.forEach(stub => stub.restore());
+        document.body.style.marginRight = '';
+        document.body.style.marginBottom = '';
+      });
+
+      /**
+       * @template {object} T
+       * @param {{ marginRight: string; marginBottom: string; target: T; prop: keyof T }} opts
+       * @returns {OverlayController}
+       */
+      function setupScrollLockFallback({ marginRight, marginBottom, target, prop }) {
+        const ctrl = new OverlayController({ ...defaultOptions, preventsScroll: true }, mngr);
+        document.body.style.marginRight = marginRight;
+        document.body.style.marginBottom = marginBottom;
+        if (target && prop in target) {
+          stubs.push(sinon.stub(target, prop).value(undefined));
+        }
+        return ctrl;
+      }
+
+      it('falls back to zero base margins when window.getComputedStyle is unavailable and restores inline margins on hide', async () => {
+        const ctrl = setupScrollLockFallback({
+          marginRight: '100px',
+          marginBottom: '50px',
+          target: window,
+          prop: 'getComputedStyle',
+        });
+
+        await ctrl.show();
+        expect(parseInt(document.body.style.marginRight, 10)).to.be.lessThan(100);
+        expect(parseInt(document.body.style.marginBottom, 10)).to.be.lessThan(50);
+
+        await ctrl.hide();
+        expect(document.body.style.marginRight).to.equal('100px');
+        expect(document.body.style.marginBottom).to.equal('50px');
+      });
+
+      it('falls back to inline style margins when CSS.number is unavailable and restores on teardown', async () => {
+        const ctrl = setupScrollLockFallback({
+          marginRight: '10px',
+          marginBottom: '6px',
+          target: window,
+          prop: 'CSS',
+        });
+
+        await ctrl.show();
+        expect(parseInt(document.body.style.marginRight, 10)).to.be.at.least(10);
+        expect(parseInt(document.body.style.marginBottom, 10)).to.be.at.least(6);
+
+        ctrl.teardown();
+        expect(document.body.style.marginRight).to.equal('10px');
+        expect(document.body.style.marginBottom).to.equal('6px');
+      });
+
+      it('falls back to inline style margins when attributeStyleMap is unavailable', async () => {
+        const ctrl = setupScrollLockFallback({
+          marginRight: '14px',
+          marginBottom: '8px',
+          target: document.body,
+          prop: 'attributeStyleMap',
+        });
+
+        await ctrl.show();
+        expect(parseInt(document.body.style.marginRight, 10)).to.be.at.least(14);
+        expect(parseInt(document.body.style.marginBottom, 10)).to.be.at.least(8);
+
+        await ctrl.hide();
+        expect(document.body.style.marginRight).to.equal('14px');
+        expect(document.body.style.marginBottom).to.equal('8px');
+      });
+    });
   });
 });

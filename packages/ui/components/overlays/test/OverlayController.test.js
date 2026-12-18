@@ -12,6 +12,7 @@ import {
   fixture,
   expect,
   html,
+  oneEvent,
   waitUntil,
 } from '@open-wc/testing';
 
@@ -2298,6 +2299,96 @@ describe('OverlayController', () => {
         ctrl.teardown();
         /** @type {HTMLElement} */ (contentNode.querySelector('[data-close]')).click();
         expect(hideSpy).to.not.have.been.called;
+      });
+
+      /**
+       * @param {string} innerHtml
+       * @returns {string}
+       */
+      function defineShadowHost(innerHtml) {
+        return defineCE(
+          class extends HTMLElement {
+            constructor() {
+              super();
+              this.attachShadow({ mode: 'open' }).innerHTML = innerHtml;
+            }
+          },
+        );
+      }
+
+      it('hides the overlay when [data-close] inside nested shadow DOM is clicked', async () => {
+        const innerTag = defineShadowHost('<button data-close>close nested</button>');
+        const outerTag = defineShadowHost(`<${innerTag}></${innerTag}>`);
+        const outerStaticTag = unsafeStatic(outerTag);
+        const contentNode = /** @type {HTMLElement} */ (
+          fixtureSync(html`<div><${outerStaticTag}></${outerStaticTag}></div>`)
+        );
+        const ctrl = new OverlayController({ ...withGlobalTestConfig(), contentNode });
+        await ctrl.show();
+
+        const closeBtn = /** @type {HTMLElement} */ (
+          contentNode
+            .querySelector(outerTag)
+            ?.shadowRoot?.querySelector(innerTag)
+            ?.shadowRoot?.querySelector('[data-close]')
+        );
+        const hideEvent = oneEvent(ctrl, 'hide');
+        closeBtn.click();
+        await hideEvent;
+        expect(ctrl.isShown).to.be.false;
+      });
+
+      it('only hides the nearest overlay when [data-close] is inside nested shadow DOM of a child overlay', async () => {
+        const innerTag = defineShadowHost('<button data-close>close child</button>');
+        const outerTag = defineShadowHost(
+          `<div id="child-content"><${innerTag}></${innerTag}></div>`,
+        );
+        const outerStaticTag = unsafeStatic(outerTag);
+        const parentContent = /** @type {HTMLElement} */ (
+          fixtureSync(html`<div>parent<${outerStaticTag}></${outerStaticTag}></div>`)
+        );
+        const outerEl = /** @type {HTMLElement} */ (parentContent.querySelector(outerTag));
+        const childContent = /** @type {HTMLElement} */ (
+          outerEl.shadowRoot?.querySelector('#child-content')
+        );
+        const parentCtrl = new OverlayController({
+          ...withGlobalTestConfig(),
+          contentNode: parentContent,
+        });
+        const childCtrl = new OverlayController({
+          ...withGlobalTestConfig(),
+          contentNode: childContent,
+        });
+        await parentCtrl.show();
+        await childCtrl.show();
+
+        const closeBtn = /** @type {HTMLElement} */ (
+          childContent.querySelector(innerTag)?.shadowRoot?.querySelector('[data-close]')
+        );
+        const childHide = oneEvent(childCtrl, 'hide');
+        closeBtn.click();
+        await childHide;
+        expect(childCtrl.isShown).to.be.false;
+        expect(parentCtrl.isShown).to.be.true;
+      });
+
+      it('does not throw when [data-close] in light DOM is slotted into shadow DOM contentNode', async () => {
+        const hostTag = defineShadowHost('<div id="shadow-content"><slot></slot></div>');
+        const hostStaticTag = unsafeStatic(hostTag);
+        const hostEl = /** @type {HTMLElement} */ (
+          fixtureSync(
+            html`<${hostStaticTag}><button data-close>slotted close</button></${hostStaticTag}>`,
+          )
+        );
+        const contentNode = /** @type {HTMLElement} */ (
+          hostEl.shadowRoot?.querySelector('#shadow-content')
+        );
+        const ctrl = new OverlayController({ ...withGlobalTestConfig(), contentNode });
+        await ctrl.show();
+
+        const slottedBtn = /** @type {HTMLElement} */ (hostEl.querySelector('[data-close]'));
+        expect(() => slottedBtn.click()).to.not.throw();
+        expect(ctrl.isShown).to.be.true;
       });
     });
 

@@ -133,9 +133,11 @@ const childDialogsClosedInEventLoopWeakmap = new WeakMap();
  */
 function deepClosest(el, selector) {
   // @ts-ignore - comparing HTMLElement to document/window for safety
+  if (!el || el === document || el === window) {
+    return null;
+  }
   return (
-    // @ts-ignore - type comparison check
-    (el && el !== document && el !== window && el.closest(selector)) ||
+    /** @type {HTMLElement | null} */ (el.closest(selector)) ||
     // @ts-ignore - host property on ShadowRoot
     deepClosest(el.getRootNode().host, selector)
   );
@@ -684,10 +686,11 @@ export class OverlayController extends EventTarget {
     this.__hasSetup = true;
   }
 
-  #hideOnCloseButtonClick = (/** @type {{ target: any; }} */ ev) => {
+  #hideOnCloseButtonClick = (/** @type {Event} */ ev) => {
+    const target = /** @type {Element | null} */ (ev.composedPath?.()[0] || ev.target);
     const isOurCloseButton =
-      ev.target.hasAttribute('data-close') &&
-      deepClosest(ev.target, '[data-content]') === this.contentNode;
+      target?.hasAttribute?.('data-close') &&
+      deepClosest(/** @type {HTMLElement} */ (target), '[data-content]') === this.contentNode;
     if (!isOurCloseButton) return;
 
     this.hide();
