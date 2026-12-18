@@ -1273,6 +1273,19 @@ export function runCalendarSuite({
             ).to.equal(true);
           });
 
+          it('clears focusedDate when pressing [Tab]', async () => {
+            const el = await fixtureForSuite(html`
+              <${tagCalendar} .selectedDate="${new Date('2000/12/12')}"></${tagCalendar}>
+            `);
+            focusSelectedDate(el);
+            await el.updateComplete;
+            expect(el.focusedDate).to.not.be.null;
+
+            await sendKeys({ press: 'Tab' });
+            await waitUntil(() => el.focusedDate === null);
+            expect(el.focusedDate).to.be.null;
+          });
+
           it('navigates through months with [pageup] [pagedown] keys', async () => {
             const el = await fixtureForSuite(html`
               <${tagCalendar} .selectedDate="${new Date('2001/01/02')}"></${tagCalendar}>

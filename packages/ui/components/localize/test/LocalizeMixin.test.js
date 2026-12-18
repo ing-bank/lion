@@ -348,6 +348,49 @@ describe('LocalizeMixin', () => {
     lionLocalizeMessageSpy.restore();
   });
 
+  it('returns an empty string from msgLit() before localizeNamespacesLoaded is created', async () => {
+    const myElementNs = {
+      /** @param {string} locale */
+      'my-element': locale => fakeImport(`./my-element/${locale}.js`),
+    };
+    setupFakeImport('./my-element/en-GB.js', {
+      default: {
+        greeting: 'Hi!',
+      },
+    });
+
+    class BaseElement extends LitElement {
+      constructor() {
+        super();
+        /** @type {unknown} */
+        this.earlyMessage = this.computeEarlyMessage();
+      }
+
+      /** @returns {unknown} */
+      // eslint-disable-next-line class-methods-use-this
+      computeEarlyMessage() {
+        return '';
+      }
+    }
+
+    class MyElement extends LocalizeMixin(BaseElement) {
+      static get localizeNamespaces() {
+        return [myElementNs, ...super.localizeNamespaces];
+      }
+
+      computeEarlyMessage() {
+        return this.msgLit('my-element:greeting');
+      }
+    }
+
+    const tagString = defineCE(MyElement);
+    const el = /** @type {MyElement} */ (document.createElement(tagString));
+
+    expect(el.earlyMessage).to.equal('');
+    await el.localizeNamespacesLoaded;
+    expect(el.msgLit('my-element:greeting')).to.equal('Hi!');
+  });
+
   it('has a Promise "localizeNamespacesLoaded" which resolves once translations are available', async () => {
     const myElementNs = {
       /** @param {string} locale */

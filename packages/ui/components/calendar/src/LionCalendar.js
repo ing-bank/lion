@@ -220,6 +220,7 @@ export class LionCalendar extends LocalizeMixin(LitElement) {
     this.__eventsAdded = false;
     this.locale = '';
     this.__boundKeyboardNavigationEvent = this.__keyboardNavigationEvent.bind(this);
+    this.__boundKeyboardTabEvent = this.__keyboardTabEvent.bind(this);
     this.__boundClickDateDelegation = this.__clickDateDelegation.bind(this);
     this.__boundFocusDateDelegation = this.__focusDateDelegation.bind(this);
     this.__boundBlurDateDelegation = this.__blurDateDelegation.bind(this);
@@ -314,6 +315,7 @@ export class LionCalendar extends LocalizeMixin(LitElement) {
       this.__contentWrapperElement.addEventListener('click', this.__boundClickDateDelegation);
       this.__contentWrapperElement.addEventListener('focusin', this.__boundFocusDateDelegation);
       this.__contentWrapperElement.addEventListener('focusout', this.__boundBlurDateDelegation);
+      this.__contentWrapperElement.addEventListener('keydown', this.__boundKeyboardTabEvent);
       this.__contentWrapperElement.addEventListener('keyup', this.__boundKeyboardNavigationEvent);
       this.__eventsAdded = true;
     }
@@ -334,6 +336,7 @@ export class LionCalendar extends LocalizeMixin(LitElement) {
       this.__contentWrapperElement.removeEventListener('click', this.__boundClickDateDelegation);
       this.__contentWrapperElement.removeEventListener('focusin', this.__boundFocusDateDelegation);
       this.__contentWrapperElement.removeEventListener('focusout', this.__boundBlurDateDelegation);
+      this.__contentWrapperElement.removeEventListener('keydown', this.__boundKeyboardTabEvent);
       this.__contentWrapperElement.removeEventListener(
         'keyup',
         this.__boundKeyboardNavigationEvent,
@@ -923,10 +926,19 @@ export class LionCalendar extends LocalizeMixin(LitElement) {
           this.__modifyDate(-1, { dateType: '__focusedDate', type: 'Month' });
         }
         break;
-      case 'Tab':
-        this.__focusedDate = null;
-        break;
       // no default
+    }
+  }
+
+  /**
+   * Clear focused-date tracking when Tab moves focus out of the day grid (focus leaves on keydown,
+   * so keyup lands on the destination element rather than inside the grid).
+   * @param {KeyboardEvent} ev
+   * @private
+   */
+  __keyboardTabEvent(ev) {
+    if (ev.key === 'Tab') {
+      this.__focusedDate = null;
     }
   }
 

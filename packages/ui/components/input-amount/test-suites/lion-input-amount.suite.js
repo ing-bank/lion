@@ -380,6 +380,51 @@ export function runInputAmountSuite({
       ).to.equal('EUR');
     });
 
+    it('removes the currency display node and rethrows RangeError for an invalid currency code', async () => {
+      const el = /** @type {LionInputAmount} */ (
+        await fixture(html`<${tag} .modelValue="${123}"></${tag}>`)
+      );
+      el.currency = 'INVALID';
+      let caughtError;
+      try {
+        await el.updateComplete;
+      } catch (e) {
+        caughtError = e;
+      }
+      expect(caughtError).to.be.an.instanceOf(RangeError);
+      expect(Array.from(el.children).find(child => child.slot === 'after')).to.be.undefined;
+
+      el.currency = 'EUR';
+      await el.updateComplete;
+      expect(
+        /** @type {HTMLElement[]} */ (Array.from(el.children)).find(child => child.slot === 'after')
+          ?.innerText,
+      ).to.equal('EUR');
+      expect(el.formattedValue).to.equal('123.00');
+    });
+
+    it('handles currency changes safely when no currency display node slot is provided', async () => {
+      const noNodeTag = unsafeStatic(
+        resolveSuiteTag(
+          class extends LionInputAmount {
+            get slots() {
+              const slots = { ...super.slots };
+              delete (
+                /** @type {Record<string, unknown>} */ (slots)[this._currencyDisplayNodeSlot]
+              );
+              return slots;
+            }
+          },
+        ),
+      );
+      const el = /** @type {LionInputAmount} */ (
+        await fixture(html`<${noNodeTag} .modelValue="${123}"></${noNodeTag}>`)
+      );
+      el.currency = 'EUR';
+      await el.updateComplete;
+      expect(Array.from(el.children).find(child => child.slot === 'after')).to.be.undefined;
+    });
+
     describe('Accessibility', () => {
       it('is accessible', async () => {
         const el = await fixture(`<${tagString}><label slot="label">Label</label></${tagString}>`);

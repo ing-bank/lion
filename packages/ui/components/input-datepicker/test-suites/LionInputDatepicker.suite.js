@@ -280,6 +280,21 @@ export function runDatepickerSuite({
 
         expect(el.modelValue).to.equal(selectedDate);
       });
+
+      it(`ignores calendar user date selection when ${property} is true`, async () => {
+        const selectedDate = new Date(2019, 5, 15);
+        const el = await fixtureForSuite(html`<${tag} .modelValue="${selectedDate}"></${tag}>`);
+        el[property] = true;
+        await el.updateComplete;
+
+        const elObj = new InputObject(el);
+        await elObj.selectMonthDay(16);
+        await el.updateComplete;
+
+        expect(el.modelValue).to.equal(selectedDate);
+        expect(elObj.overlayController.isShown).to.be.true;
+        await elObj.closeCalendar();
+      });
     }
 
     describe('Input - calendar synchronization', () => {

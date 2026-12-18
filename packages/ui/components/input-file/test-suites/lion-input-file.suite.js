@@ -1426,6 +1426,19 @@ export function runInputFileSuite({
           );
         });
 
+        it('syncs an empty aria-describedby to select-button when described-by nodes are removed', async () => {
+          const el = await fixture(html`<${tag} label="Select"></${tag}>`);
+          el.querySelectorAll('[slot="after"], [slot="feedback"], [slot="help-text"]').forEach(
+            node => {
+              el.removeFromAriaDescribedBy(/** @type {HTMLElement} */ (node));
+            },
+          );
+          await el.updateComplete;
+          expect(
+            el.querySelector('[slot="file-select-button"]')?.getAttribute('aria-describedby'),
+          ).to.equal('');
+        });
+
         it('after contains upload name of file when uploadOnSelect is true and status is SUCCESS', async () => {
           const uploadResponse = [
             {
@@ -1537,6 +1550,52 @@ export function runInputFileSuite({
           await el.updateComplete;
           expect(el.querySelector('[slot="after"]')?.textContent?.trim()).to.equal(
             'Selected files: 2 files. "something went wrong", for file2.txt.',
+          );
+        });
+
+        /**
+         * @param {string} name
+         * @param {'SUCCESS' | 'FAIL'} status
+         * @param {string} [errorMessage]
+         * @returns {import('../types/input-file.js').UploadResponse}
+         */
+        const makeUploadEntry = (name, status, errorMessage = '') => ({
+          name,
+          status,
+          errorMessage,
+          downloadUrl: '/downloadFile',
+        });
+
+        it('after contains upload validator message of file when uploadOnSelect is true and status is FAIL', async () => {
+          const el = await fixture(html`<${tag} label="Select" upload-on-select></${tag}>`);
+          el.uploadResponse = [makeUploadEntry('file1.txt', 'FAIL', 'something went wrong')];
+          await el.updateComplete;
+          expect(el.querySelector('[slot="after"]')?.textContent).to.equal('something went wrong');
+        });
+
+        it('after contains uploaded files count without error suffix when uploadOnSelect is true and all files succeed', async () => {
+          const el = await fixture(
+            html`<${tag} label="Select" multiple upload-on-select></${tag}>`,
+          );
+          el.uploadResponse = [
+            makeUploadEntry('file1.txt', 'SUCCESS'),
+            makeUploadEntry('file2.txt', 'SUCCESS'),
+          ];
+          await el.updateComplete;
+          expect(el.querySelector('[slot="after"]')?.textContent?.trim()).to.equal(
+            'Uploaded files: 2 files.',
+          );
+        });
+
+        it('after lists all erroneous file names when multiple files fail', async () => {
+          const el = await fixture(html`<${tag} label="Select" multiple></${tag}>`);
+          el.uploadResponse = [
+            makeUploadEntry('file1.txt', 'FAIL', 'something went wrong'),
+            makeUploadEntry('file2.txt', 'FAIL', 'something went wrong'),
+          ];
+          await el.updateComplete;
+          expect(el.querySelector('[slot="after"]')?.textContent?.trim()).to.equal(
+            'Selected files: 2 files. "something went wrong", for file1.txt, file2.txt.',
           );
         });
       });
