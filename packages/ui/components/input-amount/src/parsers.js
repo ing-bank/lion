@@ -15,7 +15,9 @@ function round(value, decimals) {
   if (typeof decimals === 'undefined' || numberContainsExponent) {
     return Number(value);
   }
-  const shifted = Math.round(Number(`${value}e${decimals}`));
+  // Math.round rounds halves up, so round the absolute value to treat negative amounts
+  // the same as positive ones (-1.005 => -1.01, like 1.005 => 1.01)
+  const shifted = Math.sign(value) * Math.round(Number(`${Math.abs(value)}e${decimals}`));
   if (shifted.toString().includes('e')) {
     return Number(value);
   }
