@@ -27,6 +27,7 @@
  */
 
 import fs from 'fs';
+import path from 'path';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { fsGlob } from 'providence-analytics/utils.js';
 import url from 'url';
@@ -129,6 +130,80 @@ function restoreSlotAccessor(contents) {
   return contents.replace(redundantOverride, '\n');
 }
 
+/**
+ * Insert a side-effect `import '<specifier>';` into a `.d.ts` file before any trailing
+ * sourceMappingURL comment so preceding line numbers remain intact. Idempotent.
+ * @param {string} contents
+ * @param {string} specifier
+ * @returns {string}
+ */
+function injectSideEffectImport(contents, specifier) {
+  const statement = `import '${specifier}';`;
+  if (contents.includes(statement)) return contents;
+  const marker = '//# sourceMappingURL=';
+  const markerIndex = contents.lastIndexOf(marker);
+  if (markerIndex !== -1) {
+    const before = contents.slice(0, markerIndex);
+    const sep = before.length > 0 && !before.endsWith('\n') ? '\n' : '';
+    return `${before}${sep}${statement}\n${contents.slice(markerIndex)}`;
+  }
+  const sep = contents.length > 0 && !contents.endsWith('\n') ? '\n' : '';
+  return `${contents}${sep}${statement}\n`;
+}
+
+/**
+ * Link emitted `exports/<pkg>.d.ts` and `exports/define/*.d.ts` declarations to their
+ * corresponding `components/<pkg>/types/index.js` so `HTMLElementTagNameMap` propagates
+ * automatically to consumers.
+ * @returns {Promise<number>}
+ */
+async function linkTagMapDeclarations() {
+  const typeIndexFiles = await fsGlob('dist-types/components/*/types/index.d.ts', {
+    cwd: packageRoot,
+  });
+  const packagesWithTypes = new Set(typeIndexFiles.map(file => file.split('/')[2]));
+
+  /** @type {Array<{ declPath: string, specifier: string }>} */
+  const targets = [];
+
+  for (const pkg of packagesWithTypes) {
+    const declPath = `${packageRoot}dist-types/exports/${pkg}.d.ts`;
+    if (fs.existsSync(declPath)) {
+      targets.push({ declPath, specifier: `../components/${pkg}/types/index.js` });
+    }
+  }
+
+  const defineFiles = await fsGlob('exports/define/*.js', { cwd: packageRoot });
+  for (const defineFile of defineFiles) {
+    // eslint-disable-next-line no-await-in-loop
+    const src = await fs.promises.readFile(`${packageRoot}${defineFile}`, 'utf8');
+    const match = src.match(/from\s+['"]\.\.\/([^/'"]+)\.js['"]/);
+    const pkg = match?.[1];
+    if (pkg && packagesWithTypes.has(pkg)) {
+      const declPath = `${packageRoot}dist-types/${defineFile.replace(/\.js$/, '.d.ts')}`;
+      if (fs.existsSync(declPath)) {
+        targets.push({ declPath, specifier: `../../components/${pkg}/types/index.js` });
+      }
+    }
+  }
+
+  let linked = 0;
+  for (const { declPath, specifier } of targets) {
+    // eslint-disable-next-line no-await-in-loop
+    const contents = await fs.promises.readFile(declPath, 'utf8');
+    const updated = injectSideEffectImport(contents, specifier);
+    if (injectSideEffectImport(updated, specifier) !== updated) {
+      throw new Error(`${path.relative(packageRoot, declPath)} tag-map link is not idempotent`);
+    }
+    if (updated !== contents) {
+      // eslint-disable-next-line no-await-in-loop
+      await fs.promises.writeFile(declPath, updated, 'utf8');
+      linked += 1;
+    }
+  }
+  return linked;
+}
+
 async function main() {
   const fileNames = await fsGlob('dist-types/**/*.d.ts', { cwd: packageRoot });
   let restored = 0;
@@ -178,8 +253,12 @@ async function main() {
     await fs.promises.writeFile(declaration, normalized, 'utf8');
   }
 
+  const linked = await linkTagMapDeclarations();
+
   // eslint-disable-next-line no-console
-  console.log(`postprocess-declarations: restored ${restored} modifiers in ${touched} files`);
+  console.log(
+    `postprocess-declarations: restored ${restored} modifiers in ${touched} files, linked ${linked} tag-map entrypoints`,
+  );
 }
 
 await main();

@@ -10,4 +10,4 @@ import { bypassImportMap, bypassExportMap } from '@lion/nodejs-helpers';
 // relative to process.cwd(), aka directory where the script is running from
 const packageDir = path.resolve(process.env.PACKAGE_DIR || '.');
 await bypassImportMap(packageDir, { ignoredDirs: ['node_modules', 'scripts', 'docs'] });
-await bypassExportMap(packageDir, { ignoredExportMapKeys: ['./docs/*'] });
+await bypassExportMap(packageDir, { ignoredExportMapKeys: ['./docs/*', './types/*'] });
