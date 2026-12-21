@@ -30,7 +30,7 @@ runSelectRichSuite({
 });
 
 class ModalSelect extends LionSelectRich {
-  /** @returns {import('@lion/ui/types/overlays.js').OverlayConfig & {visibilityTriggerFunction: undefined}} */
+  /** @returns {import('@lion/ui/types/overlays.js').OverlayConfig & {isActivated: boolean; visibilityTriggerFunction: undefined}} */
   _defineOverlayConfig() {
     return {
       ...super._defineOverlayConfig(),
