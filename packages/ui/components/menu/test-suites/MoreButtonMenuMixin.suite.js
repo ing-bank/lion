@@ -1,19 +1,16 @@
-import { LitElement } from 'lit';
 import { expect, html, fixture as _fixture, unsafeStatic } from '@open-wc/testing';
-import { sendMouse, resetMouse } from '@web/test-runner-commands';
+import { sendMouse, resetMouse, setViewport } from '@web/test-runner-commands';
 import sinon from 'sinon';
 import { getDeepActiveElement } from '@lion/ui/overlays.js';
-import { InteractiveListMixin } from '../src/InteractiveListMixin.js';
-import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
-class InteractiveListClass extends InteractiveListMixin(LitElement) {}
+import { LionMenu } from '../src/LionMenu.js';
+import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
 /**
  * @typedef {import('../types/InteractiveListMixinTypes.js').InteractiveListItemRole} InteractiveListItemRole
  */
 
 /**
- * @typedef {import('../src/LionMenu.js').LionMenu} LionMenu
  * @typedef {import('lit').TemplateResult} TemplateResult
  *
  */
@@ -38,7 +35,7 @@ const l1Config = {
  * @param {import('@lion/ui/types/test-suites.js').SuiteConfig<{host: SuiteElement}>} [customConfig]
  */
 export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTagString } = {}) {
-  const tagString = resolveSuiteTag(classes?.host, legacyTagString, InteractiveListClass);
+  const tagString = resolveSuiteTag(classes?.host, legacyTagString, LionMenu);
   const tag = unsafeStatic(tagString);
 
   describe('MoreButtonMenuMixin', () => {
@@ -183,6 +180,7 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       });
 
       it('should show 2 items when clicking on `More` button', async () => {
+        // await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag} 
             .itemWrap="${true}"
@@ -256,6 +254,7 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       });
 
       it('should open and then close More button menu when clicking 2 times on the More button', async () => {
+        await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag} 
             .itemWrap="${true}"
@@ -263,7 +262,6 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
             ._activeMode="${'tabbable-disclosure'}" 
-            style="min-width: 170px; max-width: 170px;"            
           > 
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>
@@ -325,6 +323,7 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       });
 
       it('should add `More` button when making font larger', async () => {
+        await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag} 
             .itemWrap="${true}"
@@ -332,7 +331,6 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
             ._activeMode="${'tabbable-disclosure'}" 
-            style="min-width: 170px; max-width: 170px;"            
           > 
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>

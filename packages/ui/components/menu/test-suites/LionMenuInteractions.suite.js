@@ -486,14 +486,14 @@ export function runLionMenuInteractionsSuite({ classes = {}, tagString } = {}) {
         '
       },
       {
-        action: 'Hit Shitft + Tab',
+        action: 'Hit Shift + Tab',
         expectation: '
           more button menu is show,
           l2 menu is hidden,
         '
       },
       {
-        action: 'Hit Shitft + Tab until we reach the first item in the More button menu',
+        action: 'Hit Shift + Tab until we reach the first item in the More button menu',
       },
       {
         action: 'Hit Shift + Tab',

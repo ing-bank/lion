@@ -3,7 +3,6 @@
 import { html, css, LitElement } from 'lit';
 import { SlotMixin, DisabledMixin, uuid } from '@lion/ui/core.js';
 import { dedupeMixin } from '@open-wc/dedupe-mixin';
-import { MoreButtonMenuMixin } from './MoreButtonMenuMixin.js';
 import { isInView } from './utils/isInView.js';
 import {
   isDisabled,
@@ -142,7 +141,7 @@ export class LionMenuitem extends LionItem {
  */
 // prettier-ignore
 const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} */ (superclass =>
-  class InteractiveListMixin extends DisabledMixin(SlotMixin(MoreButtonMenuMixin(superclass))) {
+  class InteractiveListMixin extends DisabledMixin(SlotMixin(superclass)) {
     /** @type {any} */
     static styles = [
       css`
@@ -454,7 +453,9 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
        * @type {string[]}
        */
       this.__typedChars = [];
-
+      this.itemWrap = false;
+      this.__resizeTimeout = null;
+      this.handleResize = this.handleResize.bind(this);
       this._onListClick = this._onListClick.bind(this);
       this._onListKeyUp = this._onListKeyUp.bind(this);
       this._onListKeyDown = this._onListKeyDown.bind(this);
@@ -468,6 +469,10 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      window.removeEventListener('resize', this.handleResize);
+      if (this.__resizeTimeout) {
+        clearTimeout(this.__resizeTimeout);
+      }
       window.removeEventListener('popstate', this._onPopState);
     }
 
@@ -536,7 +541,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       });
 
       if (this.itemWrap && nodes.length) {
-        this._initMoreButtonMenu();
+        this._checkForOverflow();
       }
 
       newItems.forEach(item => {
@@ -618,6 +623,67 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       });
 
       this._syncCurrentPageWithLocationHref(window.location);
+    }
+
+    _checkForOverflow() {
+      window.addEventListener('resize', this.handleResize);
+      this.handleResize();
+    }
+
+    doItemsFit() {
+      this.style.display = 'none';
+      const parentWidth = /** @type {HTMLElement} */ (this.parentElement)?.clientWidth;
+      this.style.display = '';
+      return (
+        this._listNode.scrollWidth === this._listNode.clientWidth &&
+        this._listNode.scrollWidth <= parentWidth
+      );
+    }
+
+    /** 
+     * Initial state on first load
+     */
+    // eslint-disable-next-line class-methods-use-this
+    _resizeInit() {}
+    
+    /** 
+     * State before checking resize
+     */
+    // eslint-disable-next-line class-methods-use-this
+    _resizeBefore() {
+      this.removeAttribute('overflowing');
+    }
+
+    /** 
+     * State after if the items fit
+     */
+    // eslint-disable-next-line class-methods-use-this
+    _resizeAfterFit() {}
+    
+    /** 
+     * State after if the items overflow
+     */
+    // eslint-disable-next-line class-methods-use-this
+    _resizeAfterOverflow() {
+      this.setAttribute('overflowing', '');
+    }
+
+    handleResize() {
+      if (this.__resizeTimeout) {
+        return;
+      }
+      this._resizeInit();
+      this.__resizeTimeout = setTimeout(() => {
+        this.__resizeTimeout = null;
+
+        this._resizeBefore();
+
+        if (this.doItemsFit()) {
+          this._resizeAfterFit();
+          return;
+        }
+        this._resizeAfterOverflow();
+      }, 50);
     }
 
     /**

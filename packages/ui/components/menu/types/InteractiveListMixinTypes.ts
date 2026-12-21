@@ -88,6 +88,15 @@ export declare class InteractiveListHost extends LitElement {
   /** The role put on the list node: 'menu' | 'menubar' | 'listbox' | 'tree' | 'toolbar' */
   protected _listRole: string;
 
+  protected _checkForOverflow(): void;
+
+  doItemsFit(): boolean;
+
+  protected _resizeInit(): void;
+  protected _resizeBefore(): void;
+  protected _resizeAfterFit(): void;
+  protected _resizeAfterOverflow(): void;
+
   protected _initListItems(newItems: Element[]): void;
 
   protected _syncCurrentPageWithLocationHref(location: Location): void;

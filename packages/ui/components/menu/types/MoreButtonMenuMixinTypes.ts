@@ -7,8 +7,6 @@ import { InteractiveListHost } from './InteractiveListMixinTypes.js';
  * button. See `MoreButtonMenuMixin`.
  */
 export declare class MoreButtonMenuHost extends InteractiveListHost {
-  protected _initMoreButtonMenu(): void;
-
   protected _getDeepActiveElement(): Element | null;
 
   protected _createMoreButtonWrapper(): void;
@@ -22,8 +20,6 @@ export declare class MoreButtonMenuHost extends InteractiveListHost {
   displayMoreButton(): void;
 
   hideMoreButton(): void;
-
-  doItemsFit(): boolean;
 
   getListItems(): Element[];
 

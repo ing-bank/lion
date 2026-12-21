@@ -9,6 +9,7 @@ import { dedupeMixin } from '@open-wc/dedupe-mixin';
  */
 
 import { OverlayMixin, withDropdownConfig } from '@lion/ui/overlays.js';
+import { MoreButtonMenuMixin } from './MoreButtonMenuMixin.js';
 import { MultiLevelListMixin } from './MultiLevelListMixin.js';
 import { InteractiveListMixin } from './InteractiveListMixin.js';
 import { setChecked, toggleChecked } from './utils/listItemInteractions.js';
@@ -331,7 +332,7 @@ export const OverlayWithListInvokerMixin = dedupeMixin(OverlayWithListInvokerMix
  * N.B. the actual switching will be delegated to the disclosure system (see the
  * visibility-toggle controller); for now `disclosure` is the default.
  */
-export class LionMenu extends OverlayWithListInvokerMixin(LionMenuCore) {
+export class LionMenu extends OverlayWithListInvokerMixin(MoreButtonMenuMixin(LionMenuCore)) {
   /** @returns {import('lit').PropertyDeclarations} */
   static get properties() {
     return {

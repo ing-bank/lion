@@ -20,7 +20,7 @@ const styles = css`
     top: 100%;
   }
 
-  /** N.B. this is a simplified version of sr-only. when we move to overlayctrl, we should build this into overlayctrl */
+  /** N.B. this is a simplified version of sr-only. when we move to overlayCtrl, we should build this into overlayCtrl */
   [data-more-button-menu] {
     overflow: hidden;
     height: 0;
@@ -43,23 +43,13 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
     /** @param {...any} args */
     constructor(...args) {
       super(...args);
-      this.__resizeTimeout = null;
       this.isMoreButtonShown = null;
-      this.handleResize = this.handleResize.bind(this);
     }
 
-    disconnectedCallback() {
-      window.removeEventListener('resize', this.handleResize);
-      if (this.__resizeTimeout) {
-        clearTimeout(this.__resizeTimeout);
-      }
-      super.disconnectedCallback?.();
-    }
-
-    _initMoreButtonMenu() {
+    _checkForOverflow() {
       this._createMoreButtonWrapper();
-      window.addEventListener('resize', this.handleResize);
-      this.handleResize();
+      // @ts-ignore part of InteractiveListMixin
+      super._checkForOverflow();
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -116,7 +106,7 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       moreButtonMenu.addEventListener('focusout', () => {
         // We need this timeout for Safari/WebKit.
         // Unfortunately, an in progress click gets canceled when overflow:hidden is applied.
-        // Although mousedown would work instead, the consuming developer should have the freedom to apply all possible interaction pattterns.
+        // Although mousedown would work instead, the consuming developer should have the freedom to apply all possible interaction patterns.
         // Especially, we should be compatible with 'withClickInteraction'
         setTimeout(() => {
           if (isElementDirectFocusableItemUnderMoreButtonMenu(/** @type {HTMLElement} */ (this._getDeepActiveElement()))) return;
@@ -158,16 +148,6 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       if (!wrapper) return;
       wrapper.style.display = 'none';
       this.isMoreButtonShown = false;
-    }
-
-    doItemsFit() {
-      this.style.display = 'none';
-      const parentWidth = /** @type {HTMLElement} */ (this.parentElement)?.clientWidth;
-      this.style.display = '';
-      return (
-        this._listNode.scrollWidth === this._listNode.clientWidth &&
-        this._listNode.scrollWidth <= parentWidth
-      );
     }
 
     getListItems() {
@@ -267,29 +247,40 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       }
     }
 
-    handleResize() {
-      if (this.__resizeTimeout) {
-        return;
-      }
-
+    /** 
+     * Initial state on first load
+     * @override OverflowListMixin
+     */
+    _resizeInit() {
       this.style.visibility = 'hidden';
+    }
+    
+    /** 
+     * State before checking resize
+     * @override OverflowListMixin
+     */
+    _resizeBefore() {
+      this.renderAllItemsInMainMenu();
+      this.hideMoreButton();
+    }
 
-      this.__resizeTimeout = setTimeout(() => {
-        this.__resizeTimeout = null;
-
-        this.renderAllItemsInMainMenu();
-        this.hideMoreButton();
-
-        if (this.doItemsFit()) {
-          this.style.visibility = '';
-          return;
-        }
-
-        this.style.visibility = 'hidden';
-        this.displayMoreButton();
-        const hiddenItemsCount = this.hideItemsOneByOneInMainMenuUntilTheyFit();
-        this.moveHiddenItemsFromMainMenuToMoreButtonMenu(hiddenItemsCount);
-        this.style.visibility = '';
-      }, 50);
+    /** 
+     * State after if the items fit
+     * @override OverflowListMixin
+     */
+    _resizeAfterFit() {
+      this.style.visibility = '';
+    }
+    
+    /** 
+     * State after if the items overflow
+     * @override OverflowListMixin
+     */
+    _resizeAfterOverflow() {
+      this.style.visibility = 'hidden';
+      this.displayMoreButton();
+      const hiddenItemsCount = this.hideItemsOneByOneInMainMenuUntilTheyFit();
+      this.moveHiddenItemsFromMainMenuToMoreButtonMenu(hiddenItemsCount);
+      this.style.visibility = '';
     }
    });
