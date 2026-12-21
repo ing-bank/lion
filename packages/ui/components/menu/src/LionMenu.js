@@ -322,7 +322,7 @@ const OverlayWithListInvokerMixinImplementation = /** @type {OverlayWithListInvo
       return /** @type {HTMLElement} */ (this._invokerNode);
     }
   });
-export const OverlayWithListInvokerMixin = dedupeMixin(OverlayWithListInvokerMixinImplementation);
+const OverlayWithListInvokerMixin = dedupeMixin(OverlayWithListInvokerMixinImplementation);
 
 /**
  * LionMenu is a list of choices. Whether it opens as an overlay or as a regular
