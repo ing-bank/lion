@@ -298,6 +298,7 @@ export class DisclosureControllerLean extends EventTarget {
 
   #hideContent() {
     const wrappingDialogNode = /** @type {HTMLDialogElement} */ (this.__wrappingDialogNode);
+    if (!wrappingDialogNode) return;
     if ('HTMLDialogElement' in window && wrappingDialogNode instanceof HTMLDialogElement) {
       wrappingDialogNode.close();
     }
@@ -307,6 +308,7 @@ export class DisclosureControllerLean extends EventTarget {
 
   #showContent() {
     const wrappingDialogNode = /** @type {HTMLDialogElement} */ (this.__wrappingDialogNode);
+    if (!wrappingDialogNode) return;
     if ('HTMLDialogElement' in window && wrappingDialogNode instanceof HTMLDialogElement) {
       wrappingDialogNode.open = true;
     }
@@ -826,7 +828,7 @@ export class DisclosureControllerLean extends EventTarget {
    * @param {number} value
    */
   set elevation(value) {
-    // @ts-expect-error find out why config would/could be undfined
+    if (!this.__wrappingDialogNode) return;
     this.__wrappingDialogNode.style.zIndex = `${this.config.zIndex + value}`;
   }
 
