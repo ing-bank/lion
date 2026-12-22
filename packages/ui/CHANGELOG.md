@@ -1,5 +1,15 @@
 # @lion/ui
 
+## 0.29.1
+
+### Patch Changes
+
+- 9016b3a: Emit full mixin metadata (`kind: "mixin"`, members, attributes, events, and slots), resolve unexported intermediate superclasses/mixins, strip `dedupeMixin`, and remove the unexported `OverlayWithListInvokerMixin` export from `LionMenu.js` in `custom-elements.json`.
+- b1a31d8: [input-amount] parseAmount: round halves away from zero for negative amounts too (e.g. `-1.005` now becomes `-1.01`, matching `1.005` becoming `1.01`)
+- 05a9846: Support older shared localize manager singletons without the namespace cache check.
+- 938f87a: [input-file] add a specific message when dragging
+- fd49c28: [select-rich] disable its overlay controller when only one option is available
+
 ## 0.29.0
 
 ### Minor Changes
