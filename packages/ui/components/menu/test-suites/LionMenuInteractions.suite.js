@@ -138,7 +138,7 @@ export function runLionMenuInteractionsSuite({ classes = {}, tagString } = {}) {
     /**
      * We need actual 100 ms timeout when More button menu is getting hidden,
      * `useFakeTimers` is not an option. Otherwise Safari fails.
-     * See more info in the description of `_createMoreButtonWrapper` method in `MoreButtonMenuMixin`
+     * See more info in the description of `_createMoreButtonWrapper` method in `OverflowListMixin`
      */
     const waitAfterMoreButtonMenuHides = async () => {
       await aTimeout(120);

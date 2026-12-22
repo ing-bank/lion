@@ -2,8 +2,8 @@
 import { css } from 'lit';
 
 /**
- * @typedef {import('../types/MoreButtonMenuMixinTypes.js').MoreButtonMenuMixin} MoreButtonMenuMixinType
- * @typedef {import('../types/MoreButtonMenuMixinTypes.js').MoreButtonMenuHost} MoreButtonMenuHostType
+ * @typedef {import('../types/OverflowListMixinTypes.js').OverflowListMixin} OverflowListMixinType
+ * @typedef {import('../types/OverflowListMixinTypes.js').OverflowListHost} OverflowListHostType
  */
 
 const styles = css`
@@ -20,7 +20,7 @@ const styles = css`
     top: 100%;
   }
 
-  /** N.B. this is a simplified version of sr-only. when we move to overlayCtrl, we should build this into overlayCtrl */
+  /** N.B. this is a simplified version of sr-only. when we move to overlayctrl, we should build this into overlayctrl */
   [data-more-button-menu] {
     overflow: hidden;
     height: 0;
@@ -34,22 +34,50 @@ const styles = css`
 
 // @ts-ignore - JS mixin typing
 /**
- * @type {MoreButtonMenuMixinType}
+ * @type {OverflowListMixinType}
  * @param {import('@open-wc/dedupe-mixin').Constructor<import('lit').LitElement>} superclass
  */
 // prettier-ignore
-export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (superclass =>
-  class MoreButtonMenuMixinClass extends /** @type {import('@open-wc/dedupe-mixin').Constructor<MoreButtonMenuHostType>} */ (/** @type {any} */ (superclass)) {
+export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclass =>
+  class OverflowListMixinClass extends /** @type {import('@open-wc/dedupe-mixin').Constructor<OverflowListHostType>} */ (/** @type {any} */ (superclass)) {
+    /** @type {any} */
+    static get properties() {
+      return {
+        overflowType: { type: String, attribute: 'overflow-type' },
+      };
+    }
+  
     /** @param {...any} args */
     constructor(...args) {
       super(...args);
+      /**
+       * Type of reaction when 
+       * - 'more-menu' - wraps overflowing items below a button 
+       * - 'scroll-buttons' - think of those material design tab bars (not yet implemented)
+       * - 'scroll-bar' - puts overflow: scroll on it. Think of tab bars, tables etc.
+       * - 'none'
+       * @type {'more-menu'|'scroll-buttons'|'scroll-bar'|'none'}
+       */
+      this.overflowType = 'more-menu';
+      this.__resizeTimeout = null;
       this.isMoreButtonShown = null;
+      this.handleResize = this.handleResize.bind(this);
     }
 
-    _checkForOverflow() {
-      this._createMoreButtonWrapper();
-      // @ts-ignore part of InteractiveListMixin
-      super._checkForOverflow();
+    disconnectedCallback() {
+      window.removeEventListener('resize', this.handleResize);
+      if (this.__resizeTimeout) {
+        clearTimeout(this.__resizeTimeout);
+      }
+      super.disconnectedCallback?.();
+    }
+
+    _initOverflowList() {
+      if (this.overflowType === 'more-menu') {
+        this._createMoreButtonWrapper();
+      }
+      window.addEventListener('resize', this.handleResize);
+      this.handleResize();
     }
 
     // eslint-disable-next-line class-methods-use-this
@@ -148,6 +176,16 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       if (!wrapper) return;
       wrapper.style.display = 'none';
       this.isMoreButtonShown = false;
+    }
+
+    doItemsFit() {
+      this.style.display = 'none';
+      const parentWidth = /** @type {HTMLElement} */ (this.parentElement)?.clientWidth;
+      this.style.display = '';
+      return (
+        this._listNode.scrollWidth === this._listNode.clientWidth &&
+        this._listNode.scrollWidth <= parentWidth
+      );
     }
 
     getListItems() {
@@ -249,38 +287,64 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
 
     /** 
      * Initial state on first load
-     * @override OverflowListMixin
      */
     _resizeInit() {
-      this.style.visibility = 'hidden';
+      if (this.overflowType === 'more-menu') {
+        this.style.visibility = 'hidden';
+      }
     }
     
     /** 
      * State before checking resize
-     * @override OverflowListMixin
      */
     _resizeBefore() {
-      this.renderAllItemsInMainMenu();
-      this.hideMoreButton();
+      if (this.overflowType === 'more-menu') {
+        this.renderAllItemsInMainMenu();
+        this.hideMoreButton();
+      } else {
+         this.removeAttribute('overflowing');
+      }
     }
 
     /** 
      * State after if the items fit
-     * @override OverflowListMixin
      */
     _resizeAfterFit() {
-      this.style.visibility = '';
+      if (this.overflowType === 'more-menu') {
+        this.style.visibility = '';
+      }
     }
     
     /** 
      * State after if the items overflow
-     * @override OverflowListMixin
      */
     _resizeAfterOverflow() {
-      this.style.visibility = 'hidden';
-      this.displayMoreButton();
-      const hiddenItemsCount = this.hideItemsOneByOneInMainMenuUntilTheyFit();
-      this.moveHiddenItemsFromMainMenuToMoreButtonMenu(hiddenItemsCount);
-      this.style.visibility = '';
+      if (this.overflowType === 'more-menu') {
+        this.style.visibility = 'hidden';
+        this.displayMoreButton();
+        const hiddenItemsCount = this.hideItemsOneByOneInMainMenuUntilTheyFit();
+        this.moveHiddenItemsFromMainMenuToMoreButtonMenu(hiddenItemsCount);
+        this.style.visibility = '';
+      } else {
+        this.setAttribute('overflowing', '');
+      }
+    }
+
+    handleResize() {
+      if (this.__resizeTimeout) {
+        return;
+      }
+      this._resizeInit();
+      this.__resizeTimeout = setTimeout(() => {
+        this.__resizeTimeout = null;
+
+        this._resizeBefore();
+
+        if (this.doItemsFit()) {
+          this._resizeAfterFit();
+          return;
+        }
+        this._resizeAfterOverflow();
+      }, 50);
     }
    });

@@ -39,9 +39,6 @@ export declare class InteractiveListHost extends LitElement {
   /** Whether more than one item can be checked (the platform name in `<select multiple>`) */
   public multiple: Boolean;
 
-  /** Whether items that do not fit are moved into a 'more' menu (see MoreButtonMenuMixin) */
-  public itemWrap: Boolean;
-
   /**
    * When true, no option is selected on initial render (`checkedIndex` stays -1). Named the same as
    * on `ListboxMixin`; the platform calls the initial selectedness "default selected".
@@ -87,15 +84,6 @@ export declare class InteractiveListHost extends LitElement {
 
   /** The role put on the list node: 'menu' | 'menubar' | 'listbox' | 'tree' | 'toolbar' */
   protected _listRole: string;
-
-  protected _checkForOverflow(): void;
-
-  doItemsFit(): boolean;
-
-  protected _resizeInit(): void;
-  protected _resizeBefore(): void;
-  protected _resizeAfterFit(): void;
-  protected _resizeAfterOverflow(): void;
 
   protected _initListItems(newItems: Element[]): void;
 

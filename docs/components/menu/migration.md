@@ -121,9 +121,8 @@ mixin's keyboard handling would both apply).
 
 ## 8. Not covered yet
 
-- The mixins themselves (`InteractiveListMixin`, `MultiLevelListMixin`, `MoreButtonMenuMixin`,
+- The mixins themselves (`InteractiveListMixin`, `MultiLevelListMixin`, `OverflowListMixin`,
   `OverlayWithListInvokerMixin`) are not re-exported from `@lion/ui/exports/menu.js`, and deep
   component paths are not in the package `exports` map. If you extend one of them, the test suites in
   `@lion/ui/test-suites/menu.js` are the supported surface; your own copy of the mixin is the
   workaround until that is decided.
-- The `MoreButtonMenuMixin` item-wrap strategy is still "more-menu" only (`itemWrap`).

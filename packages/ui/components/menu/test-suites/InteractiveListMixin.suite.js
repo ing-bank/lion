@@ -1,7 +1,5 @@
 import { LitElement } from 'lit';
 import { expect, html, fixture as _fixture, unsafeStatic } from '@open-wc/testing';
-import { setViewport } from '@web/test-runner-commands';
-import sinon from 'sinon';
 import { InteractiveListMixin, LionItem } from '../src/InteractiveListMixin.js';
 import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
 import { mimicKeyPress } from '../test-helpers/mimicKeyPress.js';
@@ -584,65 +582,6 @@ export function runInteractiveListMixinSuite({ classes = {}, tagString: legacyTa
       it('can be extended to [role=menubar]', async () => {});
       it('can be extended to [role=toolbar]', async () => {});
       it('can be extended to [role=tree]', async () => {});
-    });
-
-    describe('overflows when not enough space', () => {
-      /** @type {import('sinon').SinonFakeTimers | null} */
-      let clock = null;
-
-      /** @param {HTMLElement & { updateComplete: Promise<unknown> }} el */
-      const waitResizeEventDebounce = async el => {
-        await el.updateComplete;
-        // wait for resize event debouncer
-        clock?.tick(55);
-      };
-
-      beforeEach(() => {
-        clock = sinon.useFakeTimers({
-          shouldAdvanceTime: true,
-        });
-      });
-      afterEach(async () => {
-        clock?.restore();
-      });
-
-      it('does not set overflowing by default', async () => {
-        const el = await fixture(html`
-          <${tag} .axis=${'inline'} .itemWrap="${true}">
-            <div role="listitem" id="item-0">
-              <button data-invoker>Item 0</button>
-            </div>
-            <div role="listitem" id="item-1">
-              <a href="#baz">Item 1</a>
-            </div>
-            <div role="listitem" id="item-2">
-              <a href="#foobar">Item 2</a>
-            </div>
-          </${tag}>
-        `);
-        await waitResizeEventDebounce(el);
-        await el.updateComplete;
-        expect(el.hasAttribute('overflowing')).to.be.false;
-      });
-
-      it('sets overflowing when not enough width available', async () => {
-        await setViewport({ width: 100, height: 640 });
-        const el = await fixture(html`
-          <${tag} .axis=${'inline'} .itemWrap="${true}">
-            <div role="listitem" id="item-0">
-              <button data-invoker>Item 0</button>
-            </div>
-            <div role="listitem" id="item-1">
-              <a href="#baz">Item 1</a>
-            </div>
-            <div role="listitem" id="item-2">
-              <a href="#foobar">Item 2</a>
-            </div>
-          </${tag}>
-        `);
-        await waitResizeEventDebounce(el);
-        expect(el?.hasAttribute('overflowing')).to.be.true;
-      });
     });
   });
 }

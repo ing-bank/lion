@@ -3,6 +3,7 @@
 import { html, css, LitElement } from 'lit';
 import { SlotMixin, DisabledMixin, uuid } from '@lion/ui/core.js';
 import { dedupeMixin } from '@open-wc/dedupe-mixin';
+import { OverflowListMixin } from './OverflowListMixin.js';
 import { isInView } from './utils/isInView.js';
 import {
   isDisabled,
@@ -141,7 +142,7 @@ export class LionMenuitem extends LionItem {
  */
 // prettier-ignore
 const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} */ (superclass =>
-  class InteractiveListMixin extends DisabledMixin(SlotMixin(superclass)) {
+  class InteractiveListMixin extends DisabledMixin(SlotMixin(OverflowListMixin(superclass))) {
     /** @type {any} */
     static styles = [
       css`
@@ -201,13 +202,6 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
          * as `ListboxMixin` has, so a listbox and a menu can be configured alike.
          */
         hasNoDefaultSelected: { type: Boolean, reflect: true, attribute: 'has-no-default-selected' },
-
-        // TODO: implement, for now we start with only more-menu. See instructions in code about more menu.
-        // Values:
-        // - 'more-menu'
-        // - 'scroll-buttons' (think of those material design tab bars)
-        // - 'scroll-bar' (puts overflow: scroll on it) (think of tab bars, tables etc.)
-        itemWrap: { type: Boolean, attribute: 'item-wrap' },
 
         _activateOnTypedChars: { type: Boolean },
         _hasSmartListItems: { type: Boolean },
@@ -453,9 +447,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
        * @type {string[]}
        */
       this.__typedChars = [];
-      this.itemWrap = false;
-      this.__resizeTimeout = null;
-      this.handleResize = this.handleResize.bind(this);
+
       this._onListClick = this._onListClick.bind(this);
       this._onListKeyUp = this._onListKeyUp.bind(this);
       this._onListKeyDown = this._onListKeyDown.bind(this);
@@ -469,10 +461,6 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
 
     disconnectedCallback() {
       super.disconnectedCallback();
-      window.removeEventListener('resize', this.handleResize);
-      if (this.__resizeTimeout) {
-        clearTimeout(this.__resizeTimeout);
-      }
       window.removeEventListener('popstate', this._onPopState);
     }
 
@@ -540,8 +528,8 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
         handleInteractiveListAdditionLevel(/** @type {HTMLElement} */ (node), { newItems });
       });
 
-      if (this.itemWrap && nodes.length) {
-        this._checkForOverflow();
+      if (this.overflowType !== 'none' && nodes.length) {
+        this._initOverflowList();
       }
 
       newItems.forEach(item => {
@@ -584,7 +572,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       this._listNode.addEventListener('keydown', this._onListKeyDown);
       this._listNode.addEventListener('focusin', this._onListFocusIn);
 
-      // TODO: add "more menu" functionality here... when itemWrap is set. We only support "more-menu" (for now):
+      // TODO: add "more menu" functionality here... when overflowType is set:
       // 1. we can measure the width (if the axis is inline) of this._listNode
       // and see how its children fit, moving them to an overlayController
       // having hideVisually as hide mechanism (opening on focus, closing on blur).
@@ -623,67 +611,6 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       });
 
       this._syncCurrentPageWithLocationHref(window.location);
-    }
-
-    _checkForOverflow() {
-      window.addEventListener('resize', this.handleResize);
-      this.handleResize();
-    }
-
-    doItemsFit() {
-      this.style.display = 'none';
-      const parentWidth = /** @type {HTMLElement} */ (this.parentElement)?.clientWidth;
-      this.style.display = '';
-      return (
-        this._listNode.scrollWidth === this._listNode.clientWidth &&
-        this._listNode.scrollWidth <= parentWidth
-      );
-    }
-
-    /** 
-     * Initial state on first load
-     */
-    // eslint-disable-next-line class-methods-use-this
-    _resizeInit() {}
-    
-    /** 
-     * State before checking resize
-     */
-    // eslint-disable-next-line class-methods-use-this
-    _resizeBefore() {
-      this.removeAttribute('overflowing');
-    }
-
-    /** 
-     * State after if the items fit
-     */
-    // eslint-disable-next-line class-methods-use-this
-    _resizeAfterFit() {}
-    
-    /** 
-     * State after if the items overflow
-     */
-    // eslint-disable-next-line class-methods-use-this
-    _resizeAfterOverflow() {
-      this.setAttribute('overflowing', '');
-    }
-
-    handleResize() {
-      if (this.__resizeTimeout) {
-        return;
-      }
-      this._resizeInit();
-      this.__resizeTimeout = setTimeout(() => {
-        this.__resizeTimeout = null;
-
-        this._resizeBefore();
-
-        if (this.doItemsFit()) {
-          this._resizeAfterFit();
-          return;
-        }
-        this._resizeAfterOverflow();
-      }, 50);
     }
 
     /**
