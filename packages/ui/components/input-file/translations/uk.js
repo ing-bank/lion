@@ -5,6 +5,8 @@ export default {
     'Завантажте файл {allowedTypesArray} або {allowedTypesLastItem} розміром до {maxSize}.',
   dragAndDropText: 'Перетягніть файл сюди або',
   dragAndDropTextMultiple: 'Перетягніть файли сюди або',
+  dragAndDropTextDragging: 'Перетягніть файл сюди',
+  dragAndDropTextDraggingMultiple: 'Перетягніть файли сюди',
   fileNameDescriptionLabel: 'Ім’я файлу: ',
   generalValidatorMessage: '"{validatorMessage}", для {listOfErroneousFiles}.',
   noFilesSelected: 'Не вибрано жодного файлу.',

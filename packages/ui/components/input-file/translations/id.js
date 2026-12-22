@@ -5,6 +5,8 @@ export default {
     'Unggah file {allowedTypesArray}, atau {allowedTypesLastItem} dengan ukuran maks. {maxSize}.',
   dragAndDropText: 'Seret & Jatuhkan file di sini atau', // TODO: or what? Why is Drag & Drop capitalized?
   dragAndDropTextMultiple: 'Seret & Jatuhkan file di sini atau',
+  dragAndDropTextDragging: 'Seret & Jatuhkan file di sini',
+  dragAndDropTextDraggingMultiple: 'Seret & Jatuhkan file di sini',
   fileNameDescriptionLabel: 'Nama file: ',
   generalValidatorMessage: '"{validatorMessage}", untuk {listOfErroneousFiles}.',
   noFilesSelected: 'Tidak ada file yang dipilih.',

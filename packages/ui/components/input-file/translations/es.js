@@ -5,6 +5,8 @@ export default {
     'Cargue un archivo {allowedTypesArray} o {allowedTypesLastItem} de {maxSize} como máximo.',
   dragAndDropText: 'Arrastra y suelta tu archivo aquí o',
   dragAndDropTextMultiple: 'Arrastre y suelte los archivos aquí o',
+  dragAndDropTextDragging: 'Arrastra y suelta tu archivo aquí',
+  dragAndDropTextDraggingMultiple: 'Arrastre y suelte los archivos aquí',
   fileNameDescriptionLabel: 'Nombre de archivo: ',
   generalValidatorMessage: '"{validatorMessage}", para {listOfErroneousFiles}.',
   noFilesSelected: 'No se han seleccionado archivos.',

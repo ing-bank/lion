@@ -5,6 +5,8 @@ export default {
     '请上传最大 {maxSize} 的 {allowedTypesArray} 或 {allowedTypesLastItem} 文件。',
   dragAndDropText: '将文件拖放到此处，或',
   dragAndDropTextMultiple: '将您的文件拖放到此处，或',
+  dragAndDropTextDragging: '将文件拖放到此处',
+  dragAndDropTextDraggingMultiple: '将您的文件拖放到此处',
   fileNameDescriptionLabel: '文件名: ',
   generalValidatorMessage: '"{validatorMessage}", 例如 {listOfErroneousFiles}。',
   noFilesSelected: '未选择任何文件。',

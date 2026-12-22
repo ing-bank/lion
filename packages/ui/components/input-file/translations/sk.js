@@ -5,6 +5,8 @@ export default {
     'Nahrajte súbor {allowedTypesArray} alebo {allowedTypesLastItem} s maximálnou veľkosťou {maxSize}.',
   dragAndDropText: 'Povlecite in spustite datoteko sem ali',
   dragAndDropTextMultiple: 'Povlecite in spustite datoteke sem ali',
+  dragAndDropTextDragging: 'Povlecite in spustite datoteko sem',
+  dragAndDropTextDraggingMultiple: 'Povlecite in spustite datoteke sem',
   fileNameDescriptionLabel: 'Názov súboru: ',
   generalValidatorMessage: '"{validatorMessage}", pre {listOfErroneousFiles}.',
   noFilesSelected: 'Neboli vybrané žiadne súbory.',

@@ -5,6 +5,8 @@ export default {
     'Моля, качете файл от тип {allowedTypesArray} или {allowedTypesLastItem} с макс. размер {maxSize}.',
   dragAndDropText: 'Плъзнете и пуснете файла си тук или',
   dragAndDropTextMultiple: 'Плъзнете и пуснете Вашите файлове тук или',
+  dragAndDropTextDragging: 'Плъзнете и пуснете файла си тук',
+  dragAndDropTextDraggingMultiple: 'Плъзнете и пуснете Вашите файлове тук',
   fileNameDescriptionLabel: 'Име на файл: ',
   generalValidatorMessage: '"{validatorMessage}", за {listOfErroneousFiles}.',
   noFilesSelected: 'Не са избрани файлове.',

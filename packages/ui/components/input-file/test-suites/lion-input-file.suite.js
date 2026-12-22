@@ -1061,9 +1061,26 @@ export function runInputFileSuite({
         expect(dropzone?.textContent.trim()).to.equal('Drag & Drop your file here or');
       });
 
+      it('has a dragging message for a single file', async () => {
+        el = await fixture(html`
+          <${tag} name="myFiles" enable-drop-zone></${tag}>
+        `);
+        const dropzone = el.shadowRoot?.querySelector('.input-file__drop-zone');
+        el.isDragging = true;
+        await el.updateComplete;
+        expect(dropzone?.textContent?.trim()).to.equal('Drag & Drop your file here');
+      });
+
       it('has drag and drop message for multiple files, when multiple is set', async () => {
         const dropzone = el.shadowRoot?.querySelector('.input-file__drop-zone');
         expect(dropzone?.textContent.trim()).to.equal('Drag & Drop your files here or');
+      });
+
+      it('has a dragging message for multiple files, when multiple is set', async () => {
+        const dropzone = el.shadowRoot?.querySelector('.input-file__drop-zone');
+        el.isDragging = true;
+        await el.updateComplete;
+        expect(dropzone?.textContent?.trim()).to.equal('Drag & Drop your files here');
       });
 
       it('should set "is-dragging" on dragenter', async () => {
