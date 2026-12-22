@@ -184,9 +184,9 @@ export class LionInputTelDropdown extends LionInputTel {
 
   async scheduleUpdate() {
     const ctor = /** @type {typeof LionInputTelDropdown} */ (this.constructor);
-    // Wait for this locale's translations before onLocaleUpdated prepares region names.
+    // Older singleton managers may not have the cache check; wait for translations in that case.
     // @ts-expect-error we allow calling protected members from siblings within the same system
-    if (!this._localizeManager._areNamespacesInCache(ctor.localizeNamespaces)) {
+    if (!this._localizeManager._areNamespacesInCache?.(ctor.localizeNamespaces)) {
       await this.localizeNamespacesLoaded;
     }
 

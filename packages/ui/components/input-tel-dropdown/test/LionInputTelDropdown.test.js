@@ -74,6 +74,24 @@ runInputTelDropdownSuite({
 runInputTelDropdownParenthesesSuite();
 
 describe('LionInputTelDropdown localization', () => {
+  it('renders with an older singleton that has no cache check', async () => {
+    const manager = getLocalizeManager();
+    const cacheCheck = sinon
+      .stub(Object.getPrototypeOf(manager), '_areNamespacesInCache')
+      .value(undefined);
+    try {
+      const el = /** @type {LionInputTelDropdown} */ (
+        await fixture(
+          html`<lion-input-tel-dropdown .allowedRegions=${['NL']}></lion-input-tel-dropdown>`,
+        )
+      );
+      expect(el.hasUpdated).to.be.true;
+      expect(el.shadowRoot).to.exist;
+    } finally {
+      cacheCheck.restore();
+    }
+  });
+
   it('renders without an extra microtask when its namespaces are cached', async () => {
     await fixture(html`<lion-input-tel-dropdown></lion-input-tel-dropdown>`);
     const el = /** @type {LionInputTelDropdown} */ (

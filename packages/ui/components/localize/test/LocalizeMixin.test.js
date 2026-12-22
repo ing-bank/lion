@@ -495,6 +495,43 @@ describe('LocalizeMixin', () => {
     }
   });
 
+  it('waits for namespaces when an older singleton has no cache check', async () => {
+    /** @type {(value: { greeting: string }) => void} */
+    let resolveNamespace = () => {
+      throw new Error('Namespace loader was not initialized');
+    };
+    const loading = new Promise(resolve => {
+      resolveNamespace = resolve;
+    });
+    class MyLocalizedClass extends LocalizeMixin(LitElement) {
+      static get localizeNamespaces() {
+        return [{ 'older-singleton-test': () => loading }];
+      }
+
+      render() {
+        return html`<p>${this.msgLit('older-singleton-test:greeting')}</p>`;
+      }
+    }
+
+    const cacheCheck = sinon
+      .stub(Object.getPrototypeOf(localizeManager), '_areNamespacesInCache')
+      .value(undefined);
+    try {
+      const tag = defineCE(MyLocalizedClass);
+      const el = /** @type {MyLocalizedClass} */ (fixtureSync(`<${tag}></${tag}>`));
+      const onLocaleUpdated = sinon.spy(el, 'onLocaleUpdated');
+      await aTimeout(0);
+      expect(el.hasUpdated).to.be.false;
+      resolveNamespace({ greeting: 'Hi!' });
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('p')?.textContent).to.equal('Hi!');
+      expect(onLocaleUpdated.calledOnce).to.be.true;
+    } finally {
+      resolveNamespace({ greeting: 'Hi!' });
+      cacheCheck.restore();
+    }
+  });
+
   it('it schedules rendering directly when namespaces are already loaded', async () => {
     let paragraphRendered = false;
     let paragraphTextRendered = false;
