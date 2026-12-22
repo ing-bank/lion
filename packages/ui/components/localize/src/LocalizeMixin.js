@@ -68,10 +68,11 @@ const LocalizeMixinImplementation = /** @type {LocalizeMixin} */ (superclass =>
      * @returns {Promise.<void>}
      */
     async scheduleUpdate() {
+      // An older singleton LocalizeManager may not have the cache check yet.
       // @ts-expect-error we allow calling protected members from siblings within the same system
-      const areLocalizeNamespacesLoaded = this._localizeManager._areNamespacesInCache(
+      const areLocalizeNamespacesLoaded = this._localizeManager._areNamespacesInCache?.(
         this.__getUniqueNamespaces(),
-      );
+      ) || false;
 
       if (areLocalizeNamespacesLoaded) {
         // `onLocaleReady()` will only actually run, if `localeUpdated` wasn't emitted yet
@@ -90,10 +91,11 @@ const LocalizeMixinImplementation = /** @type {LocalizeMixin} */ (superclass =>
 
     connectedCallback() {
       super.connectedCallback();
+      // An older singleton LocalizeManager may not have the cache check yet.
       // @ts-expect-error we allow calling protected members from siblings within the same system
-      const areLocalizeNamespacesLoaded = this._localizeManager._areNamespacesInCache(
+      const areLocalizeNamespacesLoaded = this._localizeManager._areNamespacesInCache?.(
         this.__getUniqueNamespaces(),
-      );
+      ) || false;
       // If namespaces are already loaded, make localize run synchronously.
       // `this.onLocaleReady()` should still be run however: it will run during `scheduleUpdate()` synchronously
       // to make sure it is run at the expected time. ie after `connectedCallback()`, but before `update()`
