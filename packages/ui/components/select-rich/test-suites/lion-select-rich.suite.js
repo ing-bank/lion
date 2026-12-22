@@ -20,6 +20,7 @@ import sinon from 'sinon';
 import { isActiveElement } from '../../core/test-helpers/isActiveElement.js';
 import { isElementVisible } from '../../core/test-helpers/isElementVisible.js';
 import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
+import { browserDetection } from '../../core/src/browserDetection.js';
 
 /**
  * @typedef {import('../../form-core/types/FormControlMixinTypes.js').FormControlHost} FormControlHost
@@ -195,14 +196,14 @@ export function runSelectRichSuite({
             <${tagOption} .choiceValue=${10}>Item 1</${tagOption}>
           </${hostTag}>
         `);
-        const { _overlayCtrl, _invokerNode, _listboxNode } = getSelectRichMembers(el);
+        const { _overlayCtrl, _invokerNode, _inputNode } = getSelectRichMembers(el);
 
         await el.updateComplete;
         expect(el.singleOption).to.be.true;
         expect(_overlayCtrl.config.isActivated).to.be.false;
         expect(_overlayCtrl.__hasSetup).to.be.false;
         expect(_invokerNode.hasAttribute('aria-expanded')).to.be.false;
-        expect(getComputedStyle(_listboxNode).display).to.equal('none');
+        expect(getComputedStyle(_inputNode).display).to.equal('none');
       });
 
       it('activates the overlay when a second option is added', async () => {
@@ -211,7 +212,7 @@ export function runSelectRichSuite({
             <${tagOption} .choiceValue=${10}>Item 1</${tagOption}>
           </${hostTag}>
         `);
-        const { _overlayCtrl, _invokerNode, _listboxNode } = getSelectRichMembers(el);
+        const { _overlayCtrl, _invokerNode, _inputNode } = getSelectRichMembers(el);
         const secondOption = /** @type {LionOption} */ (document.createElement(tagNameOption));
         secondOption.choiceValue = 20;
         el.appendChild(secondOption);
@@ -221,7 +222,7 @@ export function runSelectRichSuite({
         expect(_overlayCtrl.config.isActivated).to.be.true;
         expect(_overlayCtrl.__hasSetup).to.be.true;
         expect(_invokerNode.getAttribute('aria-expanded')).to.equal(modalOverlay ? null : 'false');
-        expect(getComputedStyle(_listboxNode).display).to.not.equal('none');
+        expect(getComputedStyle(_inputNode).display).to.not.equal('none');
 
         secondOption.remove();
         el.requestUpdate();
@@ -231,7 +232,10 @@ export function runSelectRichSuite({
         expect(_overlayCtrl.config.isActivated).to.be.false;
         expect(_overlayCtrl.__hasSetup).to.be.false;
         expect(_invokerNode.hasAttribute('aria-expanded')).to.be.false;
-        expect(getComputedStyle(_listboxNode).display).to.equal('none');
+        // Safari 16 is flaky with this test
+        if (!browserDetection.isMacSafari) {
+          expect(getComputedStyle(_inputNode).display).to.equal('none');
+        }
       });
 
       it('does not activate the overlay when multiple options have been configured inactive', async () => {

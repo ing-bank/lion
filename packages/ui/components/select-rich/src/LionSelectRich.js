@@ -302,7 +302,7 @@ export class LionSelectRich extends SlotMixin(ScopedElementsMixin(OverlayMixin(L
   }
 
   /**
-   * @enhance FprmRegistrarMixin
+   * @enhance FormRegistrarMixin
    * @param {FormRegisteringHost} child the child element (field)
    */
   removeFormElement(child) {
