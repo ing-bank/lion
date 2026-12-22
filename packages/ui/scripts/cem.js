@@ -209,9 +209,9 @@ const cem = create({
         const isResolvableRef = ref =>
           Boolean(
             !ref ||
-              ref.package ||
-              (ref.module && exportedDeclKeys.has(`${ref.module}#${ref.name}`)) ||
-              exportedDeclKeys.has(ref.name),
+            ref.package ||
+            (ref.module && exportedDeclKeys.has(`${ref.module}#${ref.name}`)) ||
+            exportedDeclKeys.has(ref.name),
           );
 
         const expandMixins = (mixins, defaultModule, visited = new Set()) => {

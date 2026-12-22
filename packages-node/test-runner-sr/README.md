@@ -334,7 +334,7 @@ infrastructure:
   is a rerun rather than an edited expectation.
 - On CI each affected file runs on its own, and a file that fails is retried once - but only when the log
   shows the reader misbehaved (`cannot be started`, `Unable to activate`, `is not running`, `did not answer
-after starting`). A real expectation failure fails again on that retry, so nothing is masked: the retry only
+  after starting`). A real expectation failure fails again on that retry, so nothing is masked: the retry only
   stops a dead screen reader from colouring a green suite red. Every file's outcome is written to the job
   summary (`pass`, `passed after retry (the reader misbehaved)`, `FAIL`), so a red run states whether it was
   the reader or the code without log archaeology.

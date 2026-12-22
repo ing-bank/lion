@@ -1716,8 +1716,7 @@ export function runListboxMixinSuite({
           return html`
             <${tags.host} id="withMap">
               ${this.options.map(
-                option =>
-                  html` <${tags.option} .choiceValue="${option}">${option}</${tags.option}> `,
+                option => html` <${tags.option} .choiceValue="${option}">${option}</${tags.option}> `,
               )}
             </${tags.host}>
             <${tags.host} id="withRepeat">
@@ -1799,8 +1798,7 @@ export function runListboxMixinSuite({
           return html`
             <${tags.host} id="listbox">
               ${this.options.map(
-                option =>
-                  html` <${tags.option} .choiceValue="${option}">${option}</${tags.option}> `,
+                option => html` <${tags.option} .choiceValue="${option}">${option}</${tags.option}> `,
               )}
             </${tags.host}>
           `;
