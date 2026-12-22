@@ -81,9 +81,8 @@ function getVirtualBundlePaths() {
   /** @type {string[]} */
   const paths = [];
   try {
-    const resolved = /** @type {any} */ (import.meta).resolve(
-      '@guidepup/virtual-screen-reader/browser.js',
-    );
+    const resolved = /** @type {any} */ (import.meta)
+      .resolve('@guidepup/virtual-screen-reader/browser.js');
     if (typeof resolved === 'string' && resolved.startsWith('file://')) {
       const relative = path.relative(process.cwd(), fileURLToPath(resolved));
       if (!relative.startsWith('..')) {

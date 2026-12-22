@@ -934,7 +934,8 @@ export function runSelectRichSuite({
                       this.activeTabIndex === 0
                         ? html`<${hostTag} name="favoriteColor" label="Favorite color">
                             ${colours.map(
-                              colour => html`<${tagOption} .choiceValue="${optionValue(colour.value)}"
+                              colour =>
+                                html`<${tagOption} .choiceValue="${optionValue(colour.value)}"
                                   >${colour.label}</${tagOption}
                                 >`,
                             )}
@@ -1078,7 +1079,8 @@ export function runSelectRichSuite({
                       this.activeTabIndex === 0
                         ? html`<${hostTag} name="favoriteColor" label="Favorite color">
                             ${colours.map(
-                              colour => html`<${tagOption}
+                              colour =>
+                                html`<${tagOption}
                                   .choiceValue="${optionValue(colour.value)}"
                                   checked="${colour.checked || nothing}"
                                   >${colour.label}</${tagOption}

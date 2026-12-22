@@ -2538,8 +2538,7 @@ export function runComboboxSuite({
             return html`
               <${tags.host} id="combobox" label="Server side completion" allow-custom-choice>
                 ${this.options.map(
-                  option =>
-                    html` <${tags.option} ${optionFixture(`${option}`)} .choiceValue="${option}">${option}</${tags.option}> `,
+                  option => html` <${tags.option} ${optionFixture(`${option}`)} .choiceValue="${option}">${option}</${tags.option}> `,
                 )}
               </${tags.host}>
             `;
