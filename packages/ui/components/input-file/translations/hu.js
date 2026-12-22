@@ -5,6 +5,8 @@ export default {
     'Töltsön fel egy legfeljebb {maxSize} méretű {allowedTypesArray} vagy {allowedTypesLastItem} fájlt.',
   dragAndDropText: 'Húzd ide a fájlt, vagy',
   dragAndDropTextMultiple: 'Húzza át a fájlokat ide vagy',
+  dragAndDropTextDragging: 'Húzd ide a fájlt',
+  dragAndDropTextDraggingMultiple: 'Húzza át a fájlokat ide',
   fileNameDescriptionLabel: 'Fájlnév: ',
   generalValidatorMessage: '"{validatorMessage}", ehhez: {listOfErroneousFiles}.',
   noFilesSelected: 'Nincs fájl kiválasztva.',

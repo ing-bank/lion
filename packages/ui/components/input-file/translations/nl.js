@@ -5,6 +5,8 @@ export default {
     'Upload een {allowedTypesArray} of {allowedTypesLastItem}-bestand van maximaal {maxSize}.',
   dragAndDropText: 'Sleep uw bestand hierheen of',
   dragAndDropTextMultiple: 'Sleep uw bestanden hierheen of',
+  dragAndDropTextDragging: 'Sleep uw bestand hierheen',
+  dragAndDropTextDraggingMultiple: 'Sleep uw bestanden hierheen',
   fileNameDescriptionLabel: 'Bestandsnaam: ',
   generalValidatorMessage: '"{validatorMessage}", voor {listOfErroneousFiles}.',
   noFilesSelected: 'Geen bestanden geselecteerd.',

@@ -947,7 +947,11 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
     return html`
       <div @drop="${this._processDroppedFiles}" class="input-file__drop-zone">
         <div class="input-file__drop-zone__text">
-          ${this.msgLit(`lion-input-file:dragAndDropText${this.multiple ? 'Multiple' : ''}`)}
+          ${this.isDragging
+            ? this.msgLit(
+                `lion-input-file:dragAndDropTextDragging${this.multiple ? 'Multiple' : ''}`,
+              )
+            : this.msgLit(`lion-input-file:dragAndDropText${this.multiple ? 'Multiple' : ''}`)}
         </div>
         <slot name="file-select-button"></slot>
       </div>

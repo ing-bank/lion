@@ -5,6 +5,8 @@ export default {
     'Prześlij plik {allowedTypesArray} lub {allowedTypesLastItem} o maks. rozmiarze {maxSize}.',
   dragAndDropText: 'Przeciągnij i upuść plik tutaj lub',
   dragAndDropTextMultiple: 'Przeciągnij i upuść pliki tutaj lub',
+  dragAndDropTextDragging: 'Przeciągnij i upuść plik tutaj',
+  dragAndDropTextDraggingMultiple: 'Przeciągnij i upuść pliki tutaj',
   fileNameDescriptionLabel: 'Nazwa pliku: ',
   generalValidatorMessage: '"{validatorMessage}", dla {listOfErroneousFiles}.',
   noFilesSelected: 'Nie wybrano żadnych plików.',

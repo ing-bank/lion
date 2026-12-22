@@ -5,6 +5,8 @@ export default {
     'Please select a {allowedTypesArray} or {allowedTypesLastItem} file with max {maxSize}.',
   dragAndDropText: 'Drag & Drop your file here or', // TODO: or what? Why is Drag & Drop capitalized?
   dragAndDropTextMultiple: 'Drag & Drop your files here or',
+  dragAndDropTextDragging: 'Drag & Drop your file here',
+  dragAndDropTextDraggingMultiple: 'Drag & Drop your files here',
   fileNameDescriptionLabel: 'File name: ',
   generalValidatorMessage: '"{validatorMessage}", for {listOfErroneousFiles}.',
   noFilesSelected: 'No files selected.',

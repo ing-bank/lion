@@ -5,6 +5,8 @@ export default {
     'Încărcaţi un fişier {allowedTypesArray} sau {allowedTypesLastItem} de max. {maxSize}.',
   dragAndDropText: 'Glisaţi şi fixaţi fișierul aici sau',
   dragAndDropTextMultiple: 'Glisaţi şi fixaţi fişierele aici sau',
+  dragAndDropTextDragging: 'Glisaţi şi fixaţi fișierul aici',
+  dragAndDropTextDraggingMultiple: 'Glisaţi şi fixaţi fişierele aici',
   fileNameDescriptionLabel: 'Nume fişier: ',
   generalValidatorMessage: '"{validatorMessage}", pentru {listOfErroneousFiles}.',
   noFilesSelected: 'Niciun fișier selectat.',

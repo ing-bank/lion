@@ -5,6 +5,8 @@ export default {
     'Laden Sie eine {allowedTypesArray} oder {allowedTypesLastItem}-Datei mit max. {maxSize} hoch.',
   dragAndDropText: 'Ziehen Sie Ihre Datei per Drag & Drop hierher oder',
   dragAndDropTextMultiple: 'Ziehen Sie Ihre Dateien per Drag & Drop hierher oder',
+  dragAndDropTextDragging: 'Ziehen Sie Ihre Datei per Drag & Drop hierher',
+  dragAndDropTextDraggingMultiple: 'Ziehen Sie Ihre Dateien per Drag & Drop hierher',
   fileNameDescriptionLabel: 'Dateiname: ',
   generalValidatorMessage: '"{validatorMessage}", für {listOfErroneousFiles}.',
   noFilesSelected: 'Keine Dateien ausgewählt.',

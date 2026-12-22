@@ -5,6 +5,8 @@ export default {
     'Caricare un file {allowedTypesArray} o {allowedTypesLastItem} di {maxSize} max.',
   dragAndDropText: 'Trascinare qui il file o',
   dragAndDropTextMultiple: 'Trascinare i file qui o',
+  dragAndDropTextDragging: 'Trascinare qui il file',
+  dragAndDropTextDraggingMultiple: 'Trascinare i file qui',
   fileNameDescriptionLabel: 'Nome file: ',
   generalValidatorMessage: '"{validatorMessage}", per {listOfErroneousFiles}.',
   noFilesSelected: 'Nessun file selezionato.',
