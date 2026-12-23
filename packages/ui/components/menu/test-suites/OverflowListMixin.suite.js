@@ -61,7 +61,7 @@ export function runOverflowListMixinSuite({ classes = {}, tagString: legacyTagSt
     describe('Overflow type is scrollable', () => {
       it('does not set overflowing by default', async () => {
         const el = await fixture(html`
-          <${tag} axis="inline" .overflowStrategy="${'scroll-bar'}">
+          <${tag} axis="inline" .overflowStrategy="${'scroll'}">
             <div role="listitem" id="item-0">
               <button data-invoker>Item 0</button>
             </div>
@@ -82,7 +82,7 @@ export function runOverflowListMixinSuite({ classes = {}, tagString: legacyTagSt
         await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag}
-            .overflowStrategy="${'scroll-bar'}"
+            .overflowStrategy="${'scroll'}"
             ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"

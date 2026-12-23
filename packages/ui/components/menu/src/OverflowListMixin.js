@@ -43,7 +43,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
     /** @type {any} */
     static get properties() {
       return {
-        overflowStrategy: { type: String, attribute: 'overflow-type' },
+        overflowStrategy: { type: String, attribute: 'overflow-strategy' },
       };
     }
   
@@ -53,10 +53,9 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
       /**
        * Type of reaction when 
        * - 'more-menu' - wraps overflowing items below a button 
-       * - 'scroll-buttons' - think of those material design tab bars (not yet implemented)
-       * - 'scroll-bar' - puts overflow: scroll on it. Think of tab bars, tables etc.
+       * - 'scroll' - puts overflow: scroll on it. Think of carousel, tab bars, tables etc.
        * - 'none'
-       * @type {'more-menu'|'scroll-buttons'|'scroll-bar'|'none'}
+       * @type {'more-menu'|'scroll'|'none'}
        */
       this.overflowStrategy = 'more-menu';
       this.__resizeTimeout = null;

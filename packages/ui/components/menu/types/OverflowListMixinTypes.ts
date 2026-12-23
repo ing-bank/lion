@@ -7,7 +7,7 @@ import { InteractiveListHost } from './InteractiveListMixinTypes.js';
  * button. See `OverflowListMixin`.
  */
 export declare class OverflowListHost extends InteractiveListHost {
-  public overflowStrategy: 'more-menu'|'scroll-buttons'|'scroll-bar'|'none';
+  public overflowStrategy: 'more-menu'|'scroll'|'none';
 
   protected _initOverflowList(): void;
 

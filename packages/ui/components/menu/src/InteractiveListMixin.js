@@ -389,7 +389,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       this.multiple = false;
       this.selectionFollowsFocus = false;
       this.wrap = false;
-      /** @type {'more-menu'|'scroll-buttons'|'scroll-bar'|'none'} */
+      /** @type {'more-menu'|'scroll'|'none'} */
       this.overflowStrategy = 'none';
 
       /**
