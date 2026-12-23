@@ -138,7 +138,7 @@ export function runLionMenuInteractionsSuite({ classes = {}, tagString } = {}) {
     /**
      * We need actual 100 ms timeout when More button menu is getting hidden,
      * `useFakeTimers` is not an option. Otherwise Safari fails.
-     * See more info in the description of `_createMoreButtonWrapper` method in `MoreButtonMenuMixin`
+     * See more info in the description of `_createMoreButtonWrapper` method in `OverflowListMixin`
      */
     const waitAfterMoreButtonMenuHides = async () => {
       await aTimeout(120);
@@ -153,7 +153,7 @@ export function runLionMenuInteractionsSuite({ classes = {}, tagString } = {}) {
     const getFixture = async () => {
       const el = await fixture(html`        
         <${tag} 
-          .itemWrap="${true}"
+          .overflowStrategy="${'more-menu'}"
           ?data-has-full-width-flyout="${config.l1.hasFullWidthFlyout}"
           .config="${config.l1.openableConfig}"
           .bar="${config.l1.isBar}"
@@ -486,14 +486,14 @@ export function runLionMenuInteractionsSuite({ classes = {}, tagString } = {}) {
         '
       },
       {
-        action: 'Hit Shitft + Tab',
+        action: 'Hit Shift + Tab',
         expectation: '
           more button menu is show,
           l2 menu is hidden,
         '
       },
       {
-        action: 'Hit Shitft + Tab until we reach the first item in the More button menu',
+        action: 'Hit Shift + Tab until we reach the first item in the More button menu',
       },
       {
         action: 'Hit Shift + Tab',

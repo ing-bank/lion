@@ -4,10 +4,12 @@ import { InteractiveListHost } from './InteractiveListMixinTypes.js';
 
 /**
  * The 'more' button pattern: items that do not fit are moved into a sub menu behind a more
- * button. See `MoreButtonMenuMixin`.
+ * button. See `OverflowListMixin`.
  */
-export declare class MoreButtonMenuHost extends InteractiveListHost {
-  protected _initMoreButtonMenu(): void;
+export declare class OverflowListHost extends InteractiveListHost {
+  public overflowStrategy: 'more-menu'|'scroll'|'none';
+
+  protected _initOverflowList(): void;
 
   protected _getDeepActiveElement(): Element | null;
 
@@ -39,13 +41,21 @@ export declare class MoreButtonMenuHost extends InteractiveListHost {
   hideItemsOneByOneInMainMenuUntilTheyFit(): void;
 
   moveHiddenItemsFromMainMenuToMoreButtonMenu(hiddenItemsCount: number): void;
+
+  protected _resizeInit(): void;
+
+  protected _resizeBefore(): void;
+
+  protected _resizeAfterFit(): void;
+
+  protected _resizeAfterOverflow(): void;
 }
 
-export declare function MoreButtonMenuImplementation<T extends Constructor<LitElement>>(
+export declare function OverflowListImplementation<T extends Constructor<LitElement>>(
   superclass: T,
 ): T &
-  Constructor<MoreButtonMenuHost> &
-  Pick<typeof MoreButtonMenuHost, keyof typeof MoreButtonMenuHost> &
+  Constructor<OverflowListHost> &
+  Pick<typeof OverflowListHost, keyof typeof OverflowListHost> &
   Pick<typeof LitElement, keyof typeof LitElement>;
 
-export type MoreButtonMenuMixin = typeof MoreButtonMenuImplementation;
+export type OverflowListMixin = typeof OverflowListImplementation;

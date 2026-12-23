@@ -1,6 +1,6 @@
 import { runInteractiveListMixinSuite } from '../test-suites/InteractiveListMixin.suite.js';
 import { runMultiLevelListMixinSuite } from '../test-suites/MultiLevelListMixin.suite.js';
-import { runMoreButtonMenuMixinSuite } from '../test-suites/MoreButtonMenuMixin.suite.js';
+import { runOverflowListMixinSuite } from '../test-suites/OverflowListMixin.suite.js';
 import { runLionMenuSuite } from '../test-suites/LionMenu.suite.js';
 import '@lion/ui/define/lion-menu.js';
 
@@ -10,5 +10,5 @@ import '@lion/ui/define/lion-menu.js';
 // suites.
 runInteractiveListMixinSuite();
 runMultiLevelListMixinSuite();
-runMoreButtonMenuMixinSuite({ tagString: 'lion-menu' });
+runOverflowListMixinSuite({ tagString: 'lion-menu' });
 runLionMenuSuite({ tagString: 'lion-menu' });

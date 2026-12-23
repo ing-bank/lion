@@ -2,8 +2,8 @@
 import { css } from 'lit';
 
 /**
- * @typedef {import('../types/MoreButtonMenuMixinTypes.js').MoreButtonMenuMixin} MoreButtonMenuMixinType
- * @typedef {import('../types/MoreButtonMenuMixinTypes.js').MoreButtonMenuHost} MoreButtonMenuHostType
+ * @typedef {import('../types/OverflowListMixinTypes.js').OverflowListMixin} OverflowListMixinType
+ * @typedef {import('../types/OverflowListMixinTypes.js').OverflowListHost} OverflowListHostType
  */
 
 const styles = css`
@@ -34,15 +34,30 @@ const styles = css`
 
 // @ts-ignore - JS mixin typing
 /**
- * @type {MoreButtonMenuMixinType}
+ * @type {OverflowListMixinType}
  * @param {import('@open-wc/dedupe-mixin').Constructor<import('lit').LitElement>} superclass
  */
 // prettier-ignore
-export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (superclass =>
-  class MoreButtonMenuMixinClass extends /** @type {import('@open-wc/dedupe-mixin').Constructor<MoreButtonMenuHostType>} */ (/** @type {any} */ (superclass)) {
+export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclass =>
+  class OverflowListMixinClass extends /** @type {import('@open-wc/dedupe-mixin').Constructor<OverflowListHostType>} */ (/** @type {any} */ (superclass)) {
+    /** @type {any} */
+    static get properties() {
+      return {
+        overflowStrategy: { type: String, attribute: 'overflow-strategy' },
+      };
+    }
+  
     /** @param {...any} args */
     constructor(...args) {
       super(...args);
+      /**
+       * Type of reaction when 
+       * - 'more-menu' - wraps overflowing items below a button 
+       * - 'scroll' - puts overflow: scroll on it. Think of carousel, tab bars, tables etc.
+       * - 'none'
+       * @type {'more-menu'|'scroll'|'none'}
+       */
+      this.overflowStrategy = 'more-menu';
       this.__resizeTimeout = null;
       this.isMoreButtonShown = null;
       this.handleResize = this.handleResize.bind(this);
@@ -56,8 +71,10 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       super.disconnectedCallback?.();
     }
 
-    _initMoreButtonMenu() {
-      this._createMoreButtonWrapper();
+    _initOverflowList() {
+      if (this.overflowStrategy === 'more-menu') {
+        this._createMoreButtonWrapper();
+      }
       window.addEventListener('resize', this.handleResize);
       this.handleResize();
     }
@@ -116,7 +133,7 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       moreButtonMenu.addEventListener('focusout', () => {
         // We need this timeout for Safari/WebKit.
         // Unfortunately, an in progress click gets canceled when overflow:hidden is applied.
-        // Although mousedown would work instead, the consuming developer should have the freedom to apply all possible interaction pattterns.
+        // Although mousedown would work instead, the consuming developer should have the freedom to apply all possible interaction patterns.
         // Especially, we should be compatible with 'withClickInteraction'
         setTimeout(() => {
           if (isElementDirectFocusableItemUnderMoreButtonMenu(/** @type {HTMLElement} */ (this._getDeepActiveElement()))) return;
@@ -267,29 +284,66 @@ export const MoreButtonMenuMixin = /** @type {MoreButtonMenuMixinType} */ (super
       }
     }
 
-    handleResize() {
-      if (this.__resizeTimeout) {
-        return;
+    /** 
+     * Initial state on first load
+     */
+    _resizeInit() {
+      if (this.overflowStrategy === 'more-menu') {
+        this.style.visibility = 'hidden';
       }
-
-      this.style.visibility = 'hidden';
-
-      this.__resizeTimeout = setTimeout(() => {
-        this.__resizeTimeout = null;
-
+    }
+    
+    /** 
+     * State before checking resize
+     */
+    _resizeBefore() {
+      if (this.overflowStrategy === 'more-menu') {
         this.renderAllItemsInMainMenu();
         this.hideMoreButton();
+      } else {
+         this.removeAttribute('overflowing');
+      }
+    }
 
-        if (this.doItemsFit()) {
-          this.style.visibility = '';
-          return;
-        }
-
+    /** 
+     * State after if the items fit
+     */
+    _resizeAfterFit() {
+      if (this.overflowStrategy === 'more-menu') {
+        this.style.visibility = '';
+      }
+    }
+    
+    /** 
+     * State after if the items overflow
+     */
+    _resizeAfterOverflow() {
+      if (this.overflowStrategy === 'more-menu') {
         this.style.visibility = 'hidden';
         this.displayMoreButton();
         const hiddenItemsCount = this.hideItemsOneByOneInMainMenuUntilTheyFit();
         this.moveHiddenItemsFromMainMenuToMoreButtonMenu(hiddenItemsCount);
         this.style.visibility = '';
+      } else {
+        this.setAttribute('overflowing', '');
+      }
+    }
+
+    handleResize() {
+      if (this.__resizeTimeout) {
+        return;
+      }
+      this._resizeInit();
+      this.__resizeTimeout = setTimeout(() => {
+        this.__resizeTimeout = null;
+
+        this._resizeBefore();
+
+        if (this.doItemsFit()) {
+          this._resizeAfterFit();
+          return;
+        }
+        this._resizeAfterOverflow();
       }, 50);
     }
    });

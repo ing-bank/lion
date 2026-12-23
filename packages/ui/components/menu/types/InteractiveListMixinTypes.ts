@@ -39,9 +39,6 @@ export declare class InteractiveListHost extends LitElement {
   /** Whether more than one item can be checked (the platform name in `<select multiple>`) */
   public multiple: Boolean;
 
-  /** Whether items that do not fit are moved into a 'more' menu (see MoreButtonMenuMixin) */
-  public itemWrap: Boolean;
-
   /**
    * When true, no option is selected on initial render (`checkedIndex` stays -1). Named the same as
    * on `ListboxMixin`; the platform calls the initial selectedness "default selected".

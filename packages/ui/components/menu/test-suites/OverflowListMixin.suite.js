@@ -1,19 +1,16 @@
-import { LitElement } from 'lit';
 import { expect, html, fixture as _fixture, unsafeStatic } from '@open-wc/testing';
-import { sendMouse, resetMouse } from '@web/test-runner-commands';
+import { sendMouse, resetMouse, setViewport } from '@web/test-runner-commands';
 import sinon from 'sinon';
 import { getDeepActiveElement } from '@lion/ui/overlays.js';
-import { InteractiveListMixin } from '../src/InteractiveListMixin.js';
-import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
-class InteractiveListClass extends InteractiveListMixin(LitElement) {}
+import { LionMenu } from '../src/LionMenu.js';
+import { resolveSuiteTag } from '../../core/test-helpers/resolveSuiteTag.js';
 
 /**
  * @typedef {import('../types/InteractiveListMixinTypes.js').InteractiveListItemRole} InteractiveListItemRole
  */
 
 /**
- * @typedef {import('../src/LionMenu.js').LionMenu} LionMenu
  * @typedef {import('lit').TemplateResult} TemplateResult
  *
  */
@@ -37,15 +34,93 @@ const l1Config = {
  * @typedef {import('@lion/ui/types/test-suites.js').SuiteElement} SuiteElement
  * @param {import('@lion/ui/types/test-suites.js').SuiteConfig<{host: SuiteElement}>} [customConfig]
  */
-export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTagString } = {}) {
-  const tagString = resolveSuiteTag(classes?.host, legacyTagString, InteractiveListClass);
+export function runOverflowListMixinSuite({ classes = {}, tagString: legacyTagString } = {}) {
+  const tagString = resolveSuiteTag(classes?.host, legacyTagString, LionMenu);
   const tag = unsafeStatic(tagString);
 
-  describe('MoreButtonMenuMixin', () => {
-    describe('Overflow handling', () => {
-      /** @type {import('sinon').SinonFakeTimers | null} */
-      let clock = null;
+  describe('OverflowListMixin', () => {
+    /** @type {import('sinon').SinonFakeTimers | null} */
+    let clock = null;
 
+    /** @param {HTMLElement & { updateComplete: Promise<unknown> }} el */
+    const waitResizeEventDebounce = async el => {
+      await el.updateComplete;
+      // wait for resize event debouncer
+      clock?.tick(55);
+    };
+
+    beforeEach(() => {
+      clock = sinon.useFakeTimers({
+        shouldAdvanceTime: true,
+      });
+    });
+    afterEach(async () => {
+      clock?.restore();
+    });
+
+    describe('Overflow type is scrollable', () => {
+      it('does not set overflowing by default', async () => {
+        const el = await fixture(html`
+          <${tag} axis="inline" .overflowStrategy="${'scroll'}">
+            <div role="listitem" id="item-0">
+              <button data-invoker>Item 0</button>
+            </div>
+            <div role="listitem" id="item-1">
+              <a href="#baz">Item 1</a>
+            </div>
+            <div role="listitem" id="item-2">
+              <a href="#foobar">Item 2</a>
+            </div>
+          </${tag}>
+        `);
+        await waitResizeEventDebounce(el);
+        await el.updateComplete;
+        expect(el.hasAttribute('overflowing')).to.be.false;
+      });
+
+      it('sets overflowing when not enough width available', async () => {
+        await setViewport({ width: 200, height: 640 });
+        const el = await fixture(html`
+          <${tag}
+            .overflowStrategy="${'scroll'}"
+            ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
+            .config="${l1Config.openableConfig}"
+            .bar="${l1Config.isBar}"
+            ._activeMode="${'tabbable-disclosure'}"
+          >
+            <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 1</a>
+            </div>
+            <div role="listitem" id="item2" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 2</a>
+            </div>
+            <div role="listitem" id="item3" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 3</a>
+            </div>
+            <div role="listitem" id="item4" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 4</a>
+            </div>
+            <div role="listitem" id="item5" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 5</a>
+            </div>
+            <div role="listitem" id="item6" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 6</a>
+            </div>
+            <div role="listitem" id="item7" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 7</a>
+            </div>
+            <div role="listitem" id="item8" style="min-width: 50px; max-width: 50px;">
+              <a href="#">Item 8</a>
+            </div>
+          </${tag}>
+        `);
+        await waitResizeEventDebounce(el);
+        await el.updateComplete;
+        expect(el?.hasAttribute('overflowing')).to.be.true;
+      });
+    });
+
+    describe('Overflow type is more-menu', () => {
       /** @param {HTMLElement} el */
       const isMoreButtonShown = el => {
         const wrapper = /** @type {HTMLElement | null} */ (
@@ -104,26 +179,13 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
         ),
       ];
 
-      /** @param {HTMLElement & { updateComplete: Promise<unknown> }} el */
-      const waitResizeEventDebounce = async el => {
-        await el.updateComplete;
-        // wait for resize event debouncer
-        clock?.tick(55);
-      };
-
-      beforeEach(() => {
-        clock = sinon.useFakeTimers({
-          shouldAdvanceTime: true,
-        });
-      });
       afterEach(async () => {
-        clock?.restore();
         await resetMouse();
       });
 
       it('should show no More button when all items fit', async () => {
         const el = await fixture(html`
-          <${tag} name="foo" ._activeMode="${'tabbable-disclosure'}" .itemWrap="${true}" 
+          <${tag} name="foo" ._activeMode="${'tabbable-disclosure'}" .overflowStrategy="${'more-menu'}"
             data-has-full-width-flyout axis="inline" style="min-width: 170px; max-width: 170px;">
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>
@@ -147,7 +209,7 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       it('should show  More button when not all items fit', async () => {
         const el = await fixture(html`
           <${tag} 
-            .itemWrap="${true}"
+            .overflowStrategy="${'more-menu'}"
             ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
@@ -183,14 +245,14 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       });
 
       it('should show 2 items when clicking on `More` button', async () => {
+        await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag} 
-            .itemWrap="${true}"
+            .overflowStrategy="${'more-menu'}"
             ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
             ._activeMode="${'tabbable-disclosure'}" 
-            style="min-width: 170px; max-width: 170px;"            
           >          
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>
@@ -223,7 +285,7 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       it('should focus more button menu container when clicking on `More` button', async () => {
         const el = await fixture(html`
           <${tag} 
-            .itemWrap="${true}"
+            .overflowStrategy="${'more-menu'}"
             ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
@@ -256,14 +318,14 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       });
 
       it('should open and then close More button menu when clicking 2 times on the More button', async () => {
+        await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag} 
-            .itemWrap="${true}"
+            .overflowStrategy="${'more-menu'}"
             ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
             ._activeMode="${'tabbable-disclosure'}" 
-            style="min-width: 170px; max-width: 170px;"            
           > 
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>
@@ -293,7 +355,7 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
 
       it('should remove `More` button when making font smaller', async () => {
         const el = await fixture(html`
-          <${tag} name="foo" ._activeMode="${'tabbable-disclosure'}" .itemWrap="${true}" 
+          <${tag} name="foo" ._activeMode="${'tabbable-disclosure'}" .overflowStrategy="${'more-menu'}"
             data-has-full-width-flyout axis="inline" style="min-width: 170px; max-width: 170px;">
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>
@@ -325,14 +387,14 @@ export function runMoreButtonMenuMixinSuite({ classes = {}, tagString: legacyTag
       });
 
       it('should add `More` button when making font larger', async () => {
+        await setViewport({ width: 200, height: 640 });
         const el = await fixture(html`
           <${tag} 
-            .itemWrap="${true}"
+            .overflowStrategy="${'more-menu'}"
             ?data-has-full-width-flyout="${l1Config.hasFullWidthFlyout}"
             .config="${l1Config.openableConfig}"
             .bar="${l1Config.isBar}"
             ._activeMode="${'tabbable-disclosure'}" 
-            style="min-width: 170px; max-width: 170px;"            
           > 
             <div role="listitem" id="item1" style="min-width: 50px; max-width: 50px;">
               <a href="#">Item 1</a>

@@ -224,13 +224,13 @@ The fixtures a suite needs from the caller are the exported `*-test-helpers.js` 
 
 - `runValidateMixinFeedbackPart`, `runRegistrationSuite` and the `form-group` runners build their
   element from Lion mixins; the map can only replace the outermost element.
-- `runMoreButtonMenuMixinSuite` remains internal because its mixin is not part of
+- `runOverflowListMixinSuite` remains internal because its mixin is not part of
   `@lion/ui/menu.js`.
 - `runInteractiveListMixinSuite` and `runMultiLevelListMixinSuite` are exported from
   `@lion/ui/test-suites/menu.js` while `InteractiveListMixin` and `MultiLevelListMixin` are not
   re-exported from `@lion/ui/menu.js`, so a Subclasser cannot extend the mixin those suites
   describe. Either the mixins become public or these two runners move back into the package.
-  `runMoreButtonMenuMixinSuite` and `runCustomChoiceGroupMixinSuite` are already internal, which is
+  `runOverflowListMixinSuite` and `runCustomChoiceGroupMixinSuite` are already internal, which is
   the right shape for a mixin that is not exported.
 - Replacing a **child** element (`classes: { option: MyOption }`) only works when your own element
   registers that child in its own scope — its markup and lookups have to know the tag. A plain Lion
