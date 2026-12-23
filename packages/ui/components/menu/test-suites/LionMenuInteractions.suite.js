@@ -153,7 +153,7 @@ export function runLionMenuInteractionsSuite({ classes = {}, tagString } = {}) {
     const getFixture = async () => {
       const el = await fixture(html`        
         <${tag} 
-          .itemWrap="${true}"
+          .overflowStrategy="${'more-menu'}"
           ?data-has-full-width-flyout="${config.l1.hasFullWidthFlyout}"
           .config="${config.l1.openableConfig}"
           .bar="${config.l1.isBar}"

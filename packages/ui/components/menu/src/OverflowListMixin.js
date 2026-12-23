@@ -43,7 +43,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
     /** @type {any} */
     static get properties() {
       return {
-        overflowType: { type: String, attribute: 'overflow-type' },
+        overflowStrategy: { type: String, attribute: 'overflow-type' },
       };
     }
   
@@ -58,7 +58,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
        * - 'none'
        * @type {'more-menu'|'scroll-buttons'|'scroll-bar'|'none'}
        */
-      this.overflowType = 'more-menu';
+      this.overflowStrategy = 'more-menu';
       this.__resizeTimeout = null;
       this.isMoreButtonShown = null;
       this.handleResize = this.handleResize.bind(this);
@@ -73,7 +73,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
     }
 
     _initOverflowList() {
-      if (this.overflowType === 'more-menu') {
+      if (this.overflowStrategy === 'more-menu') {
         this._createMoreButtonWrapper();
       }
       window.addEventListener('resize', this.handleResize);
@@ -289,7 +289,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
      * Initial state on first load
      */
     _resizeInit() {
-      if (this.overflowType === 'more-menu') {
+      if (this.overflowStrategy === 'more-menu') {
         this.style.visibility = 'hidden';
       }
     }
@@ -298,7 +298,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
      * State before checking resize
      */
     _resizeBefore() {
-      if (this.overflowType === 'more-menu') {
+      if (this.overflowStrategy === 'more-menu') {
         this.renderAllItemsInMainMenu();
         this.hideMoreButton();
       } else {
@@ -310,7 +310,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
      * State after if the items fit
      */
     _resizeAfterFit() {
-      if (this.overflowType === 'more-menu') {
+      if (this.overflowStrategy === 'more-menu') {
         this.style.visibility = '';
       }
     }
@@ -319,7 +319,7 @@ export const OverflowListMixin = /** @type {OverflowListMixinType} */ (superclas
      * State after if the items overflow
      */
     _resizeAfterOverflow() {
-      if (this.overflowType === 'more-menu') {
+      if (this.overflowStrategy === 'more-menu') {
         this.style.visibility = 'hidden';
         this.displayMoreButton();
         const hiddenItemsCount = this.hideItemsOneByOneInMainMenuUntilTheyFit();

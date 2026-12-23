@@ -75,11 +75,11 @@ export function runInteractiveListMixinSuite({ classes = {}, tagString: legacyTa
     describe('Active mode', async () => {
       it('supports "activedescendant" pattern', async () => {
         const el = await fixture(html`
-        <${tag} name="foo" ._activeMode="${'activedescendant'}">
-          <div role="menuitem" id="item1">Item 1</div>
-          <div role="menuitem" id="item2">Item 2</div>
-        </${tag}>
-      `);
+          <${tag} name="foo" ._activeMode="${'activedescendant'}">
+            <div role="menuitem" id="item1">Item 1</div>
+            <div role="menuitem" id="item2">Item 2</div>
+          </${tag}>
+        `);
         // @ts-ignore - test element with InteractiveListMixin properties
         el.checkedIndex = 0;
         // @ts-ignore - test element with InteractiveListMixin properties

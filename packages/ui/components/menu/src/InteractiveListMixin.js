@@ -389,6 +389,8 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       this.multiple = false;
       this.selectionFollowsFocus = false;
       this.wrap = false;
+      /** @type {'more-menu'|'scroll-buttons'|'scroll-bar'|'none'} */
+      this.overflowStrategy = 'none';
 
       /**
        * By default, checkedIndex is set to 0. When hasNoDefaultSelected is true,
@@ -528,7 +530,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
         handleInteractiveListAdditionLevel(/** @type {HTMLElement} */ (node), { newItems });
       });
 
-      if (this.overflowType !== 'none' && nodes.length) {
+      if (this.overflowStrategy !== 'none' && nodes.length) {
         this._initOverflowList();
       }
 
@@ -572,7 +574,7 @@ const InteractiveListMixinImplementation = /** @type {InteractiveListMixinType} 
       this._listNode.addEventListener('keydown', this._onListKeyDown);
       this._listNode.addEventListener('focusin', this._onListFocusIn);
 
-      // TODO: add "more menu" functionality here... when overflowType is set:
+      // TODO: add "more menu" functionality here... when overflowStrategy is set:
       // 1. we can measure the width (if the axis is inline) of this._listNode
       // and see how its children fit, moving them to an overlayController
       // having hideVisually as hide mechanism (opening on focus, closing on blur).

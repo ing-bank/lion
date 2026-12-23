@@ -2,4 +2,4 @@
 '@lion/ui': patch
 ---
 
-[menu] Move MoreButtonMenu to LionMenu and subtract part of the logic to InteractiveListMixin to support scrollable list
+[menu] Rename `itemWrap` into `overflowStrategy` and change the type from `Boolean` to `more-menu`, `scroll-bar` and `none` to allow creation of a scrollable list of links
