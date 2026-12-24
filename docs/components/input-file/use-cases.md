@@ -74,6 +74,7 @@ Data structure for uploadResponse array:
   {
     name: 'file1.txt', // name of uploaded file
     status: '', // SUCCESS | FAIL | LOADING
+    downloadUrl: '/files/132', // optional link to the uploaded file
     errorMessage: '', // custom error message to be displayed
     id: '', // unique id for future execution reference
   },
@@ -85,6 +86,24 @@ Data structure for uploadResponse array:
   },
 ];
 ```
+
+### Download URLs
+
+By default, `lion-input-file` creates a temporary object URL for each valid local file.
+It revokes the URL once the selection and upload responses no longer use it, for
+example after removal or when `uploadResponse` supplies a replacement `downloadUrl`.
+
+`file-removed` listeners run before cleanup. With `upload-on-select`, this event requests removal.
+The file stays selected until you remove it from `uploadResponse`.
+Disconnecting and reconnecting the element preserves its selection.
+Call `clear()` before discarding an input on a long-lived page to release the current selection.
+If you copy a local URL into an upload response, it stays available while that response
+can be reapplied, including the response saved on connection for `reset()`.
+
+For a preview that should outlive the selection, create your own URL with
+`URL.createObjectURL(ev.detail.newFiles[0])` in a `file-list-changed` listener.
+Call `URL.revokeObjectURL(url)` when you remove the preview. You also manage the lifetime
+of any object URLs you supply through `uploadResponse`.
 
 ## Events
 

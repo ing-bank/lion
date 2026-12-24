@@ -531,6 +531,172 @@ export function runInputFileSuite({
       expect(el._selectedFilesMetaData[0].downloadUrl).to.match(/^blob:/);
     });
 
+    describe('local download URLs', () => {
+      /** @type {sinon.SinonSpy} */
+      let revoke;
+
+      beforeEach(() => {
+        revoke = sinon.spy(URL, 'revokeObjectURL');
+      });
+
+      afterEach(() => {
+        revoke.restore();
+      });
+
+      it('revokes only the removed URL after file-removed listeners run', async () => {
+        const el = await fixture(html`<${tag} multiple></${tag}>`);
+        mimicSelectFile(el, [file, file2]);
+        await el.updateComplete;
+        // @ts-expect-error [allow-protected-in-tests]
+        const list = el._fileListNode;
+        await list.updateComplete;
+        const [removed, retained] = list.fileList;
+        const onRemove = sinon.spy();
+        el.addEventListener('file-removed', onRemove);
+
+        list.shadowRoot?.querySelector('button')?.click();
+        expect(onRemove.firstCall.args[0].detail.removedFile).to.equal(removed);
+        expect(revoke.callCount).to.equal(0);
+
+        await el.updateComplete;
+        expect(revoke.args).to.deep.equal([[removed.downloadUrl]]);
+        expect(list.fileList[0]).to.equal(retained);
+        const response = await fetch(/** @type {string} */ (retained.downloadUrl));
+        expect(await response.text()).to.equal('bar');
+        el.clear();
+        await el.updateComplete;
+      });
+
+      it('keeps a shared URL with a fragment usable across reconnects', async () => {
+        const el = await fixture(html`<${tag} multiple></${tag}>`);
+        mimicSelectFile(el, [file, file2]);
+        // @ts-expect-error [allow-protected-in-tests]
+        const [first, second] = el._selectedFilesMetaData;
+        const sharedUrl = first.downloadUrl;
+        const replacedUrl = second.downloadUrl;
+        const link = ` ${sharedUrl?.replace('blob:', 'BLOB:')}#page=2 `;
+        el.uploadResponse = [
+          { name: file.name, status: 'SUCCESS', downloadUrl: '/downloadFile' },
+          { name: file2.name, status: 'SUCCESS', downloadUrl: link },
+        ];
+        await el.updateComplete;
+        const parent = el.parentElement;
+        el.remove();
+        parent?.append(el);
+        await el.updateComplete;
+        expect(revoke.args).to.deep.equal([[replacedUrl]]);
+        expect(second.downloadUrl).to.equal(link);
+        const response = await fetch(/** @type {string} */ (second.downloadUrl));
+        expect(await response.text()).to.equal('foo');
+
+        el.clear();
+        await el.updateComplete;
+        // Reconnecting saved this response as the value that reset() restores.
+        expect(revoke.args).to.deep.equal([[replacedUrl]]);
+        el.reset();
+        await el.updateComplete;
+        // @ts-expect-error [allow-protected-in-tests]
+        const restored = el._selectedFilesMetaData[1];
+        expect(await (await fetch(/** @type {string} */ (restored.downloadUrl))).text()).to.equal(
+          'foo',
+        );
+
+        el.clear();
+        await el.updateComplete;
+        el.remove();
+        parent?.append(el);
+        await el.updateComplete;
+        expect(revoke.args).to.deep.equal([[replacedUrl], [sharedUrl]]);
+      });
+
+      it('keeps a URL transferred by a listener during upload removal', async () => {
+        const el = await fixture(html`<${tag} multiple upload-on-select></${tag}>`);
+        mimicSelectFile(el, [file, file2]);
+        await el.updateComplete;
+        // @ts-expect-error [allow-protected-in-tests]
+        const [first, second] = el._selectedFilesMetaData;
+        const { downloadUrl } = second;
+
+        el.addEventListener(
+          'model-value-changed',
+          () => {
+            el.uploadResponse = [{ name: file.name, status: 'SUCCESS', downloadUrl }];
+          },
+          { once: true },
+        );
+        // Removing one response can leave a gap while other uploads keep their index.
+        const pending = el.uploadResponse.slice();
+        delete pending[1];
+        el.uploadResponse = pending;
+        await el.updateComplete;
+        await el.updateComplete;
+
+        expect(first.downloadUrl).to.equal(downloadUrl);
+        const response = await fetch(/** @type {string} */ (first.downloadUrl));
+        expect(await response.text()).to.equal('bar');
+        el.clear();
+        await el.updateComplete;
+      });
+
+      it('keeps the URL until uploadResponse confirms removal with upload-on-select', async () => {
+        const el = await fixture(html`<${tag} upload-on-select></${tag}>`);
+        mimicSelectFile(el, [file]);
+        await el.updateComplete;
+        // @ts-expect-error [allow-protected-in-tests]
+        const list = el._fileListNode;
+        await list.updateComplete;
+        const { downloadUrl } = list.fileList[0];
+        list.shadowRoot?.querySelector('button')?.click();
+        el.uploadResponse = [{ name: file.name, status: 'LOADING' }];
+        await el.updateComplete;
+        expect(revoke.callCount).to.equal(0);
+
+        el.uploadResponse = [];
+        await el.updateComplete;
+        expect(revoke.args).to.deep.equal([[downloadUrl]]);
+      });
+
+      it('revokes a replaced URL but leaves an application-provided blob URL alone', async () => {
+        const el = await fixture(html`<${tag}></${tag}>`);
+        mimicSelectFile(el, [file]);
+        // @ts-expect-error [allow-protected-in-tests]
+        const [handle] = el._selectedFilesMetaData;
+        const localUrl = handle.downloadUrl;
+        const downloadUrl = URL.createObjectURL(new Blob(['uploaded']));
+        try {
+          el.uploadResponse = [{ name: file.name, status: 'SUCCESS', downloadUrl }];
+          await el.updateComplete;
+          expect(handle.downloadUrl).to.equal(downloadUrl);
+          expect(revoke.args).to.deep.equal([[localUrl]]);
+
+          el.clear();
+          await el.updateComplete;
+          expect(revoke.callCount).to.equal(1);
+        } finally {
+          URL.revokeObjectURL(downloadUrl);
+        }
+      });
+
+      it('releases URLs on single-file replacement, clear and reset, even before rendering', async () => {
+        const el = await fixture(html`<${tag}></${tag}>`);
+        mimicSelectFile(el, [file]);
+        // @ts-expect-error [allow-protected-in-tests]
+        const [first] = el._selectedFilesMetaData;
+        mimicSelectFile(el, [file2]);
+        await el.updateComplete;
+        expect(revoke.args).to.deep.equal([[first.downloadUrl]]);
+
+        el.clear();
+        await el.updateComplete;
+        expect(revoke.callCount).to.equal(2);
+
+        mimicSelectFile(el, [file3]);
+        el.reset();
+        await el.updateComplete;
+        expect(revoke.callCount).to.equal(3);
+      });
+    });
+
     it('allows subclasses to skip download URLs for external files without changing file processing', async () => {
       const externalFile = /** @type {InputFile} */ ({
         name: 'external.txt',

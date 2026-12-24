@@ -187,6 +187,12 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
 
   /**
    * @private
+   * @type {Set<string>}
+   */
+  __createdDownloadUrls = new Set();
+
+  /**
+   * @private
    * @type {FileList | null}
    */
   __previouslyParsedFiles;
@@ -236,7 +242,9 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
 
   connectedCallback() {
     super.connectedCallback();
+    const previousResponse = this.__initialUploadResponse;
     this.__initialUploadResponse = this.uploadResponse;
+    this.requestUpdate('__initialUploadResponse', previousResponse);
     this._initialButtonLabel = this.buttonLabel;
     this._inputNode.addEventListener('change', this._onChange);
     this._inputNode.addEventListener('click', this._onClick);
@@ -503,6 +511,38 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
       });
       this._updateUploadButtonDescription();
     }
+
+    if (
+      this.__createdDownloadUrls.size &&
+      (changedProperties.has('_selectedFilesMetaData') ||
+        changedProperties.has('uploadResponse') ||
+        changedProperties.has('__initialUploadResponse'))
+    ) {
+      // A listener can transfer a URL to another file. Responses can also be
+      // applied again on reselection or restored by reset() after a reconnect.
+      const activeUrls = new Set();
+      for (const { downloadUrl } of [
+        this._selectedFilesMetaData,
+        this.uploadResponse,
+        this.__initialUploadResponse,
+      ].flat()) {
+        if (downloadUrl) {
+          try {
+            const link = new URL(downloadUrl, this.baseURI);
+            link.hash = '';
+            activeUrls.add(link.href);
+          } catch {
+            // An invalid application link cannot reference a local object URL.
+          }
+        }
+      }
+      for (const url of this.__createdDownloadUrls) {
+        if (!activeUrls.has(url)) {
+          URL.revokeObjectURL(url);
+          this.__createdDownloadUrls.delete(url);
+        }
+      }
+    }
   }
 
   // TODO: this method also triggers a validator...
@@ -653,6 +693,9 @@ export class LionInputFile extends ScopedElementsMixin(LocalizeMixin(LionField))
         this._acceptCriteria,
         this._shouldCreateDownloadUrl(selectedFile),
       );
+      if (fileObj.downloadUrl) {
+        this.__createdDownloadUrls.add(fileObj.downloadUrl);
+      }
       if (fileObj.failedProp?.length) {
         this._handleErroredFiles(fileObj);
         this.uploadResponse = [
