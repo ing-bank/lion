@@ -37,7 +37,7 @@
     "lit": "^3.3.3",
     "lit-element": "^4.2.2",
     "lit-html": "^3.3.3",
-    "parse5": "^8.0.0",
+    "parse5": "^8.1.1",
     "patch-package": "^8.0.1",
     "postinstall-postinstall": "^2.1.0",
     "providence-analytics": "file:../packages-node/providence-analytics",
