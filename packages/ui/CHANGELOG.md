@@ -1,5 +1,11 @@
 # @lion/ui
 
+## 0.30.0
+
+### Minor Changes
+
+- 204fa87: [menu] Rename `itemWrap` into `overflowStrategy` and change the type from `Boolean` to `more-menu`, `scroll` and `none` to allow creation of a scrollable list of links
+
 ## 0.29.1
 
 ### Patch Changes
