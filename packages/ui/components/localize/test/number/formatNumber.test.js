@@ -157,6 +157,21 @@ describe('formatNumber', () => {
     ).to.equal('12.345,679', '3 digits Spain, above 10.000');
   });
 
+  it('formats an apostrophe as group separator only once', () => {
+    // browsers use either U+0027 or U+2019, depending on their version of the locale data
+    const normalizeApostrophe = /** @param {string} v */ v => v.replace(/’/g, "'");
+
+    expect(normalizeApostrophe(formatNumber(1234.56, { locale: 'de-CH' }))).to.equal("1'234.56");
+    expect(normalizeApostrophe(formatNumber(1234567.89, { locale: 'de-CH' }))).to.equal(
+      "1'234'567.89",
+    );
+    expect(
+      normalizeApostrophe(
+        formatNumber(-1234567.5, { locale: 'de-CH', style: 'currency', currency: 'CHF' }),
+      ),
+    ).to.match(/^.*1'234'567\.50$/);
+  });
+
   it('can specify max decimal places by `maximumFractionDigits: 3`', () => {
     expect(formatNumber(123456.789)).to.equal('123,456.789');
     expect(formatNumber(123456.789, { style: 'decimal', maximumFractionDigits: 3 })).to.equal(
