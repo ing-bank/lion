@@ -180,7 +180,14 @@ export function runComboboxSuite({
     });
 
     describe('Options visibility', () => {
+      /**
+       * @mdBlock Options visibility
+       *
+       * Typed characters narrow the visible option set; clearing the input or calling
+       * `reset()` restores it.
+       */
       it('updates options when text in input node is cleared after typing something', async () => {
+        /** @jsPreview */
         const el = /** @type {LionCombobox} */ (
           await fixture(html`
             <${tags.host} name="foo">
