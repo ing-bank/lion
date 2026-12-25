@@ -10,7 +10,7 @@ import { getLocale } from '../utils/getLocale.js';
 export function getSeparatorsFromNumber(parsedNumber, formattedNumber, options) {
   // separator can only happen if there is at least 1 digit before and after the separator
   // eslint-disable-next-line no-irregular-whitespace
-  const regexSeparator = /[0-9](?<sep>[\s,. _ '])[0-9]/g;
+  const regexSeparator = /[0-9](?<sep>[\s,. _ '’])[0-9]/g;
 
   /** @type {string[]} */
   const separators = [];

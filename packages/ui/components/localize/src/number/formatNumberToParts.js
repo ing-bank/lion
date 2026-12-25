@@ -91,7 +91,11 @@ Please specify .groupSeparator / .decimalSeparator on the formatOptions object t
     }
 
     // detect currency (symbol or code)
-    if (!regexCurrency.test(formattedNumber[i]) && !regexMinusSign.test(formattedNumber[i])) {
+    if (
+      !regexCurrency.test(formattedNumber[i]) &&
+      !regexMinusSign.test(formattedNumber[i]) &&
+      formattedNumber[i] !== groupSeparator
+    ) {
       currency += formattedNumber[i];
     }
     // push when another character then currency

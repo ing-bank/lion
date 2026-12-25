@@ -20,6 +20,14 @@ describe('getSeparatorsFromNumber', () => {
       groupSeparator: '_',
       decimalSeparator: null,
     });
+    expect(getSeparatorsFromNumber(1234567.5, "1'234'567.50")).to.eql({
+      groupSeparator: "'",
+      decimalSeparator: '.',
+    });
+    expect(getSeparatorsFromNumber(1234567.5, '1’234’567.50')).to.eql({
+      groupSeparator: '’',
+      decimalSeparator: '.',
+    });
     expect(getSeparatorsFromNumber(123, '123,00 €')).to.eql({
       groupSeparator: null,
       decimalSeparator: ',',
