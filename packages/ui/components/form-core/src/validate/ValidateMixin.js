@@ -753,7 +753,7 @@ export const ValidateMixinImplementation = /** @type {ValidateMixin} */ (supercl
       }
       return (
         this.modelValue === null || typeof this.modelValue === 'undefined' || this.modelValue === ''
-      );
+      ); 
     }
 
     // ------------------------------------------------------------------------------------------
@@ -763,6 +763,7 @@ export const ValidateMixinImplementation = /** @type {ValidateMixin} */ (supercl
     /**
      * @typedef {object} FeedbackMessage
      * @property {string | Node} message this
+     * @property {string} [screenReaderMessage] read by screen readers instead of `message`
      * @property {string} type will be 'error' for messages from default Validators. Could be
      * 'warning', 'info' etc. for Validators with custom types. Needed as a directive for
      * feedbackNode how to render a message of a certain type
@@ -785,15 +786,15 @@ export const ValidateMixinImplementation = /** @type {ValidateMixin} */ (supercl
           if (validator.config.fieldName) {
             fieldName = await validator.config.fieldName;
           }
+          const data = { modelValue: this.modelValue, formControl: this, fieldName, outcome };
           // @ts-ignore [allow-protected]
-          const message = await validator._getMessage({
-            modelValue: this.modelValue,
-            formControl: this,
-            fieldName,
-            outcome,
-          });
+          const message = await validator._getMessage(data);
+          // @ts-ignore [allow-protected]
+          const screenReaderMessageResult = validator._getScreenReaderMessage?.(data);
+          const screenReaderMessage = screenReaderMessageResult && (await screenReaderMessageResult);
           return {
             message,
+            screenReaderMessage,
             type: validator.type,
             validator,
             visibilityDuration: validator.config?.visibilityDuration || 3000,
